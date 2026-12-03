@@ -1,0 +1,59 @@
+# The world's colors: what the lights darken and color, and what sprites
+# shade, outline and step along. Each material is a ramp, dark to light,
+# its dark end toward blue or purple and its light end warmer, so a dark
+# ambient pulls everything toward one cool night and torchlight warms it back.
+#
+# Glow colors (fire, frost, arcane, storm) are not here: spells, particles
+# and lights take them in code, drawn after the lights.
+#
+# 28 of 32 keys. The last 4 are kept for the undead, a hue of their own:
+# no bright green is used here.
+
+# Outline and glint, in no ramp
+k ink           #140f1f
+w bone          #efe6cf
+
+# Stone: walls, cobbles
+1 stone_dark    #24223a
+2 stone         #3e3d57
+3 stone_light   #636381
+4 stone_pale    #9294a8
+
+# Earth and timber: paths, doors, palisades
+e earth_dark    #2e1e24
+E earth         #553529
+f timber        #80553a
+F timber_light  #b08458
+
+# Moss and grass
+m moss_dark     #1b2c2c
+M moss          #2c4836
+n moss_light    #4c6a40
+
+# Skin
+s skin_dark     #8a4f4a
+S skin          #c98b6b
+t skin_light    #efc39a
+
+# Robes, one ramp a player
+r crimson_dark  #4a1830
+R crimson       #8c2a3a
+x crimson_light #c8524a
+b azure_dark    #1c2a5e
+B azure         #2f5aa8
+c azure_light   #5c9adf
+v violet_dark   #351c56
+V violet        #6034a0
+u violet_light  #9a62d0
+o ochre_dark    #5a3a14
+O ochre         #a8741e
+y ochre_light   #e0b040
+
+ramp stone 1 2 3 4
+ramp earth e E f F
+ramp moss m M n
+ramp skin s S t
+ramp crimson r R x
+ramp azure b B c
+ramp violet v V u
+ramp ochre o O y
