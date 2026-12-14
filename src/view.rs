@@ -6,9 +6,8 @@
 
 use engine::prelude::*;
 
-use crate::spells::BlastKind;
-use crate::wizards::{HAND, Wizard};
-use crate::{Phase, SEATS, Spell, World};
+use crate::wizards::Wizard;
+use crate::{Phase, SEATS, Spell, World, fx};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -185,6 +184,8 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
+    fx::ground_bursts(d, world);
+
     // The bar of a stand-up over a wizard who is down.
     let revive_steps = world.tuning.wizard.revive_steps.max(1);
     for (index, slot) in world.in_play() {
@@ -222,48 +223,13 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .shadows(&world.map)
             .tag("staff_light", index as u32);
     }
-    for bolt in &world.bolts {
-        d.light(bolt.pos + HAND, 26.0, FIRE[1]).bands(4).tag("bolt_light", bolt.id);
-    }
-    for orb in &world.orbs {
-        d.light(orb.pos(flight), 20.0, FROST[1]).bands(4).tag("orb_light", orb.id);
-    }
-    for (index, blast) in world.blasts.iter().enumerate() {
-        let left = 1.0 - blast.age as f32 / crate::spells::BLAST_LIFE as f32;
-        let color = match blast.kind {
-            BlastKind::Fire => FIRE[2],
-            BlastKind::Frost => FROST[2],
-            BlastKind::Arcane => ARCANE[2],
-        };
-        d.light(blast.pos, (blast.reach * 2.0 + 10.0) * left.max(0.2), color)
-            .bands(4)
-            .tag("blast_light", index as u32);
-    }
+    fx::lights(d, world);
 
     // The spells' glow, drawn bright over the dusk.
     d.layer();
-    for bolt in &world.bolts {
-        let at = bolt.pos + HAND;
-        let tail = at - bolt.vel.normalized() * 5.0;
-        d.line(tail, at, FIRE[1]).tag("bolt", bolt.id);
-        d.circle(at, 1.5, FIRE[3]).tag("bolt", bolt.id);
-    }
-    for orb in &world.orbs {
-        let at = orb.pos(flight);
-        d.circle(at, 2.5, FROST[1]).tag("orb", orb.id);
-        d.circle(at, 1.0, FROST[3]).tag("orb", orb.id);
-    }
-    for blast in &world.blasts {
-        if blast.kind == BlastKind::Arcane && blast.age < 6 {
-            let reach = blast.reach * (0.4 + 0.1 * blast.age as f32);
-            d.ellipse(blast.pos, reach, reach * 0.6, ARCANE[1].with_alpha(110))
-                .tag("nova", 0);
-        }
-    }
-    for burst in &world.bursts {
-        burst.draw(d, tick);
-    }
+    fx::glow(d, world);
     d.end_layer().glow(3, 150).tag("glow", 0);
+    fx::shockwaves(d, world);
 
     d.camera(Vec2::ZERO);
     hud(world, seat, d);
@@ -287,7 +253,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     let own = &world.seats[seat.min(SEATS - 1)];
 
     // The top line: the wave, and what is left of it or of the wait.
-    d.rect(Rect::new(0.0, 0.0, CANVAS_W, 11.0), INK).tag("hud", 1);
+    d.rect(Rect::new(0.0, 0.0, CANVAS_W, 11.0), INK)
+        .tag("hud", 1);
     let seconds = |steps: u32| steps.div_ceil(60);
     let line = match waves.phase {
         Phase::Lead => format!("THE FARM  WAVE 1 IN {}", seconds(waves.timer)),
@@ -295,11 +262,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
         }
-        Phase::Breather => format!(
-            "WAVE {} HELD  NEXT IN {}",
-            waves.wave,
-            seconds(waves.timer)
-        ),
+        Phase::Breather => format!("WAVE {} HELD  NEXT IN {}", waves.wave, seconds(waves.timer)),
         Phase::Fallen => format!("FALLEN AT WAVE {}", waves.wave),
     };
     d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
@@ -360,7 +323,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 let fill = Rect::new(at.x + 1.0, at.y + 11.0 - ready.floor(), 10.0, ready.floor());
                 d.rect(fill, color).tag("slot", slot as u32);
             }
-            d.rect_outline(square, colors[slot]).tag("slot", slot as u32);
+            d.rect_outline(square, colors[slot])
+                .tag("slot", slot as u32);
         }
     }
 
@@ -415,5 +379,6 @@ pub fn cursor(seat: usize, pointer: Option<(i32, i32)>, d: &mut DrawList) {
         d.line(at + from - vec2(0.0, 1.0), at + to - vec2(0.0, 1.0), color)
             .tag("cursor", seat as u32);
     }
-    d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color).tag("cursor", seat as u32);
+    d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color)
+        .tag("cursor", seat as u32);
 }

@@ -3,10 +3,10 @@
 
 use engine::prelude::*;
 
-use crate::{Phase, World, Zombie, waves};
+use crate::{Phase, World, Zombie, waves, wizards};
 
 /// Every start, the farm's own first.
-pub const STARTS: &[&str] = &["farm", "wave", "crowd", "breather"];
+pub const STARTS: &[&str] = &["farm", "wave", "crowd", "breather", "storm"];
 
 /// Sets `world`, new at the farm, to the start `name`.
 pub fn build(world: &mut World, name: &str) {
@@ -22,10 +22,15 @@ pub fn build(world: &mut World, name: &str) {
             world.waves.phase = Phase::Breather;
             world.waves.timer = world.tuning.waves.breather;
         }
-        _ => panic!(
-            "no start {name:?}: the starts are {}",
-            STARTS.join(", ")
-        ),
+        // All four wizards in, wave 3 with a hundred zombies round them: the
+        // stress test's start, with as many spells in the air as the rules let.
+        "storm" => {
+            for seat in 1..crate::SEATS {
+                wizards::bring_in(world, seat);
+            }
+            crowd(world, 100, 40);
+        }
+        _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
 

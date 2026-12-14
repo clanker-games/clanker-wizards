@@ -14,6 +14,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+pub mod fx;
 pub mod scenarios;
 pub mod spells;
 pub mod view;
@@ -168,7 +169,11 @@ pub enum Event {
     /// Seat `on`'s wizard stood up again.
     Revived { on: u32 },
     /// Wave `wave` began, of `zombies` for `wizards` wizards.
-    WaveStarted { wave: u32, zombies: u32, wizards: u32 },
+    WaveStarted {
+        wave: u32,
+        zombies: u32,
+        wizards: u32,
+    },
     /// Wave `wave` was held.
     WaveHeld { wave: u32 },
     /// Every wizard was down: the section fell at wave `wave`.

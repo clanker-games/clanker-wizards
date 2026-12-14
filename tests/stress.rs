@@ -1,0 +1,151 @@
+//! The storm: four wizards casting every spell as fast as the rules let, into a
+//! wave of a hundred zombies, for the cost of a frame with the most spells,
+//! sparks and lights the game can have at once.
+//!
+//! `cargo test --release --test stress -- --ignored --nocapture` prints what a
+//! frame costs: the step, the draw list, and the pixels.
+
+// The one place a clock is read: what a frame costs is the question here.
+#![allow(clippy::disallowed_types)]
+
+use std::time::{Duration, Instant};
+
+use engine::assets::Assets;
+use engine::prelude::*;
+use engine::{Overlay, rasterize_at};
+use wizards::{SEATS, Tuning, World};
+
+/// A storm that lasts: zombies that take a while to put down, and, when
+/// `no_waits`, spells cast nearly every step, so the air stays as full as the
+/// game's limits on bolts and orbs let it.
+fn storm(no_waits: bool) -> World {
+    let mut tuning = Tuning {
+        start: "storm".into(),
+        ..Tuning::default()
+    };
+    if no_waits {
+        tuning.spells.firebolt.wait = 1;
+        tuning.spells.frost.wait = 4;
+        tuning.spells.nova.wait = 30;
+    }
+    tuning.zombie.hearts = 400;
+    World::new(1, tuning)
+}
+
+/// What seat `seat` holds at frame `frame`: every spell's button, and a mouse
+/// that goes round the wizard, so the bolts fan out over the crowd.
+fn held(seat: usize, frame: u32) -> Input {
+    let turn = frame as f32 * 0.07 + seat as f32 * 1.57;
+    let around = Vec2::from_angle(turn) * 70.0;
+    Input {
+        mouse_left: true,
+        mouse_right: true,
+        a: true,
+        pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
+        ..Input::NONE
+    }
+}
+
+#[test]
+fn the_storm_keeps_its_invariants() {
+    let mut world = storm(true);
+    let mut events = Vec::new();
+    for frame in 0..240 {
+        let inputs: Vec<Input> = (0..SEATS).map(|seat| held(seat, frame)).collect();
+        world.step_players(&inputs, &mut events);
+        world.check_invariants().unwrap();
+    }
+    assert_eq!(world.in_play().count(), SEATS);
+    assert!(world.bolts.len() >= 40, "bolts {}", world.bolts.len());
+    assert!(!world.orbs.is_empty());
+}
+
+/// Middle, 95th and largest of some times, in milliseconds.
+fn spread(times: &mut [Duration]) -> String {
+    times.sort();
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+    let middle = times[times.len() / 2];
+    let p95 = times[times.len() * 95 / 100];
+    let most = times[times.len() - 1];
+    format!("{:.2} / {:.2} / {:.2}", ms(middle), ms(p95), ms(most))
+}
+
+/// Steps and draws `frames` frames of `world` with every seat holding what
+/// `hold` gives, and prints what they cost. The first frame is left out of the
+/// times: it is the first the assets are drawn with.
+fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> Input) {
+    let assets = Assets::of::<World>().unwrap();
+    let mut events = Vec::new();
+    let (mut steps, mut lists, mut pixels) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut most_bolts, mut most_orbs, mut most_blasts, mut most_bursts) = (0, 0, 0, 0);
+    let (mut most_particles, mut most_lights, mut most_commands) = (0, 0, 0);
+    for frame in 0..frames {
+        let inputs: Vec<Input> = (0..SEATS).map(|seat| hold(seat, frame)).collect();
+        let began = Instant::now();
+        world.step_players(&inputs, &mut events);
+        steps.push(began.elapsed());
+        events.clear();
+
+        let began = Instant::now();
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        lists.push(began.elapsed());
+
+        let began = Instant::now();
+        let frame_pixels = rasterize_at(&list, assets, World::CANVAS_SIZE, Overlay::Off);
+        if frame > 0 {
+            pixels.push(began.elapsed());
+        }
+        std::hint::black_box(frame_pixels);
+
+        let particles: usize = (world.bursts.iter())
+            .map(|burst| burst.particles(world.tick).len())
+            .sum();
+        let lights = (list.commands().iter())
+            .filter(|command| matches!(command.op, engine::Op::Light { .. }))
+            .count();
+        most_bolts = most_bolts.max(world.bolts.len());
+        most_orbs = most_orbs.max(world.orbs.len());
+        most_blasts = most_blasts.max(world.blasts.len());
+        most_bursts = most_bursts.max(world.bursts.len());
+        most_particles = most_particles.max(particles);
+        most_lights = most_lights.max(lights);
+        most_commands = most_commands.max(list.len());
+    }
+    println!(
+        "{name}: {frames} frames, 4 wizards, {} zombies at the end",
+        world.zombies.len()
+    );
+    println!(
+        "most at once: {most_bolts} bolts, {most_orbs} orbs, {most_blasts} blasts, \
+         {most_bursts} bursts, {most_particles} sparks, {most_lights} lights, \
+         {most_commands} draw commands"
+    );
+    println!("ms, middle / 95th / most:");
+    println!("  step   {}", spread(&mut steps));
+    println!("  draw   {}", spread(&mut lists));
+    println!("  pixels {}", spread(&mut pixels));
+}
+
+/// Every button held, and the mouse going round.
+fn casting(seat: usize, frame: u32) -> Input {
+    held(seat, frame)
+}
+
+/// Nothing held but the mouse: the farm at dusk with its crowd, and no spells.
+fn idle(seat: usize, frame: u32) -> Input {
+    Input {
+        mouse_left: false,
+        mouse_right: false,
+        a: false,
+        ..held(seat, frame)
+    }
+}
+
+#[test]
+#[ignore = "a measure, not a check: run it in release with --ignored --nocapture"]
+fn what_a_storm_frame_costs() {
+    measure("no spells", storm(false), 300, idle);
+    measure("the game's own waits", storm(false), 900, casting);
+    measure("no waits", storm(true), 900, casting);
+}

@@ -130,7 +130,10 @@ fn four_wizards_against_a_crowd_end_on_the_world_sim_gives() {
             client.tick(end);
         }
     }
-    assert!(clients.iter().all(|client| client.done(end)), "the match did not end");
+    assert!(
+        clients.iter().all(|client| client.done(end)),
+        "the match did not end"
+    );
     let first = &clients[0].settled;
     assert!(clients.iter().all(|client| client.settled == *first));
     let state = sim(first, &tuning);

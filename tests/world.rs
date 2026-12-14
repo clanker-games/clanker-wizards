@@ -60,7 +60,9 @@ fn zombie_near(world: &mut World, offset: Vec2) -> usize {
     let cell = world.map.cell_at(center).expect("on the map");
     let id = world.ids.next_id();
     let hearts = world.tuning.zombie.hearts;
-    world.zombies.push(Zombie::at(&world.map, cell, id, hearts, 0));
+    world
+        .zombies
+        .push(Zombie::at(&world.map, cell, id, hearts, 0));
     world.zombies.len() - 1
 }
 
@@ -85,7 +87,10 @@ fn a_wizard_walks_and_the_farm_s_wall_stops_it() {
     };
     run(&mut world, 60, inputs(1, right));
     let walked = world.seats[0].wizard.feet().x - start.x;
-    assert!((58.0..=61.0).contains(&walked), "walked {walked} in a second");
+    assert!(
+        (58.0..=61.0).contains(&walked),
+        "walked {walked} in a second"
+    );
 
     // Up for ten seconds ends against the wall round the farm, or a fence.
     let up = Input {
@@ -94,7 +99,10 @@ fn a_wizard_walks_and_the_farm_s_wall_stops_it() {
     };
     run(&mut world, 600, inputs(1, up));
     let feet = world.seats[0].wizard.feet();
-    assert!(feet.y > 8.0, "the wizard walked through the wall to {feet:?}");
+    assert!(
+        feet.y > 8.0,
+        "the wizard walked through the wall to {feet:?}"
+    );
 }
 
 #[test]
@@ -144,7 +152,101 @@ fn each_spell_hurts_a_zombie_in_its_way() {
         let hearts = world.tuning.zombie.hearts;
         let zombie = world.zombies.iter().find(|zombie| zombie.id == 0);
         let left = zombie.map_or(0, |zombie| zombie.hearts);
-        assert!(left < hearts, "{spell:?} left the zombie {left} of {hearts}");
+        assert!(
+            left < hearts,
+            "{spell:?} left the zombie {left} of {hearts}"
+        );
+    }
+}
+
+/// The kinds of the tagged commands of `world`'s frame for seat 0.
+fn drawn(world: &World) -> Vec<&'static str> {
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let mut kinds: Vec<&'static str> = (list.commands().iter())
+        .filter_map(|command| command.tag.map(|tag| tag.kind))
+        .collect();
+    kinds.sort_unstable();
+    kinds.dedup();
+    kinds
+}
+
+#[test]
+fn each_spell_shows_its_light_its_glow_and_its_sparks() {
+    for (spell, mid_flight, after) in [
+        (
+            Spell::Firebolt,
+            vec!["bolt", "bolt_light", "cast", "cast_light"],
+            vec!["flash", "blast_light"],
+        ),
+        (
+            Spell::Frost,
+            vec!["orb", "orb_light", "orb_mark", "shard"],
+            vec!["ice_ring", "frosted"],
+        ),
+        (
+            Spell::Nova,
+            vec!["nova_ring", "rune", "shockwave", "blast_light"],
+            vec!["particle"],
+        ),
+    ] {
+        let mut world = quiet();
+        let index = zombie_near(&mut world, vec2(40.0, 4.0));
+        let target = world.zombies[index].body.center() + wizards::wizards::HAND;
+        let pointer = Some(on_screen(&world, target));
+        let cast = Input {
+            pointer,
+            mouse_left: spell == Spell::Firebolt,
+            mouse_right: spell == Spell::Frost,
+            a: spell == Spell::Nova,
+            ..Input::NONE
+        };
+        run(&mut world, 1, inputs(1, cast));
+        run(
+            &mut world,
+            2,
+            inputs(
+                1,
+                Input {
+                    pointer,
+                    ..Input::NONE
+                },
+            ),
+        );
+        let kinds = drawn(&world);
+        for kind in &mid_flight {
+            assert!(
+                kinds.contains(kind),
+                "{spell:?} in flight draws no {kind}: {kinds:?}"
+            );
+        }
+        // Until it strikes or lands, then a little after.
+        let mut seen = Vec::new();
+        for _ in 0..40 {
+            run(
+                &mut world,
+                1,
+                inputs(
+                    1,
+                    Input {
+                        pointer,
+                        ..Input::NONE
+                    },
+                ),
+            );
+            seen.extend(drawn(&world));
+        }
+        for kind in &after {
+            assert!(
+                seen.contains(kind),
+                "{spell:?} never drew a {kind} after: {seen:?}"
+            );
+        }
+        // A frame draws the same each time it is drawn, as a rollback needs.
+        let (mut first, mut again) = (DrawList::new(), DrawList::new());
+        world.draw_seat(0, &mut first);
+        world.draw_seat(0, &mut again);
+        assert_eq!(first.commands(), again.commands());
     }
 }
 
@@ -160,7 +262,10 @@ fn a_frost_orb_slows_and_a_nova_throws_back() {
     run(&mut world, 1, inputs(1, nova));
     run(&mut world, 10, inputs(1, Input::NONE));
     let after = world.zombies[index].body.center();
-    assert!(after.x > before.x + 6.0, "thrown from {before:?} only to {after:?}");
+    assert!(
+        after.x > before.x + 6.0,
+        "thrown from {before:?} only to {after:?}"
+    );
 
     let mut world = quiet();
     let index = zombie_near(&mut world, vec2(50.0, 0.0));
@@ -200,7 +305,10 @@ fn zombies_come_in_at_the_gates_and_walk_to_the_wizard() {
     let near = (world.zombies.iter())
         .map(|zombie| zombie.body.center().distance(wizard))
         .fold(f32::INFINITY, f32::min);
-    assert!(near < first - 100.0, "the nearest is {near} away, the first came in {first} away");
+    assert!(
+        near < first - 100.0,
+        "the nearest is {near} away, the first came in {first} away"
+    );
 }
 
 /// Downs every zombie on the map, as if a spell had.
@@ -231,7 +339,10 @@ fn a_wave_held_gives_a_breather_and_the_hearts_back_and_the_next_is_bigger() {
         Event::WaveStarted { wave, zombies, .. } => Some((wave, zombies)),
         _ => None,
     });
-    assert_eq!(started, Some((2, waves::size_of(&world.tuning.waves, 2, 1))));
+    assert_eq!(
+        started,
+        Some((2, waves::size_of(&world.tuning.waves, 2, 1)))
+    );
 }
 
 #[test]

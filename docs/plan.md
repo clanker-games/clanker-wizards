@@ -4,13 +4,28 @@
 
 - Done: M1, the first wave on the farm (2026-12-14). Every check below
   passes; screenshots looked at.
+- Done: the spells' looks (2026-12-14). Each spell has its own light,
+  trail and burst: a firebolt's flickering head, cooling tail, embers and
+  smoke; a frost orb's turning shards, the ring where it will land, and a
+  ring of ice where it bursts; the nova's rings, runes and a shockwave that
+  bends the ground. `src/fx.rs` draws them all from the world as it is.
+- Measured (2026-12-14, `tests/stress.rs`, release, this container, which
+  varies by a third from run to run): a frame's pixels take about 3 to 5 ms
+  with no spells, about 5 ms (8 ms at the 95th) with four wizards casting at
+  the game's own waits, and about 9 ms (14 to 16 ms at most) with every spell
+  at once at the game's limits: 48 bolts, 16 orbs, 76 blasts, 2,100 sparks
+  and 142 lights. A step is under 0.5 ms in all three. The sparks and their
+  glow are the largest part, then the spells' lights.
 - Open: the level design question in docs/design.md, chapters or one map.
   It decides M5.
 - Next: M2, the breather picks.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
-  presets, never listened to.
+  presets, never listened to. With every spell at once, far past the
+  game's waits, the lights pile up to white where the spells cross;
+  `lights_max` can't fix it without dimming the torches, so if upgrades
+  ever cast that much, light only some of the bolts.
 
 ## Milestones
 

@@ -4,7 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Phase, SEATS, World, view};
+use crate::{Event, Phase, SEATS, Spell, World, view};
 
 /// A wizard's body: the feet, which the walls stop.
 pub const WIZARD_W: i32 = 6;
@@ -70,6 +70,8 @@ pub struct Wizard {
     pub walk: u32,
     /// Steps left of the cast pose.
     pub cast_show: u32,
+    /// The spell it cast last, for the color of its hand.
+    pub cast_spell: Spell,
 }
 
 impl Wizard {
@@ -88,6 +90,7 @@ impl Wizard {
             waits: [0; 3],
             walk: 0,
             cast_show: 0,
+            cast_spell: Spell::Firebolt,
         }
     }
 
@@ -211,7 +214,9 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         if diagonal && !was_diagonal {
             wizard.body.rem.y = wizard.body.rem.x * x * y;
         }
-        world.map.move_body(&mut wizard.body, vec2(x, y) * speed * DT);
+        world
+            .map
+            .move_body(&mut wizard.body, vec2(x, y) * speed * DT);
         wizard.walk = if x == 0.0 && y == 0.0 {
             0
         } else {

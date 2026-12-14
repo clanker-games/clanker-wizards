@@ -15,7 +15,11 @@ fn palette() -> Palette {
 #[test]
 fn every_material_is_a_ramp_and_only_ink_and_bone_stand_apart() {
     let palette = palette();
-    let names: Vec<&str> = palette.ramps().iter().map(|ramp| ramp.name.as_str()).collect();
+    let names: Vec<&str> = palette
+        .ramps()
+        .iter()
+        .map(|ramp| ramp.name.as_str())
+        .collect();
     assert_eq!(
         names,
         [

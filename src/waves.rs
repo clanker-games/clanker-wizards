@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, SEATS, World, WavesTuning, Zombie, wizards};
+use crate::{Event, SEATS, WavesTuning, World, Zombie, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

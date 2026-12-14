@@ -112,7 +112,7 @@ pub const FIRE_SPARKS: Emitter = Emitter {
     gravity: -30.0,
     size: 1.0,
     color: Color::hex(0xffc24a),
-    fade: false,
+    fade: true,
 };
 pub const FROST_SPARKS: Emitter = Emitter {
     count: 24,
@@ -123,7 +123,7 @@ pub const FROST_SPARKS: Emitter = Emitter {
     gravity: 20.0,
     size: 1.0,
     color: Color::hex(0xbff4ff),
-    fade: false,
+    fade: true,
 };
 pub const NOVA_SPARKS: Emitter = Emitter {
     count: 40,
@@ -134,7 +134,54 @@ pub const NOVA_SPARKS: Emitter = Emitter {
     gravity: 0.0,
     size: 1.0,
     color: Color::hex(0xe07bff),
-    fade: false,
+    fade: true,
+};
+
+/// The sparks off the hand that casts, by slot.
+pub const CAST_SPARKS: [Emitter; 3] = [
+    Emitter {
+        count: 6,
+        life: 10,
+        color: Color::hex(0xffc24a),
+        ..HAND_SPARKS
+    },
+    Emitter {
+        count: 6,
+        life: 12,
+        color: Color::hex(0xbff4ff),
+        ..HAND_SPARKS
+    },
+    Emitter {
+        count: 10,
+        life: 12,
+        color: Color::hex(0xe07bff),
+        ..HAND_SPARKS
+    },
+];
+const HAND_SPARKS: Emitter = Emitter {
+    count: 6,
+    life: 10,
+    speed: 30.0,
+    angle: 0.0,
+    spread: std::f32::consts::TAU,
+    gravity: -40.0,
+    size: 1.0,
+    color: Color::hex(0xffffff),
+    fade: true,
+};
+
+/// Smoke that rises where a firebolt struck. It is drawn on the ground, under the
+/// lights, so the dusk darkens it.
+pub const SMOKE: Emitter = Emitter {
+    count: 7,
+    life: 42,
+    speed: 12.0,
+    angle: -std::f32::consts::FRAC_PI_2,
+    spread: 1.4,
+    gravity: -14.0,
+    size: 2.0,
+    color: Color::hex(0x636381),
+    fade: true,
 };
 
 /// Every wizard that is up casts what it holds and may cast, in the order of
@@ -150,7 +197,14 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 continue;
             }
             if cast_one(world, seat, spell) {
+                let tick = world.tick;
+                let hand = world.seats[seat].wizard.hand();
+                let seed = (seat * 3 + index) as u32;
+                world
+                    .bursts
+                    .push(Burst::new(CAST_SPARKS[index], hand, tick, seed));
                 let wizard = &mut world.seats[seat].wizard;
+                wizard.cast_spell = spell;
                 wizard.waits[index] = match spell {
                     Spell::Firebolt => world.tuning.spells.firebolt.wait,
                     Spell::Frost => world.tuning.spells.frost.wait,
@@ -254,7 +308,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         if struck.is_some() || wall {
             let tick = world.tick;
             let at = bolt.pos + HAND;
-            world.bursts.push(Burst::new(FIRE_SPARKS, at, tick, bolt.id));
+            world
+                .bursts
+                .push(Burst::new(FIRE_SPARKS, at, tick, bolt.id));
+            world.bursts.push(Burst::new(SMOKE, at, tick, bolt.id));
             world.blasts.push(Blast {
                 kind: BlastKind::Fire,
                 pos: at,
@@ -279,7 +336,9 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         }
         let at = orb.to;
         let tick = world.tick;
-        world.bursts.push(Burst::new(FROST_SPARKS, at, tick, orb.id));
+        world
+            .bursts
+            .push(Burst::new(FROST_SPARKS, at, tick, orb.id));
         world.blasts.push(Blast {
             kind: BlastKind::Frost,
             pos: at,
