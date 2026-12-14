@@ -1,0 +1,194 @@
+//! The run: a lead-in, waves of zombies at the gates, a breather after each
+//! wave held, and a fall when every wizard is down, after which the section is
+//! played again from wave 1.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::{Event, SEATS, World, WavesTuning, Zombie, wizards};
+
+/// Where the run is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Phase {
+    /// Before wave 1.
+    Lead,
+    /// A wave is coming in or still on the map.
+    Wave,
+    /// Between two waves.
+    Breather,
+    /// Every wizard went down; the run starts again when the timer ends.
+    Fallen,
+}
+
+/// The run's waves, and what has happened in it, for goals and tests.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Waves {
+    pub phase: Phase,
+    /// The wave on now or last: 0 before the first.
+    pub wave: u32,
+    /// Steps left of the lead-in, the breather or the fall.
+    pub timer: u32,
+    /// The steps the phase has lasted, for banners.
+    pub in_phase: u32,
+    /// Zombies of this wave still to come in, and the steps until the next.
+    pub to_come: u32,
+    pub next_in: u32,
+    /// The wave's size, for the HUD.
+    pub size: u32,
+    /// Zombies that have come in so far this wave, which gate is next.
+    pub came: u32,
+    /// Counts over the whole game.
+    pub held: u32,
+    pub falls: u32,
+    pub downed: u32,
+    pub wizards_downed: u32,
+    pub revives: u32,
+}
+
+impl Waves {
+    pub fn new(tuning: &WavesTuning) -> Waves {
+        Waves {
+            phase: Phase::Lead,
+            wave: 0,
+            timer: tuning.first,
+            in_phase: 0,
+            to_come: 0,
+            next_in: 0,
+            size: 0,
+            came: 0,
+            held: 0,
+            falls: 0,
+            downed: 0,
+            wizards_downed: 0,
+            revives: 0,
+        }
+    }
+
+    fn enter(&mut self, phase: Phase, timer: u32) {
+        self.phase = phase;
+        self.timer = timer;
+        self.in_phase = 0;
+    }
+}
+
+/// The zombies of wave `wave` for `wizards` wizards: `(base + growth * (wave
+/// - 1)) * (1 + per_wizard * (wizards - 1))`, rounded, at least one.
+pub fn size_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
+    let base = (tuning.base + tuning.growth * wave.saturating_sub(1)) as f32;
+    let more = 1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32;
+    ((base * more).round() as u32).max(1)
+}
+
+pub fn step(world: &mut World, events: &mut Vec<Event>) {
+    let tuning = world.tuning.waves.clone();
+    world.waves.in_phase = world.waves.in_phase.saturating_add(1);
+    match world.waves.phase {
+        Phase::Lead | Phase::Breather => {
+            world.waves.timer = world.waves.timer.saturating_sub(1);
+            if world.waves.timer == 0 && world.in_play().next().is_some() {
+                start_wave(world, events);
+            }
+        }
+        Phase::Wave => {
+            let in_play = world.in_play().count();
+            if in_play > 0 && world.up().next().is_none() {
+                world.waves.falls += 1;
+                events.push(Event::Fallen {
+                    wave: world.waves.wave,
+                });
+                world.waves.enter(Phase::Fallen, tuning.fallen);
+                return;
+            }
+            world.waves.next_in = world.waves.next_in.saturating_sub(1);
+            if world.waves.to_come > 0
+                && world.waves.next_in == 0
+                && world.zombies.len() < tuning.most as usize
+            {
+                come_in(world);
+                world.waves.to_come -= 1;
+                world.waves.next_in = tuning.every;
+            }
+            if world.waves.to_come == 0 && world.zombies.is_empty() {
+                world.waves.held += 1;
+                events.push(Event::WaveHeld {
+                    wave: world.waves.wave,
+                });
+                world.waves.enter(Phase::Breather, tuning.breather);
+                stand_everyone_up(world, events);
+            }
+        }
+        Phase::Fallen => {
+            world.waves.timer = world.waves.timer.saturating_sub(1);
+            if world.waves.timer == 0 {
+                start_over(world);
+            }
+        }
+    }
+}
+
+fn start_wave(world: &mut World, events: &mut Vec<Event>) {
+    let wizards = world.in_play().count() as u32;
+    let waves = &mut world.waves;
+    waves.wave += 1;
+    waves.size = size_of(&world.tuning.waves, waves.wave, wizards);
+    waves.to_come = waves.size;
+    waves.came = 0;
+    waves.next_in = 0;
+    waves.enter(Phase::Wave, 0);
+    events.push(Event::WaveStarted {
+        wave: waves.wave,
+        zombies: waves.size,
+        wizards,
+    });
+}
+
+/// One zombie comes in at the next gate, nudged a pixel or two so a line of
+/// them does not stack.
+fn come_in(world: &mut World) {
+    let gates: Vec<Cell> = world.map.spawns_of("gate").collect();
+    let gate = gates[world.waves.came as usize % gates.len()];
+    world.waves.came += 1;
+    let nudge = world.rng.index(5) as i32 - 2;
+    let id = world.ids.next_id();
+    let zombie = Zombie::at(&world.map, gate, id, world.tuning.zombie.hearts, nudge);
+    world.zombies.push(zombie);
+}
+
+/// A wave held: every wizard down stands up, and every wizard has its hearts
+/// back.
+fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
+    let hearts = world.tuning.wizard.hearts;
+    for seat in 0..SEATS {
+        let slot = &mut world.seats[seat];
+        if !slot.in_play() {
+            continue;
+        }
+        if slot.wizard.down {
+            slot.wizard.down = false;
+            slot.wizard.revive = 0;
+            events.push(Event::Revived { on: seat as u32 });
+        }
+        slot.wizard.hearts = hearts;
+    }
+}
+
+/// After a fall: the map is cleared, every seat here stands at its start, and
+/// the run begins again from the lead-in.
+fn start_over(world: &mut World) {
+    world.zombies.clear();
+    world.bolts.clear();
+    world.orbs.clear();
+    world.blasts.clear();
+    for seat in 0..SEATS {
+        if world.seats[seat].here {
+            wizards::bring_in(world, seat);
+        }
+    }
+    let first = world.tuning.waves.first;
+    let waves = &mut world.waves;
+    waves.wave = 0;
+    waves.to_come = 0;
+    waves.size = 0;
+    waves.enter(Phase::Lead, first);
+}

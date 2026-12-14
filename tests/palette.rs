@@ -1,11 +1,9 @@
 //! The palette: every material a ramp, a robe ramp for each of the four
-//! players, and four keys of the 32 kept for the undead.
+//! players, and the last four keys of the 32 the undead's.
 
 use engine::assets::{Assets, MAX_COLORS, Palette};
 use engine::prelude::*;
 use wizards::World;
-
-const KEPT_FOR_THE_UNDEAD: usize = 4;
 
 fn palette() -> Palette {
     match Assets::load(World::ASSETS) {
@@ -20,7 +18,9 @@ fn every_material_is_a_ramp_and_only_ink_and_bone_stand_apart() {
     let names: Vec<&str> = palette.ramps().iter().map(|ramp| ramp.name.as_str()).collect();
     assert_eq!(
         names,
-        ["stone", "earth", "moss", "skin", "crimson", "azure", "violet", "ochre"]
+        [
+            "stone", "earth", "moss", "skin", "crimson", "azure", "violet", "ochre", "undead"
+        ]
     );
     for swatch in palette.swatches() {
         let in_a_ramp = palette.ramp_of(swatch.color).is_some();
@@ -40,10 +40,15 @@ fn four_players_have_four_robe_ramps_of_three_shades() {
 }
 
 #[test]
-fn four_keys_are_left_for_the_undead() {
-    let used = palette().swatches().len();
-    assert!(
-        used + KEPT_FOR_THE_UNDEAD <= MAX_COLORS,
-        "{used} keys leave fewer than {KEPT_FOR_THE_UNDEAD} of {MAX_COLORS}"
-    );
+fn the_undead_are_the_last_four_keys_and_fill_the_palette() {
+    let palette = palette();
+    assert_eq!(palette.swatches().len(), MAX_COLORS);
+    let ramp = palette.ramps().iter().find(|ramp| ramp.name == "undead");
+    let ramp = ramp.unwrap_or_else(|| panic!("no ramp undead"));
+    assert_eq!(ramp.keys, ['z', 'Z', 'q', 'Q']);
+    let last: Vec<char> = palette.swatches()[MAX_COLORS - 4..]
+        .iter()
+        .map(|swatch| swatch.key)
+        .collect();
+    assert_eq!(last, ramp.keys);
 }

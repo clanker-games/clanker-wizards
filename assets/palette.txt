@@ -6,8 +6,8 @@
 # Glow colors (fire, frost, arcane, storm) are not here: spells, particles
 # and lights take them in code, drawn after the lights.
 #
-# 28 of 32 keys. The last 4 are kept for the undead, a hue of their own:
-# no bright green is used here.
+# All 32 keys. The last 4 are the undead's, a sickly green that nothing
+# else uses: no other green is this bright.
 
 # Outline and glint, in no ramp
 k ink           #140f1f
@@ -49,6 +49,12 @@ o ochre_dark    #5a3a14
 O ochre         #a8741e
 y ochre_light   #e0b040
 
+# The undead, dark to pale
+z undead_dark   #1c2e2c
+Z undead        #3c5e3a
+q undead_light  #6e9a48
+Q undead_pale   #b4c86a
+
 ramp stone 1 2 3 4
 ramp earth e E f F
 ramp moss m M n
@@ -57,3 +63,4 @@ ramp crimson r R x
 ramp azure b B c
 ramp violet v V u
 ramp ochre o O y
+ramp undead z Z q Q

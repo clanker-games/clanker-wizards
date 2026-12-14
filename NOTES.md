@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Hold the farm at dusk against waves of zombies, alone or with up to three friends.
+- Three spells: a firebolt where you aim, a frost orb thrown onto the ground that slows, and an arcane nova that throws back everything around you.
+- Each wave is bigger than the last, and bigger with more wizards. Hold one and everyone gets their hearts back.
+- A wizard who is down stands up when a friend stays beside them. If every wizard is down, the farm falls and starts again.
+- A friend who joins during a wave watches until it ends.
+
 ## Interface
+
+- Your hearts and your friends' at the top, your three spells filling up again at the bottom left.
 
 ## Fixes

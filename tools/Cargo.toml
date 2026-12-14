@@ -25,7 +25,8 @@ test = false
 
 [dependencies]
 wizards.workspace = true
-play.workspace = true
+# `direct`: a rollback match is played player to player, with no server.
+play = { workspace = true, features = ["direct"] }
 
 # The tools that run on this machine only. `player` also builds for the browser,
 # where these are not needed.

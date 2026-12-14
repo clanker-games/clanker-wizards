@@ -1,0 +1,58 @@
+# Clanker Wizards' sounds, from the engine's presets: a first pass, to be
+# replaced as the spells and zombies get their own (plan M8). Each seat hears
+# its own casts and hits, and everyone hears the waves.
+
+# A firebolt leaves the staff.
+[firebolt]
+preset = "laser"
+seed = 3
+
+# A frost orb is thrown, and bursts where it lands.
+[frost_throw]
+preset = "jump"
+seed = 5
+
+[frost_burst]
+preset = "crack"
+seed = 2
+
+# The arcane nova.
+[nova]
+preset = "explosion"
+seed = 7
+
+# A zombie of this seat's is down.
+[zombie_down]
+preset = "thud"
+seed = 1
+
+# This seat's wizard is hit, and is down.
+[hurt]
+preset = "hit"
+seed = 4
+
+[downed]
+preset = "hit"
+seed = 9
+pitch = 0.6
+stretch = 1.5
+
+# A wizard stands up again.
+[revived]
+preset = "powerup"
+seed = 2
+
+# A wave begins, is held, and the farm falls.
+[wave_start]
+preset = "bell"
+seed = 1
+
+[wave_held]
+preset = "pickup"
+seed = 6
+
+[fallen]
+preset = "bell"
+seed = 3
+pitch = 0.5
+stretch = 2.0

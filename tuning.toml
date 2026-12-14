@@ -1,1 +1,63 @@
+# Where the game starts: "farm" is a run from wave 1. The others are moments
+# for tests and screenshots, in src/scenarios.rs.
+start = "farm"
 bg_color = "#202838"
+# The dark of dusk on the farm, what no light reaches.
+ambient = "#4a4466"
+
+[wizard]
+# Pixels a second along an axis, and on each axis of a diagonal.
+speed = 60.0
+diagonal = 40.0
+hearts = 5
+# Steps after a hit when a wizard cannot be hit again.
+guard = 40
+# Steps a teammate stands beside one who is down to stand them up, and how near.
+revive_steps = 120
+revive_reach = 16.0
+
+[spells.firebolt]
+damage = 2
+speed = 180.0
+# Steps between two casts, and steps a bolt flies.
+wait = 18
+life = 60
+
+[spells.frost]
+damage = 2
+reach = 18.0
+# The farthest it is thrown, the steps it flies, and how long it slows.
+range = 110.0
+flight = 32
+slow_steps = 120
+# A slowed zombie's speed, as a share of its own.
+slow = 0.45
+wait = 60
+
+[spells.nova]
+damage = 3
+reach = 30.0
+push = 140.0
+wait = 240
+
+[zombie]
+hearts = 4
+speed = 22.0
+# How hard a crowd pushes apart, as a share of the speed.
+push = 0.9
+# Steps between two bites.
+bite_wait = 50
+
+[waves]
+# Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
+base = 8
+growth = 5
+per_wizard = 0.6
+# Steps between two zombies coming in, the breather, and the wait before wave 1.
+every = 24
+breather = 600
+first = 180
+# Steps the game stands on a fall before the run starts again.
+fallen = 420
+# The most zombies on the farm at once.
+most = 320

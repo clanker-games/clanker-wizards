@@ -1,0 +1,159 @@
+//! The game under rollback (A128 of the engine), with no window and no
+//! network: four clients over the engine's packet link in memory, which is
+//! late and loses packets by a seed. Each moves its mouse every frame, so
+//! every guess of the others' input is wrong and every frame is stepped again
+//! as deep as the link is late, with a wave of a hundred zombies on the map.
+//! All must settle on the world `sim` gives for the inputs they held.
+//!
+//! `cargo test --release --test rollback -- --nocapture` prints what it cost.
+
+// The one place a clock is read: what the steps cost is the question here.
+#![allow(clippy::disallowed_types)]
+
+use std::time::{Duration, Instant};
+
+use engine::prelude::*;
+use net::{DirectRelay, PacketHub, Rollback, RollbackLink};
+use wizards::{SEATS, Tuning, World};
+
+/// The window the shipped player plays a rollback match with.
+const WINDOW: u32 = 12;
+
+/// What player `seat` holds at frame `frame`: it walks a small square, casts
+/// fire most of the time, frost and a nova now and then, and its mouse goes
+/// round a circle, a new pixel every frame.
+fn held(seat: u32, frame: u64) -> Input {
+    let leg = (frame / 40 + u64::from(seat) * 2) % 4;
+    let turn = frame as f32 * 0.11 + seat as f32 * 1.6;
+    let around = Vec2::from_angle(turn) * 60.0;
+    Input {
+        right: leg == 0,
+        down: leg == 1,
+        left: leg == 2,
+        up: leg == 3,
+        mouse_left: frame % 50 < 40,
+        mouse_right: frame % 90 == 30,
+        a: frame % 200 == 100,
+        pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
+        ..Input::NONE
+    }
+}
+
+/// A big wave at once: a hundred zombies, one every other step.
+fn crowded() -> Tuning {
+    let mut tuning = Tuning {
+        start: "wave".into(),
+        ..Tuning::default()
+    };
+    tuning.waves.base = 100;
+    tuning.waves.per_wizard = 0.0;
+    tuning.waves.every = 2;
+    tuning
+}
+
+struct Client {
+    seat: u32,
+    link: RollbackLink<World, DirectRelay<net::MemoryPackets>>,
+    settled: Vec<Vec<Input>>,
+    again: u64,
+    deepest: u64,
+    longest: Duration,
+    total: Duration,
+    ticks: u64,
+}
+
+impl Client {
+    fn new(hub: &PacketHub, seat: u32, tuning: &Tuning) -> Client {
+        let relay = DirectRelay::new(SEATS as u32, seat, 7, hub.packets(seat));
+        Client {
+            seat,
+            link: RollbackLink::new(
+                Rollback::new(SEATS as u32, seat, 0, WINDOW),
+                relay,
+                World::new(1, tuning.clone()),
+            ),
+            settled: Vec::new(),
+            again: 0,
+            deepest: 0,
+            longest: Duration::ZERO,
+            total: Duration::ZERO,
+            ticks: 0,
+        }
+    }
+
+    fn done(&self, end: u64) -> bool {
+        self.link.frame() >= end && self.settled.len() as u64 >= end
+    }
+
+    /// One display frame, as the player's window does it.
+    fn tick(&mut self, end: u64) {
+        let began = Instant::now();
+        let mut events = Vec::new();
+        let again = self.link.poll(&mut events, &mut self.settled).unwrap();
+        self.again += again;
+        self.deepest = self.deepest.max(again);
+        if self.link.frame() < end {
+            let local = held(self.seat, self.link.frame());
+            self.link.step(local, &mut events, &mut self.settled);
+        }
+        let took = began.elapsed();
+        self.longest = self.longest.max(took);
+        self.total += took;
+        self.ticks += 1;
+    }
+}
+
+/// The world `sim` gives for a match's settled inputs.
+fn sim(settled: &[Vec<Input>], tuning: &Tuning) -> World {
+    let mut script = Script::new();
+    for inputs in settled {
+        script.add(inputs, 1);
+    }
+    let run = Run::<World>::new(1, tuning.clone(), script);
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    runner.state().clone()
+}
+
+#[test]
+fn four_wizards_against_a_crowd_end_on_the_world_sim_gives() {
+    let tuning = crowded();
+    let end = 600;
+    let hub = PacketHub::new(SEATS as u32, 11, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)), "the match did not end");
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+        assert!(client.deepest <= u64::from(WINDOW));
+        println!(
+            "player {}: {:.1} frames again a frame, deepest {}, mean {:.2} ms, longest {:.2} ms",
+            client.seat + 1,
+            client.again as f64 / client.ticks as f64,
+            client.deepest,
+            client.total.as_secs_f64() * 1000.0 / client.ticks as f64,
+            client.longest.as_secs_f64() * 1000.0,
+        );
+    }
+    // All four played, and the crowd was there.
+    assert_eq!(state.in_play().count(), 4);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+    assert!(state.zombies.len() + state.waves.downed as usize >= 50);
+}

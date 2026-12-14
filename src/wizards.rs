@@ -1,0 +1,257 @@
+//! The seats and their wizards: who is here, walking, aiming, falling down and
+//! being stood up.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::{Event, Phase, SEATS, World, view};
+
+/// A wizard's body: the feet, which the walls stop.
+pub const WIZARD_W: i32 = 6;
+pub const WIZARD_H: i32 = 4;
+
+/// Where a spell leaves the wizard, up from the feet: the staff's top.
+pub const HAND: Vec2 = vec2(0.0, -9.0);
+
+/// Steps a cast shows the cast pose.
+pub const CAST_SHOW: u32 = 10;
+
+/// The hearts a wizard stands up with, and the steps after it when it cannot
+/// be bitten.
+pub const STAND_UP_HEARTS: u32 = 2;
+pub const STAND_UP_GUARD: u32 = 90;
+
+/// One seat of the match.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Seat {
+    /// Someone plays it now: its input is not away.
+    pub here: bool,
+    /// Someone has played it this match, so coming back puts them straight in.
+    pub played: bool,
+    /// It came in during a wave and waits for the wave to end.
+    pub watching: bool,
+    pub wizard: Wizard,
+}
+
+impl Default for Seat {
+    fn default() -> Seat {
+        Seat {
+            here: false,
+            played: false,
+            watching: false,
+            wizard: Wizard::new(Vec2::ZERO, 0),
+        }
+    }
+}
+
+impl Seat {
+    /// Its wizard is on the map.
+    pub fn in_play(&self) -> bool {
+        self.here && !self.watching
+    }
+}
+
+/// A wizard.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wizard {
+    pub body: Body,
+    /// Where on the map the mouse points.
+    pub aim_at: Vec2,
+    pub facing_left: bool,
+    pub hearts: u32,
+    /// Steps left when it cannot be bitten.
+    pub guard: u32,
+    pub down: bool,
+    /// Steps a teammate has stood beside it while it is down.
+    pub revive: u32,
+    /// Steps until each slot may cast again.
+    pub waits: [u32; 3],
+    /// Steps it has walked, 0 standing.
+    pub walk: u32,
+    /// Steps left of the cast pose.
+    pub cast_show: u32,
+}
+
+impl Wizard {
+    /// A wizard standing with its feet at `feet`.
+    pub fn new(feet: Vec2, hearts: u32) -> Wizard {
+        let x = feet.x as i32 - WIZARD_W / 2;
+        let y = feet.y as i32 - WIZARD_H;
+        Wizard {
+            body: Body::new(x, y, WIZARD_W, WIZARD_H),
+            aim_at: feet + vec2(24.0, HAND.y),
+            facing_left: false,
+            hearts,
+            guard: 0,
+            down: false,
+            revive: 0,
+            waits: [0; 3],
+            walk: 0,
+            cast_show: 0,
+        }
+    }
+
+    /// The bottom middle, where the sprite stands, in whole pixels.
+    pub fn feet(&self) -> Vec2 {
+        vec2(
+            (self.body.x + self.body.w / 2) as f32,
+            (self.body.y + self.body.h) as f32,
+        )
+    }
+
+    /// Where it really is, with the fraction of a pixel not moved yet.
+    pub fn center(&self) -> Vec2 {
+        self.body.center()
+    }
+
+    /// Where its spells leave from, as drawn.
+    pub fn hand(&self) -> Vec2 {
+        self.center() + HAND
+    }
+
+    /// The ground under the mouse: the mouse is on a figure's body, as high
+    /// above its feet as the wizard's hand is above its own.
+    pub fn aim_ground(&self) -> Vec2 {
+        self.aim_at - HAND
+    }
+
+    /// The way it aims over the ground, a unit vector: at the mouse, or the
+    /// way it faces when the mouse is on it.
+    pub fn aim(&self) -> Vec2 {
+        let toward = self.aim_ground() - self.center();
+        if toward.length() < 0.5 {
+            vec2(if self.facing_left { -1.0 } else { 1.0 }, 0.0)
+        } else {
+            toward.normalized()
+        }
+    }
+}
+
+/// Seat `seat`'s wizard comes into play at its start with full hearts.
+pub fn bring_in(world: &mut World, seat: usize) {
+    let cell = world.start_of(seat);
+    let square = world.map.cell_rect(cell);
+    let feet = vec2(square.center().x, square.bottom());
+    let hearts = world.tuning.wizard.hearts;
+    let slot = &mut world.seats[seat];
+    slot.here = true;
+    slot.played = true;
+    slot.watching = false;
+    slot.wizard = Wizard::new(feet, hearts);
+}
+
+/// Seats that come and go. One that goes away takes its wizard with it. One
+/// that comes during a wave watches unless it played before; the rest come
+/// straight in, and the watchers come in when the wave ends.
+pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
+    let in_wave = world.waves.phase == Phase::Wave;
+    for (seat, input) in held.iter().enumerate() {
+        let id = seat as u32;
+        let slot = &world.seats[seat];
+        if input.away {
+            if slot.here {
+                let slot = &mut world.seats[seat];
+                slot.here = false;
+                slot.watching = false;
+                events.push(Event::Left { seat: id });
+            }
+            continue;
+        }
+        if !slot.here {
+            if in_wave && !slot.played {
+                let slot = &mut world.seats[seat];
+                slot.here = true;
+                slot.watching = true;
+                events.push(Event::Watching { seat: id });
+            } else {
+                bring_in(world, seat);
+                events.push(Event::Joined { seat: id });
+            }
+        } else if slot.watching && !in_wave {
+            bring_in(world, seat);
+            events.push(Event::Joined { seat: id });
+        }
+    }
+}
+
+/// Every wizard in play walks and aims.
+pub fn step(world: &mut World, held: &[Input; SEATS]) {
+    let tuning = world.tuning.wizard.clone();
+    for (seat, &input) in held.iter().enumerate() {
+        if !world.seats[seat].in_play() {
+            continue;
+        }
+        // The pointer was read off the frame drawn before this step.
+        let camera = view::camera_of(world, seat);
+        let prev = world.prev[seat];
+        let wizard = &mut world.seats[seat].wizard;
+        for wait in &mut wizard.waits {
+            *wait = wait.saturating_sub(1);
+        }
+        wizard.guard = wizard.guard.saturating_sub(1);
+        wizard.cast_show = wizard.cast_show.saturating_sub(1);
+        if let Some((x, y)) = input.pointer {
+            wizard.aim_at = camera + vec2(x as f32, y as f32);
+        }
+        if wizard.down {
+            wizard.walk = 0;
+            continue;
+        }
+
+        // On a diagonal both axes move at one speed, so the pixel steps of x
+        // and y line up only if their fractions do: line them up as it starts.
+        let (x, y) = (input.axis_x(), input.axis_y());
+        let diagonal = x != 0.0 && y != 0.0;
+        let was_diagonal = prev.axis_x() != 0.0 && prev.axis_y() != 0.0 && !prev.away;
+        let speed = if diagonal {
+            tuning.diagonal
+        } else {
+            tuning.speed
+        };
+        if diagonal && !was_diagonal {
+            wizard.body.rem.y = wizard.body.rem.x * x * y;
+        }
+        world.map.move_body(&mut wizard.body, vec2(x, y) * speed * DT);
+        wizard.walk = if x == 0.0 && y == 0.0 {
+            0
+        } else {
+            wizard.walk.saturating_add(1)
+        };
+        let toward = wizard.aim_at.x - wizard.center().x;
+        if toward.abs() >= 1.0 {
+            wizard.facing_left = toward < 0.0;
+        } else if x != 0.0 {
+            wizard.facing_left = x < 0.0;
+        }
+    }
+}
+
+/// A wizard that is down stands up once a teammate who is up has stood beside
+/// it long enough. Stepping away starts it over.
+pub fn revive(world: &mut World, events: &mut Vec<Event>) {
+    let tuning = world.tuning.wizard.clone();
+    let up: Vec<Vec2> = world.up().map(|(_, wizard)| wizard.center()).collect();
+    for seat in 0..SEATS {
+        let slot = &mut world.seats[seat];
+        if !slot.in_play() || !slot.wizard.down {
+            continue;
+        }
+        let wizard = &mut slot.wizard;
+        let near = up
+            .iter()
+            .any(|other| other.distance(wizard.center()) <= tuning.revive_reach);
+        if !near {
+            wizard.revive = 0;
+            continue;
+        }
+        wizard.revive += 1;
+        if wizard.revive >= tuning.revive_steps {
+            wizard.down = false;
+            wizard.revive = 0;
+            wizard.hearts = STAND_UP_HEARTS.min(tuning.hearts);
+            wizard.guard = STAND_UP_GUARD;
+            world.waves.revives += 1;
+            events.push(Event::Revived { on: seat as u32 });
+        }
+    }
+}

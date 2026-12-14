@@ -1,0 +1,394 @@
+# The figures, the tiles and the scatter of Clanker Wizards. Figures are drawn
+# flat, each material in the middle shade of its ramp, and the engine shades
+# them from the top left and edges each part in its ramp's darkest shade.
+
+# A wizard in each seat's robe, facing right, its origin between its feet.
+# Frame 0 stands, 1 to 4 walk, 5 casts with the staff raised, and 6 breathes.
+sprite wizard_crimson
+origin 4 14
+shade topleft
+outline ramp k
+part hat
+....R....
+...RR....
+...RRR...
+.RRRRRRR.
+
+part face
+..SSSSS..
+..SkSkS..
+..wwwww..
+...www...
+
+part body
+..RRRRR..
+.SRRRRRS.
+..RRRRR..
+..RRRRR..
+
+part staff
+F
+f
+f
+f
+f
+f
+f
+f
+f
+f
+
+part stand
+..RR.RR..
+..ee.ee..
+
+part stride
+.RR...RR.
+.ee...ee.
+
+part pass
+...RRR...
+...eee...
+
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 1
+pose stand 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+
+sprite wizard_azure
+origin 4 14
+shade topleft
+outline ramp k
+part hat
+....B....
+...BB....
+...BBB...
+.BBBBBBB.
+
+part face
+..SSSSS..
+..SkSkS..
+..wwwww..
+...www...
+
+part body
+..BBBBB..
+.SBBBBBS.
+..BBBBB..
+..BBBBB..
+
+part staff
+F
+f
+f
+f
+f
+f
+f
+f
+f
+f
+
+part stand
+..BB.BB..
+..ee.ee..
+
+part stride
+.BB...BB.
+.ee...ee.
+
+part pass
+...BBB...
+...eee...
+
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 1
+pose stand 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+
+sprite wizard_violet
+origin 4 14
+shade topleft
+outline ramp k
+part hat
+....V....
+...VV....
+...VVV...
+.VVVVVVV.
+
+part face
+..SSSSS..
+..SkSkS..
+..wwwww..
+...www...
+
+part body
+..VVVVV..
+.SVVVVVS.
+..VVVVV..
+..VVVVV..
+
+part staff
+F
+f
+f
+f
+f
+f
+f
+f
+f
+f
+
+part stand
+..VV.VV..
+..ee.ee..
+
+part stride
+.VV...VV.
+.ee...ee.
+
+part pass
+...VVV...
+...eee...
+
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 1
+pose stand 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+
+sprite wizard_ochre
+origin 4 14
+shade topleft
+outline ramp k
+part hat
+....O....
+...OO....
+...OOO...
+.OOOOOOO.
+
+part face
+..SSSSS..
+..SkSkS..
+..wwwww..
+...www...
+
+part body
+..OOOOO..
+.SOOOOOS.
+..OOOOO..
+..OOOOO..
+
+part staff
+F
+f
+f
+f
+f
+f
+f
+f
+f
+f
+
+part stand
+..OO.OO..
+..ee.ee..
+
+part stride
+.OO...OO.
+.ee...ee.
+
+part pass
+...OOO...
+...eee...
+
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stride 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+pose pass 0 12 body 0 8 face 0 4 hat 0 0 staff 8 3
+pose stand 0 12 body 0 8 face 0 4 hat 0 0 staff 8 1
+pose stand 0 12 body 0 9 face 0 5 hat 0 1 staff 8 4
+
+# A walker, facing right, its arms out ahead of it. Two frames of a shamble,
+# the head lurching on the second.
+sprite walker
+origin 4 12
+shade topleft
+outline ramp k
+part head
+..ZZZZ..
+.ZZZZZZ.
+.ZQZZQZ.
+..ZZZZ..
+
+part torso
+.EEEEZZZ
+.EEEEE..
+.EEEEE..
+..EEEE..
+
+part legs_a
+..e..e..
+..e..e..
+.zz..zz.
+
+part legs_b
+...ee...
+..e..e..
+.zz...z.
+
+pose legs_a 0 9 torso 0 5 head 0 1
+pose legs_b 0 9 torso 0 6 head 1 2
+
+# A torch on a post: the flame flickers between two frames.
+sprite torch
+origin 1 9
+shade topleft
+outline ramp k
+.y.
+yxy
+.x.
+.F.
+.f.
+.f.
+.f.
+.f.
+.f.
+.E.
+
+.y.
+.yy
+yx.
+.F.
+.f.
+.f.
+.f.
+.f.
+.f.
+.E.
+
+# The stone of the walls, the farmhouse and the barn: fill, outer, across,
+# down and inner.
+sprite stone
+22222222
+22222222
+22122222
+22222322
+22222222
+22212222
+22222222
+22222222
+
+.kkkkkk.
+k333331k
+k312221k
+k322231k
+k322221k
+k321221k
+k111111k
+.kkkkkk.
+
+kkkkkkkk
+33333333
+22122222
+22222322
+22222222
+22212222
+11111111
+kkkkkkkk
+
+k322221k
+k322221k
+k312221k
+k322231k
+k322221k
+k321221k
+k322221k
+k322221k
+
+k322221k
+33222223
+22122222
+22222322
+22222222
+22212222
+12222211
+k322221k
+
+# Fences: a rail between two fences, a rail up and down, and a post.
+sprite fence_h
+........
+........
+FFFFFFFF
+ffffffff
+........
+FFFFFFFF
+ffffffff
+........
+
+sprite fence_v
+...Ff...
+...Ff...
+...Ff...
+...Ff...
+...Ff...
+...Ff...
+...Ff...
+...Ff...
+
+sprite fence_post
+........
+..FFff..
+..Ffff..
+..Ffff..
+..Ffff..
+..ffEE..
+..EEEE..
+........
+
+# A tuft of grass, three ways, its origin at its foot.
+sprite tuft
+origin 2 3
+n...n
+.n.n.
+.MnM.
+
+..n..
+n.n.n
+.MMM.
+
+.n...
+.n.n.
+MMnM.
+
+# Wheat on a field cell, two ways.
+sprite wheat
+.y...y..
+.F.y.F..
+.f.F.f.y
+.f.f.f.F
+...f...f
+..y.....
+y.F...y.
+F.f...F.
+
+..y.....
+y.F..y..
+F.f..F.y
+f.f..f.F
+f....f.f
+.....y..
+.y...F..
+.F...f..
+

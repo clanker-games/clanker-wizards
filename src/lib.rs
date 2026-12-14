@@ -1,10 +1,36 @@
-//! The game. It is empty so far: the world clears the canvas.
+//! Clanker Wizards: a top-down co-op wave holdout for one to four wizards.
 //!
-//! Its tuning is `tuning.toml`, its asset files go in `assets/`, and its tests are
-//! in `tests/`. `cargo sim` runs it headless; `cargo play` opens its window.
+//! The world is one section of a map, the farm, held against waves of zombies
+//! with a breather between them. Each seat is a wizard that WASD walks and the
+//! mouse aims, with three spells on the left button, the right button and
+//! Space. `docs/design.md` is the game; `docs/plan.md` the milestones and
+//! where they stand.
+//!
+//! The systems, each a module with its types, its step and its draw:
+//! `wizards` the seats and their wizards, `spells` what is cast, `zombies` the
+//! undead, `waves` the run's waves and breathers, `view` the frame and the
+//! HUD, and `scenarios` the starts that tests and `sim` begin from.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
+
+pub mod scenarios;
+pub mod spells;
+pub mod view;
+pub mod waves;
+pub mod wizards;
+pub mod zombies;
+
+pub use spells::{Blast, Bolt, Orb, Spell};
+pub use waves::{Phase, Waves};
+pub use wizards::{Seat, Wizard};
+pub use zombies::Zombie;
+
+/// The seats of a match. Played alone, the seats past the first are away.
+pub const SEATS: usize = 4;
+
+/// The map of chapter 1.
+pub const FARM: &str = "farm";
 
 /// The numbers a person tunes while watching.
 ///
@@ -13,7 +39,103 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
+    /// Where the game starts: `farm`, or a scenario of `scenarios.rs`.
+    pub start: String,
     pub bg_color: Color,
+    /// The dark of dusk: what no light reaches.
+    pub ambient: Color,
+    pub wizard: WizardTuning,
+    pub spells: SpellsTuning,
+    pub zombie: ZombieTuning,
+    pub waves: WavesTuning,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WizardTuning {
+    /// Pixels a second along an axis, and on each axis of a diagonal.
+    pub speed: f32,
+    pub diagonal: f32,
+    pub hearts: u32,
+    /// Steps after a bite when a wizard cannot be bitten again.
+    pub guard: u32,
+    /// Steps a teammate stands beside one who is down to stand them up, and
+    /// how near, in pixels.
+    pub revive_steps: u32,
+    pub revive_reach: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellsTuning {
+    pub firebolt: FireboltTuning,
+    pub frost: FrostTuning,
+    pub nova: NovaTuning,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FireboltTuning {
+    pub damage: u32,
+    pub speed: f32,
+    /// Steps between two casts, and the steps a bolt flies.
+    pub wait: u32,
+    pub life: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FrostTuning {
+    pub damage: u32,
+    /// The burst's radius where it lands.
+    pub reach: f32,
+    /// The farthest it is thrown, the steps it flies, and how long it slows.
+    pub range: f32,
+    pub flight: u32,
+    pub slow_steps: u32,
+    /// A slowed zombie's speed, as a share of its own.
+    pub slow: f32,
+    pub wait: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NovaTuning {
+    pub damage: u32,
+    pub reach: f32,
+    /// The speed a zombie is thrown back at, in pixels a second.
+    pub push: f32,
+    pub wait: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ZombieTuning {
+    pub hearts: u32,
+    pub speed: f32,
+    /// How hard a crowd pushes apart, as a share of the speed.
+    pub push: f32,
+    /// Steps between two bites.
+    pub bite_wait: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WavesTuning {
+    /// Zombies in a wave: `(base + growth * (wave - 1)) * (1 + per_wizard *
+    /// (wizards - 1))`, rounded.
+    pub base: u32,
+    pub growth: u32,
+    pub per_wizard: f32,
+    /// Steps between two zombies coming in, the breather, and the wait before
+    /// wave 1.
+    pub every: u32,
+    pub breather: u32,
+    pub first: u32,
+    /// Steps the game stands on a fall before the run starts again.
+    pub fallen: u32,
+    /// The most zombies on the map at once: the rest wait at the gates.
+    pub most: u32,
 }
 
 impl Default for Tuning {
@@ -27,21 +149,104 @@ impl Default for Tuning {
     }
 }
 
-/// A fact the game emits during a step. None yet.
+/// A fact the game emits during a step, with the seat it is of.
+///
+/// As JSON: `{"type":"cast","by":0,"spell":"firebolt"}`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum Event {}
+pub enum Event {
+    /// Seat `by` cast `spell`.
+    Cast { by: u32, spell: Spell },
+    /// A frost orb of seat `by` landed and burst.
+    FrostBurst { by: u32 },
+    /// Zombie `zombie` is down, last hurt by seat `by`.
+    ZombieDown { by: u32, zombie: u32 },
+    /// Seat `on`'s wizard was bitten and has `hearts` left.
+    Hurt { on: u32, hearts: u32 },
+    /// Seat `on`'s wizard is down.
+    Downed { on: u32 },
+    /// Seat `on`'s wizard stood up again.
+    Revived { on: u32 },
+    /// Wave `wave` began, of `zombies` for `wizards` wizards.
+    WaveStarted { wave: u32, zombies: u32, wizards: u32 },
+    /// Wave `wave` was held.
+    WaveHeld { wave: u32 },
+    /// Every wizard was down: the section fell at wave `wave`.
+    Fallen { wave: u32 },
+    /// Seat `seat`'s wizard came into play.
+    Joined { seat: u32 },
+    /// Seat `seat` came in during a wave and watches until it ends.
+    Watching { seat: u32 },
+    /// Seat `seat`'s player left, and its wizard is gone.
+    Left { seat: u32 },
+}
 
 /// The whole state of the game.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct World {
     pub rng: Rng,
     pub tuning: Tuning,
+    /// The steps taken.
+    pub tick: u32,
+    pub map: Map,
+    pub seats: [Seat; SEATS],
+    /// Each seat's input of the last step.
+    pub prev: [Input; SEATS],
+    pub zombies: Vec<Zombie>,
+    pub bolts: Vec<Bolt>,
+    pub orbs: Vec<Orb>,
+    /// Flashes of light where a spell burst, for show.
+    pub blasts: Vec<Blast>,
+    /// Sparks for show, computed when drawn.
+    pub bursts: Vec<Burst>,
+    pub waves: Waves,
+    pub ids: Ids,
+}
+
+impl World {
+    /// The seats whose wizard is in play: here and not watching.
+    pub fn in_play(&self) -> impl Iterator<Item = (usize, &Seat)> {
+        self.seats
+            .iter()
+            .enumerate()
+            .filter(|(_, seat)| seat.in_play())
+    }
+
+    /// The wizards in play that are up, by seat.
+    pub fn up(&self) -> impl Iterator<Item = (usize, &Wizard)> {
+        self.in_play()
+            .filter(|(_, seat)| !seat.wizard.down)
+            .map(|(index, seat)| (index, &seat.wizard))
+    }
+
+    /// Where a seat's wizard stands when it comes into play: its own start.
+    pub fn start_of(&self, seat: usize) -> Cell {
+        let starts: Vec<Cell> = self.map.spawns_of("start").collect();
+        starts[seat % starts.len()]
+    }
+
+    /// The map's box in pixels.
+    pub fn bounds(&self) -> Rect {
+        let (w, h) = self.map.cell_size();
+        let (x, y) = self.map.at();
+        Rect::new(
+            x as f32,
+            y as f32,
+            (self.map.width() * w) as f32,
+            (self.map.height() * h) as f32,
+        )
+    }
 }
 
 impl Game for World {
     const NAME: &'static str = "wizards";
     const TITLE: &'static str = "Clanker Wizards";
+    const PLAYERS: u32 = SEATS as u32;
+    const POINTER: bool = true;
+
+    /// Its matches are found in the hub every game shares and played from
+    /// player to player by rollback: a rollback game names no server (A140).
+    const NETCODE: Netcode = Netcode::Rollback;
 
     /// A friend of a player in a running match may join it, in a seat no one has
     /// played or one a player left, and a host may start a match alone. The seat's
@@ -52,26 +257,116 @@ impl Game for World {
     /// Every file in `assets/`, by its path from that folder,
     /// embedded with `include_bytes!`. A test fails on a file there that this list
     /// leaves out.
-    const ASSETS: &'static [AssetFile<'static>] = &[AssetFile {
-        name: "palette.txt",
-        bytes: include_bytes!("../assets/palette.txt"),
-    }];
+    const ASSETS: &'static [AssetFile<'static>] = &[
+        AssetFile {
+            name: "palette.txt",
+            bytes: include_bytes!("../assets/palette.txt"),
+        },
+        AssetFile {
+            name: "figures.sprites",
+            bytes: include_bytes!("../assets/figures.sprites"),
+        },
+        AssetFile {
+            name: "farm.map",
+            bytes: include_bytes!("../assets/farm.map"),
+        },
+        AssetFile {
+            name: "sounds.toml",
+            bytes: include_bytes!("../assets/sounds.toml"),
+        },
+    ];
 
     type Tuning = Tuning;
     type Event = Event;
     type Frame = DrawList;
 
     fn new(seed: u64, tuning: Tuning) -> Self {
-        World {
+        let start = tuning.start.clone();
+        let mut world = World {
             rng: Rng::new(seed),
+            waves: Waves::new(&tuning.waves),
             tuning,
+            tick: 0,
+            map: Map::load::<Self>(FARM),
+            seats: std::array::from_fn(|_| Seat::default()),
+            prev: [Input::NONE; SEATS],
+            zombies: Vec::new(),
+            bolts: Vec::new(),
+            orbs: Vec::new(),
+            blasts: Vec::new(),
+            bursts: Vec::new(),
+            ids: Ids::new(),
+        };
+        // The host's seat is in from frame 0, so the first frame shows a
+        // wizard; any other seat comes in with its first input.
+        wizards::bring_in(&mut world, 0);
+        if start != FARM {
+            scenarios::build(&mut world, &start);
         }
+        world
     }
 
-    fn step(&mut self, _input: &Input, _events: &mut Vec<Event>) {}
+    /// Seat 1 alone, the others away.
+    fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
+        self.step_players(&[*input, Input::AWAY, Input::AWAY, Input::AWAY], events);
+    }
+
+    fn step_players(&mut self, inputs: &[Input], events: &mut Vec<Event>) {
+        let mut held = [Input::AWAY; SEATS];
+        for (slot, input) in held.iter_mut().zip(inputs) {
+            *slot = *input;
+        }
+        self.tick = self.tick.wrapping_add(1);
+        let tick = self.tick;
+        self.bursts.retain(|burst| !burst.finished(tick));
+
+        wizards::arrive_and_leave(self, &held, events);
+        wizards::step(self, &held);
+        spells::cast(self, &held, events);
+        spells::step(self, events);
+        zombies::step(self, events);
+        wizards::revive(self, events);
+        waves::step(self, events);
+        self.prev = held;
+    }
 
     fn draw(&self, d: &mut DrawList) {
-        d.clear(self.tuning.bg_color);
+        self.draw_seat(0, d);
+    }
+
+    /// Each seat sees the farm around its own wizard, and its own hearts and
+    /// spells.
+    fn draw_seat(&self, seat: u32, d: &mut DrawList) {
+        view::draw(self, seat as usize, d);
+    }
+
+    fn draw_cursor(&self, seat: u32, pointer: Option<(i32, i32)>, d: &mut DrawList) {
+        view::cursor(seat as usize, pointer, d);
+    }
+
+    fn sound(event: &Event) -> Option<&'static str> {
+        Self::sound_seat(event, 0)
+    }
+
+    /// Each seat hears its own casts, hits and fall; everyone hears the waves
+    /// and a teammate stood up.
+    fn sound_seat(event: &Event, seat: u32) -> Option<&'static str> {
+        match *event {
+            Event::Cast { by, spell } if by == seat => Some(match spell {
+                Spell::Firebolt => "firebolt",
+                Spell::Frost => "frost_throw",
+                Spell::Nova => "nova",
+            }),
+            Event::FrostBurst { by } if by == seat => Some("frost_burst"),
+            Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
+            Event::Hurt { on, .. } if on == seat => Some("hurt"),
+            Event::Downed { on } if on == seat => Some("downed"),
+            Event::Revived { .. } => Some("revived"),
+            Event::WaveStarted { .. } => Some("wave_start"),
+            Event::WaveHeld { .. } => Some("wave_held"),
+            Event::Fallen { .. } => Some("fallen"),
+            _ => None,
+        }
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {
@@ -79,6 +374,74 @@ impl Game for World {
     }
 
     fn check_invariants(&self) -> Result<(), String> {
+        let bounds = self.bounds();
+        for (index, seat) in self.seats.iter().enumerate() {
+            let wizard = &seat.wizard;
+            if !seat.in_play() {
+                continue;
+            }
+            if wizard.hearts > self.tuning.wizard.hearts {
+                return Err(format!(
+                    "seat {index}'s wizard has {} hearts, more than {}",
+                    wizard.hearts, self.tuning.wizard.hearts
+                ));
+            }
+            if !bounds.contains_rect(wizard.body.rect()) {
+                return Err(format!(
+                    "seat {index}'s wizard at ({}, {}) is off the map",
+                    wizard.body.x, wizard.body.y
+                ));
+            }
+            if wizard.down != (wizard.hearts == 0) {
+                return Err(format!(
+                    "seat {index}'s wizard is down {} with {} hearts",
+                    wizard.down, wizard.hearts
+                ));
+            }
+            if let Some((cell, kind)) = (self.map.cells_in(wizard.body.rect()).iter())
+                .find(|(cell, _)| self.map.is_solid(*cell))
+            {
+                return Err(format!(
+                    "seat {index}'s wizard at ({}, {}) overlaps {kind} cell {cell}",
+                    wizard.body.x, wizard.body.y
+                ));
+            }
+        }
+        for zombie in &self.zombies {
+            if !bounds.contains(zombie.body.center()) {
+                return Err(format!(
+                    "zombie {} at ({}, {}) is off the map",
+                    zombie.id, zombie.body.x, zombie.body.y
+                ));
+            }
+        }
+        if self.zombies.len() > self.tuning.waves.most as usize {
+            return Err(format!(
+                "{} zombies, more than {}",
+                self.zombies.len(),
+                self.tuning.waves.most
+            ));
+        }
+        for pair in self.zombies.windows(2) {
+            if pair[0].id >= pair[1].id {
+                return Err(format!(
+                    "zombie {} comes after zombie {}: ids go up in the order they came",
+                    pair[1].id, pair[0].id
+                ));
+            }
+        }
+        if let Some(burst) = self.bursts.iter().find(|burst| burst.finished(self.tick)) {
+            return Err(format!("a finished burst is kept: {burst:?}"));
+        }
         Ok(())
+    }
+
+    fn goals(&self, goals: &mut Goals) {
+        goals.reach("a_zombie_down", self.waves.downed >= 1);
+        goals.reach("wave_1_held", self.waves.held >= 1);
+        goals.reach("wave_3_held", self.waves.held >= 3);
+        goals.reach("a_wizard_down", self.waves.wizards_downed >= 1);
+        goals.reach("a_revive", self.waves.revives >= 1);
+        goals.reach("a_fall", self.waves.falls >= 1);
     }
 }
