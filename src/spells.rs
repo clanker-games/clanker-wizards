@@ -627,7 +627,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                     continue;
                 }
                 world.zombies[index].knock = outward(away) * push;
-                zombies::hurt(world, index, damage, by);
+                zombies::hit(world, index, damage, by, center);
             }
             true
         }
@@ -851,7 +851,9 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
         zombie.slow_share = zombie.slow_share.min(bolt.slow);
     }
     bolt.struck.push(world.zombies[index].id);
-    zombies::hurt(world, index, bolt.damage, bolt.by);
+    // It comes from behind where it flies.
+    let from = bolt.pos - outward(bolt.vel) * 8.0;
+    zombies::hit(world, index, bolt.damage, bolt.by, from);
     if bolt.jumps > 0 {
         let here = world.zombies[index].body.center();
         let next = world
@@ -901,7 +903,8 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
             if orb.burn > 0 {
                 zombies::burn(world, index, orb.burn, orb.by);
             }
-            zombies::hurt(world, index, orb.damage, orb.by);
+            // The armor turns what was thrown at its front.
+            zombies::hit(world, index, orb.damage, orb.by, orb.from);
         }
     }
     if let Some(patch) = &orb.leaves

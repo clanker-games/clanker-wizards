@@ -1,9 +1,10 @@
 //! The kinds of zombie: the runner outpaces the walker and goes down to one
-//! firebolt, the brute takes many and throws a wizard back, and each wave mixes
-//! them as `[zombie.runner]` and `[zombie.brute]` say.
+//! firebolt, the brute takes many and throws a wizard back, the spitter stands
+//! off and lobs bile at where a wizard stood, the bone knight's armor takes the
+//! most of a hit on its front, and each wave mixes them as `[zombie.*]` say.
 
 use engine::prelude::*;
-use wizards::{Event, Kind, Phase, SEATS, Tuning, World, Zombie, waves};
+use wizards::{Event, Kind, Phase, SEATS, Tuning, World, Zombie, waves, zombies};
 
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
@@ -177,18 +178,202 @@ fn bigger_teams_meet_zombies_sooner_apart() {
 }
 
 #[test]
-fn the_horde_start_has_every_kind() {
-    let tuning = Tuning {
-        start: "horde".into(),
-        ..Tuning::default()
-    };
-    let world = World::new(1, tuning);
+fn the_horde_and_keep_starts_have_every_kind_between_them() {
+    let kinds: Vec<Kind> = ["horde", "keep"]
+        .into_iter()
+        .flat_map(|start| {
+            let tuning = Tuning {
+                start: start.into(),
+                ..Tuning::default()
+            };
+            World::new(1, tuning).zombies
+        })
+        .map(|zombie| zombie.kind)
+        .collect();
     for kind in Kind::ALL {
+        assert!(kinds.contains(&kind), "{kind:?}");
+    }
+}
+
+#[test]
+fn the_keep_s_kinds_come_in_by_the_tuning() {
+    let tuning = Tuning::default();
+    let wave = 13;
+    let late = kinds_of_wave(2, wave);
+    let share = |kind| late.iter().filter(|k| **k == kind).count() as f32 / late.len() as f32;
+    for kind in [Kind::Spitter, Kind::Knight] {
+        let tuned = tuning.zombie.of(kind).unwrap().share_in(wave);
+        assert!(share(kind) > 0.0, "{kind:?}");
         assert!(
-            world.zombies.iter().any(|zombie| zombie.kind == kind),
-            "{kind:?}"
+            (share(kind) - tuned).abs() < 0.05,
+            "{kind:?} {}",
+            share(kind)
         );
     }
+    // Before the keep's wave, none.
+    let farm = kinds_of_wave(2, 8);
+    assert!(
+        farm.iter()
+            .all(|kind| !matches!(kind, Kind::Spitter | Kind::Knight))
+    );
+}
+
+/// Runs until a spitter has bile in the air, or `most` steps.
+fn until_spat(world: &mut World, held: [Input; SEATS], most: u32) -> bool {
+    for _ in 0..most {
+        run(world, 1, held);
+        if !world.biles.is_empty() {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn a_spitter_stands_off_and_its_bile_lands_where_the_wizard_stood() {
+    let mut world = quiet();
+    let range = world.tuning.zombie.spit.range;
+    put(&mut world, Kind::Spitter, vec2(-(range + 24.0), 0.0));
+    assert!(
+        until_spat(&mut world, inputs(1, Input::NONE), 600),
+        "no spit"
+    );
+    let wizard = world.seats[0].wizard.center();
+    let bile = world.biles[0].clone();
+    assert!(bile.to.distance(wizard) < 1.0, "{:?} {wizard:?}", bile.to);
+    // It spat from range, and stands there.
+    let away = world.zombies[0].body.center().distance(wizard);
+    assert!(
+        away <= range + 2.0 && away > range - 16.0,
+        "spat from {away}"
+    );
+    let events = run(&mut world, bile.flight, inputs(1, Input::NONE));
+    assert!(events.iter().any(|e| matches!(e, Event::Splat)));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Hurt { on: 0, .. })),
+        "a wizard who stood still was missed"
+    );
+    run(&mut world, 120, inputs(1, Input::NONE));
+    let after = world.zombies[0].body.center().distance(wizard);
+    assert!(after > range - 16.0, "the spitter walked in to {after}");
+}
+
+#[test]
+fn a_wizard_who_walks_out_of_the_ring_is_missed() {
+    let mut world = quiet();
+    let range = world.tuning.zombie.spit.range;
+    put(&mut world, Kind::Spitter, vec2(-(range - 10.0), 0.0));
+    assert!(
+        until_spat(&mut world, inputs(1, Input::NONE), 600),
+        "no spit"
+    );
+    let flight = world.biles[0].flight;
+    let walk = Input {
+        down: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, flight, inputs(1, walk));
+    assert!(events.iter().any(|e| matches!(e, Event::Splat)));
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::Hurt { .. })),
+        "the bile followed the wizard"
+    );
+}
+
+#[test]
+fn a_wizard_has_one_lob_coming_at_a_time() {
+    let mut world = quiet();
+    for offset in [vec2(-60.0, 0.0), vec2(60.0, 0.0), vec2(0.0, -56.0)] {
+        put(&mut world, Kind::Spitter, offset);
+    }
+    let mut most = 0;
+    let mut lobs = 0;
+    for _ in 0..400 {
+        let events = run(&mut world, 1, inputs(1, Input::NONE));
+        most = most.max(world.biles.len());
+        lobs += events.iter().filter(|e| matches!(e, Event::Spat)).count();
+        world.seats[0].wizard.hearts = world.tuning.wizard.hearts;
+    }
+    assert_eq!(most, 1);
+    // The three take turns: more lobs than one spitter alone would throw.
+    let wait = world.tuning.zombie.spit.wait;
+    assert!(lobs as u32 > 400 / wait + 1, "{lobs}");
+}
+
+#[test]
+fn bile_lands_after_its_spitter_is_gone() {
+    let mut world = quiet();
+    put(&mut world, Kind::Spitter, vec2(-60.0, 0.0));
+    assert!(
+        until_spat(&mut world, inputs(1, Input::NONE), 600),
+        "no spit"
+    );
+    world.zombies[0].health = 0;
+    let flight = world.biles[0].flight;
+    let events = run(&mut world, flight, inputs(1, Input::NONE));
+    assert!(world.zombies.is_empty());
+    assert!(events.iter().any(|e| matches!(e, Event::Splat)));
+}
+
+/// A bone knight `offset` from seat 0's wizard, walking where `facing` points.
+fn knight(world: &mut World, offset: Vec2, facing: Vec2) -> usize {
+    let index = put(world, Kind::Knight, offset);
+    world.zombies[index].vel = facing * 10.0;
+    world.zombies[index].health = 1_000;
+    index
+}
+
+#[test]
+fn a_knight_s_armor_takes_the_most_of_a_hit_on_its_front() {
+    let mut world = quiet();
+    let armor = world.tuning.zombie.armor.clone();
+    let damage = 20;
+    let index = knight(&mut world, vec2(40.0, 0.0), vec2(-1.0, 0.0));
+    let center = world.zombies[index].body.center();
+    let mut taken = |from: Vec2| {
+        let before = world.zombies[index].health;
+        zombies::hit(&mut world, index, damage, 0, center + from);
+        before - world.zombies[index].health
+    };
+    let front = taken(vec2(-20.0, 0.0));
+    let slant = taken(vec2(-20.0, 8.0));
+    let side = taken(vec2(0.0, 20.0));
+    let back = taken(vec2(20.0, 0.0));
+    let armored = (damage as f32 * armor.share).round() as u32;
+    assert_eq!((front, slant), (armored, armored));
+    assert_eq!((side, back), (damage, damage));
+    // Under the armor: a burn and what burns or shines on the ground.
+    let before = world.zombies[index].health;
+    zombies::hurt(&mut world, index, damage, 0);
+    assert_eq!(before - world.zombies[index].health, damage);
+}
+
+#[test]
+fn a_firebolt_at_a_knight_s_front_clinks_and_one_from_behind_does_not() {
+    let fire = |facing: Vec2| {
+        let mut world = quiet();
+        world.seats[0].wizard.guard = 10_000;
+        let index = knight(&mut world, vec2(36.0, 0.0), facing);
+        world.zombies[index].slow = 10_000;
+        world.zombies[index].slow_share = 0.0;
+        let wizard = world.seats[0].wizard.center();
+        let ground = wizard + vec2(36.0, 0.0) + wizards::wizards::HAND;
+        let at = ground - wizards::view::camera_of(&world, 0);
+        let mut held = inputs(1, Input::NONE);
+        held[0].pointer = Some((at.x as i32, at.y as i32));
+        held[0].mouse_left = true;
+        let mut events = run(&mut world, 1, held);
+        held[0].mouse_left = false;
+        events.extend(run(&mut world, 60, held));
+        let clinked = events.iter().any(|e| matches!(e, Event::Clink { by: 0 }));
+        (clinked, 1_000 - world.zombies[index].health)
+    };
+    let (front_clink, front) = fire(vec2(-1.0, 0.0));
+    let (back_clink, back) = fire(vec2(1.0, 0.0));
+    assert!(front_clink && !back_clink);
+    assert!(front > 0 && front * 3 < back, "front {front} back {back}");
 }
 
 #[test]

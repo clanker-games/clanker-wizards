@@ -5,6 +5,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::{Event, World};
+use engine::trig;
 
 /// A zombie's body: its feet.
 pub const ZOMBIE_W: i32 = 6;
@@ -55,10 +56,20 @@ pub enum Kind {
     Runner,
     /// Big and slow, with much health; its bite throws a wizard back.
     Brute,
+    /// Stops at range and lobs bile that lands where a wizard stood.
+    Spitter,
+    /// Armored in front: hit it from the side or behind.
+    Knight,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::Walker, Kind::Runner, Kind::Brute];
+    pub const ALL: [Kind; 5] = [
+        Kind::Walker,
+        Kind::Runner,
+        Kind::Brute,
+        Kind::Spitter,
+        Kind::Knight,
+    ];
 
     /// Its sprite in `figures.sprites`.
     pub fn sprite(self) -> &'static str {
@@ -66,6 +77,8 @@ impl Kind {
             Kind::Walker => "walker",
             Kind::Runner => "runner",
             Kind::Brute => "brute",
+            Kind::Spitter => "spitter",
+            Kind::Knight => "knight",
         }
     }
 
@@ -74,7 +87,7 @@ impl Kind {
     /// in it. Its bulk is in its sprite, its shadow and the room it keeps.
     pub fn size(self) -> (i32, i32) {
         match self {
-            Kind::Walker | Kind::Brute => (ZOMBIE_W, ZOMBIE_H),
+            Kind::Walker | Kind::Brute | Kind::Spitter | Kind::Knight => (ZOMBIE_W, ZOMBIE_H),
             Kind::Runner => (5, 4),
         }
     }
@@ -82,9 +95,10 @@ impl Kind {
     /// How wide its shadow and the flames of a burn on it are.
     pub fn width(self) -> i32 {
         match self {
-            Kind::Walker => 6,
+            Kind::Walker | Kind::Spitter => 6,
             Kind::Runner => 5,
             Kind::Brute => 10,
+            Kind::Knight => 8,
         }
     }
 
@@ -92,18 +106,19 @@ impl Kind {
     /// more than [`GRID`].
     pub fn room(self) -> f32 {
         match self {
-            Kind::Walker => APART / 2.0,
+            Kind::Walker | Kind::Spitter => APART / 2.0,
             Kind::Runner => 3.0,
-            Kind::Brute => 4.0,
+            Kind::Brute | Kind::Knight => 4.0,
         }
     }
 
     /// Its sprite's height from its feet to the top of its head.
     pub fn height(self) -> i32 {
         match self {
-            Kind::Walker => 12,
+            Kind::Walker | Kind::Spitter => 12,
             Kind::Runner => 9,
             Kind::Brute => 15,
+            Kind::Knight => 14,
         }
     }
 
@@ -118,9 +133,10 @@ impl Kind {
     /// Steps a frame of its walk lasts.
     pub fn shamble(self) -> u32 {
         match self {
-            Kind::Walker => 14,
+            Kind::Walker | Kind::Knight => 14,
             Kind::Runner => 5,
             Kind::Brute => 16,
+            Kind::Spitter => 12,
         }
     }
 }
@@ -153,6 +169,80 @@ impl KindTuning {
     }
 }
 
+/// What a spitter's bile does: `[zombie.spit]`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpitTuning {
+    /// How near a spitter comes to the nearest wizard before it stops and
+    /// spits, pixels.
+    pub range: f32,
+    /// Steps between two spits, and the steps a lob flies.
+    pub wait: u32,
+    pub flight: u32,
+    /// How far from where it lands the bile reaches a wizard.
+    pub splash: f32,
+}
+
+/// A knight's armor: `[zombie.armor]`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArmorTuning {
+    /// The share of a spell's damage that a hit on its front does.
+    pub share: f32,
+    /// How far either side of where it faces its front reaches, degrees.
+    pub front: f32,
+}
+
+/// The most bile in the air: one lob for each seat's wizard.
+pub const MOST_BILES: usize = crate::SEATS;
+
+/// A lob of bile from a spitter, to land on where a wizard stood when it
+/// spat.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bile {
+    pub id: u32,
+    /// The seat whose wizard it was spat at: each has one lob coming at most.
+    pub at_seat: u32,
+    pub from: Vec2,
+    pub to: Vec2,
+    pub age: u32,
+    pub flight: u32,
+}
+
+/// How high a lob of bile arcs at its middle, for show.
+pub const BILE_ARC: f32 = 14.0;
+
+impl Bile {
+    /// How far along its flight it is, 0 to 1.
+    pub fn t(&self) -> f32 {
+        (self.age as f32 / self.flight.max(1) as f32).min(1.0)
+    }
+
+    /// Where it is over the ground: its shadow.
+    pub fn ground(&self) -> Vec2 {
+        self.from + (self.to - self.from) * self.t()
+    }
+
+    /// Where it is in the air, as drawn.
+    pub fn pos(&self) -> Vec2 {
+        let t = self.t();
+        self.ground() - vec2(0.0, 8.0 * (1.0 - t) + 4.0 * BILE_ARC * t * (1.0 - t))
+    }
+}
+
+/// Bile splashing where it lands.
+pub const SPLASH: Emitter = Emitter {
+    count: 12,
+    life: 22,
+    speed: 34.0,
+    angle: -std::f32::consts::FRAC_PI_2,
+    spread: 2.6,
+    gravity: 90.0,
+    size: 1.0,
+    color: Color::hex(0x9ab83a),
+    fade: false,
+};
+
 /// A zombie.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Zombie {
@@ -180,6 +270,12 @@ pub struct Zombie {
     pub last_by: u32,
     pub walk: u32,
     pub facing_left: bool,
+    /// A spitter's steps until it may spit.
+    #[serde(default)]
+    pub spit: u32,
+    /// Steps left of the glint of a hit that its armor took.
+    #[serde(default)]
+    pub clink: u32,
 }
 
 impl Zombie {
@@ -210,6 +306,19 @@ impl Zombie {
             last_by: 0,
             walk: 0,
             facing_left: false,
+            spit: 0,
+            clink: 0,
+        }
+    }
+
+    /// Where it faces: where it walks, or its side when it stands.
+    pub fn facing(&self) -> Vec2 {
+        if self.vel.length() >= 2.0 {
+            self.vel.normalized()
+        } else if self.facing_left {
+            vec2(-1.0, 0.0)
+        } else {
+            vec2(1.0, 0.0)
         }
     }
 
@@ -231,6 +340,31 @@ pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
     zombie.health = zombie.health.saturating_sub(damage);
     zombie.flash = FLASH;
     zombie.last_by = by;
+}
+
+/// Seat `by` hits zombie `index` by `damage` with a spell that comes from
+/// `from`: a knight's armor takes the most of a hit on its front. Burns and
+/// what burns or shines on the ground hurt with [`hurt`], under the armor.
+pub fn hit(world: &mut World, index: usize, damage: u32, by: u32, from: Vec2) {
+    let zombie = &world.zombies[index];
+    let damage = if zombie.kind == Kind::Knight && armored(zombie, from, &world.tuning.zombie.armor)
+    {
+        world.zombies[index].clink = FLASH;
+        ((damage as f32 * world.tuning.zombie.armor.share).round() as u32).max(1)
+    } else {
+        damage
+    };
+    hurt(world, index, damage, by);
+}
+
+/// Whether a hit from `from` meets a zombie's front, as `armor` reaches.
+pub fn armored(zombie: &Zombie, from: Vec2, armor: &ArmorTuning) -> bool {
+    let to = from - zombie.body.center();
+    if to.length() < 0.5 {
+        return false;
+    }
+    let (_, cos) = trig::sin_cos(armor.front.to_radians());
+    zombie.facing().dot(to.normalized()) >= cos
 }
 
 /// Seat `by` sets zombie `index` burning for `steps`, or longer if it burns
@@ -329,6 +463,17 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.flash = zombie.flash.saturating_sub(1);
     }
 
+    // A knight's armor that took a hit this step rings, once a step for each
+    // seat that hit it.
+    let mut rung: Vec<u32> = Vec::new();
+    for zombie in &mut world.zombies {
+        if zombie.clink == FLASH && !rung.contains(&zombie.last_by) {
+            rung.push(zombie.last_by);
+        }
+        zombie.clink = zombie.clink.saturating_sub(1);
+    }
+    events.extend(rung.into_iter().map(|by| Event::Clink { by }));
+
     // Burns hurt every so many steps while they last.
     let (damage, every) = (
         world.tuning.zombie.burn_damage,
@@ -347,6 +492,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     }
 
     walk(world);
+    spit(world, events);
+    fly_bile(world, events);
     bite(world, events);
 }
 
@@ -382,7 +529,13 @@ fn walk(world: &mut World) {
         } else {
             own
         };
+        let near = goals
+            .iter()
+            .map(|(_, at)| at.distance(*center))
+            .fold(f32::INFINITY, f32::min);
         let chase = match (&field, world.map.cell_at(*center)) {
+            // A spitter in range stands and spits.
+            _ if zombie.kind == Kind::Spitter && near <= tuning.spit.range => Vec2::ZERO,
             (Some(field), Some(cell)) => match field.step_from(cell) {
                 Some(next) => (world.map.cell_rect(next).center() - *center).normalized(),
                 // On a wizard's own cell: straight at the nearest there.
@@ -456,11 +609,7 @@ fn walk(world: &mut World) {
 
 /// Pixels a second a zombie of `kind` walks.
 pub fn speed_of(tuning: &crate::ZombieTuning, kind: Kind) -> f32 {
-    match kind {
-        Kind::Walker => tuning.speed,
-        Kind::Runner => tuning.runner.speed,
-        Kind::Brute => tuning.brute.speed,
-    }
+    tuning.of(kind).map_or(tuning.speed, |kind| kind.speed)
 }
 
 /// A zombie next to a wizard who is up bites it, when it may bite and the
@@ -468,7 +617,6 @@ pub fn speed_of(tuning: &crate::ZombieTuning, kind: Kind) -> f32 {
 /// first zombie in the list that reaches it.
 fn bite(world: &mut World, events: &mut Vec<Event>) {
     let wait = world.tuning.zombie.bite_wait;
-    let guard = world.tuning.wizard.guard;
     for index in 0..world.zombies.len() {
         if world.zombies[index].bite > 0 {
             continue;
@@ -485,32 +633,110 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
             continue;
         };
         world.zombies[index].bite = wait;
-        let knock = match kind {
-            Kind::Brute => world.tuning.zombie.brute.knock,
-            Kind::Runner => world.tuning.zombie.runner.knock,
-            Kind::Walker => 0.0,
+        let knock = world.tuning.zombie.of(kind).map_or(0.0, |kind| kind.knock);
+        let away = (world.seats[seat].wizard.center() - center).normalized();
+        let away = if away == Vec2::ZERO {
+            vec2(1.0, 0.0)
+        } else {
+            away
         };
-        let wizard = &mut world.seats[seat].wizard;
-        if knock > 0.0 {
-            let away = (wizard.center() - center).normalized();
-            let away = if away == Vec2::ZERO {
-                vec2(1.0, 0.0)
-            } else {
-                away
-            };
-            wizard.knock = away * knock;
+        wound(world, seat, away * knock, events);
+    }
+}
+
+/// Seat `seat`'s wizard loses a heart, thrown with `knock`, and is guarded a
+/// while; with none left it is down.
+pub fn wound(world: &mut World, seat: usize, knock: Vec2, events: &mut Vec<Event>) {
+    let guard = world.tuning.wizard.guard;
+    let wizard = &mut world.seats[seat].wizard;
+    if knock != Vec2::ZERO {
+        wizard.knock = knock;
+    }
+    wizard.hearts = wizard.hearts.saturating_sub(1);
+    wizard.guard = guard;
+    events.push(Event::Hurt {
+        on: seat as u32,
+        hearts: wizard.hearts,
+    });
+    if wizard.hearts == 0 {
+        wizard.down = true;
+        wizard.revive = 0;
+        world.waves.wizards_downed += 1;
+        events.push(Event::Downed { on: seat as u32 });
+    }
+}
+
+/// A spitter that may spit and has a wizard who is up in its range lobs bile
+/// at where that wizard stands, the nearest first. A wizard with a lob coming
+/// already is spat at by no other till it lands: one ring at a time to step
+/// out of, however many spitters stand round.
+fn spit(world: &mut World, events: &mut Vec<Event>) {
+    let tuning = world.tuning.zombie.spit.clone();
+    for index in 0..world.zombies.len() {
+        let zombie = &mut world.zombies[index];
+        if zombie.kind != Kind::Spitter || zombie.health == 0 {
+            continue;
         }
-        wizard.hearts = wizard.hearts.saturating_sub(1);
-        wizard.guard = guard;
-        events.push(Event::Hurt {
-            on: seat as u32,
-            hearts: wizard.hearts,
+        if zombie.spit > 0 {
+            zombie.spit -= 1;
+            continue;
+        }
+        let from = zombie.body.center();
+        let mut target = None;
+        let mut nearest = tuning.range;
+        for (seat, wizard) in world.up() {
+            if world.biles.iter().any(|bile| bile.at_seat == seat as u32) {
+                continue;
+            }
+            let distance = wizard.center().distance(from);
+            if distance <= nearest {
+                (target, nearest) = (Some((seat, wizard.center())), distance);
+            }
+        }
+        let Some((seat, to)) = target else {
+            continue;
+        };
+        if world.biles.len() >= MOST_BILES {
+            continue;
+        }
+        world.zombies[index].spit = tuning.wait;
+        let id = world.ids.next_id();
+        world.biles.push(Bile {
+            id,
+            at_seat: seat as u32,
+            from,
+            to,
+            age: 0,
+            flight: tuning.flight,
         });
-        if wizard.hearts == 0 {
-            wizard.down = true;
-            wizard.revive = 0;
-            world.waves.wizards_downed += 1;
-            events.push(Event::Downed { on: seat as u32 });
+        events.push(Event::Spat);
+    }
+}
+
+/// Bile flies, and where it lands it splashes every wizard who is up and not
+/// guarded in its reach.
+fn fly_bile(world: &mut World, events: &mut Vec<Event>) {
+    let splash = world.tuning.zombie.spit.splash;
+    let tick = world.tick;
+    let mut landed = Vec::new();
+    world.biles.retain_mut(|bile| {
+        bile.age += 1;
+        if bile.age < bile.flight {
+            return true;
+        }
+        landed.push((bile.id, bile.to));
+        false
+    });
+    for (id, at) in landed {
+        world.bursts.push(Burst::new(SPLASH, at, tick, id));
+        events.push(Event::Splat);
+        let hit: Vec<usize> = world
+            .up()
+            .filter(|(_, wizard)| wizard.guard == 0 && wizard.center().distance(at) <= splash)
+            .map(|(seat, _)| seat)
+            .collect();
+        for seat in hit {
+            wound(world, seat, Vec2::ZERO, events);
         }
     }
 }

@@ -42,7 +42,35 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
                 (54 waves, nobody down)
    no picks:    1 wizard 8; 2 wizards 7; 4 wizards 10
 
-Not changed, for the owner: four wizards with picks are still never touched.
+4. With spitters (from wave 9) and bone knights (from wave 10), the farm
+   standing in for the keep. The bots now also step out of a bile ring
+   (along a wall when backed to one), shoot a spitter before what is nearer,
+   and aim past a knight's shield; the table counts hearts lost to bites and
+   to bile.
+   First try (spitter 6% to 15%, a spit every 150 steps, any number of lobs
+   at one wizard; knight three times a walker, a fifth through the front):
+   every team fell at wave 9 or 10, four wizards included. Bile did most of
+   it: a dozen spitters stood off at 80 px, out of the bots' aim, and their
+   rings overlapped faster than anyone steps.
+   Changed: a wizard has one lob coming at a time (spitters take turns), a
+   spit every 210 steps, spitters 5% to 12%, knights 2.5 times a walker, 4%
+   to 10%, a quarter through the front.
+   with picks:  1 wizard middle 11 (5 to 12); 2 wizards 9 (8 to 11);
+                4 wizards 43 (14 to the hour, two of five)
+   no picks:    1 wizard 8; 2 wizards 7; 4 wizards 9
+   Left out one kind at a time (OFF=spitter or OFF=knight before the
+   last changes): without spitters 12 / 11 / 53, without knights 9 / 9 / 14,
+   so the spitter is the wall.
+
+   Read: the keep's two kinds take three or four waves off one or two
+   wizards, and four wizards with picks are in danger for the first time.
+   Two wizards fall at 8 to 11, which looks too steep against one wizard's
+   11: the bites go up (15 to 33 a run) more than the bile, as the bots
+   chase spitters into the crowd. Bots dodge worse than a person who sees
+   the ring and better at never missing, so this wants a play in a window
+   before more tuning.
+
+For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap
 what four meet; the per-wizard share (0.6) could grow with the wave; brutes

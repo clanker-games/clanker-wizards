@@ -203,6 +203,24 @@ pub struct ZombieTuning {
     /// The other kinds: a walker is the numbers above.
     pub runner: zombies::KindTuning,
     pub brute: zombies::KindTuning,
+    pub spitter: zombies::KindTuning,
+    pub knight: zombies::KindTuning,
+    /// What a spitter's bile does, and a knight's armor.
+    pub spit: zombies::SpitTuning,
+    pub armor: zombies::ArmorTuning,
+}
+
+impl ZombieTuning {
+    /// The numbers of `kind`, besides the walker's own: none for a walker.
+    pub fn of(&self, kind: Kind) -> Option<&zombies::KindTuning> {
+        match kind {
+            Kind::Walker => None,
+            Kind::Runner => Some(&self.runner),
+            Kind::Brute => Some(&self.brute),
+            Kind::Spitter => Some(&self.spitter),
+            Kind::Knight => Some(&self.knight),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -248,17 +266,33 @@ impl Default for Tuning {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
     /// Seat `by` cast `spell`.
-    Cast { by: u32, spell: Spell },
+    Cast {
+        by: u32,
+        spell: Spell,
+    },
     /// A lobbed spell of seat `by` landed and burst.
-    Burst { by: u32, spell: Spell },
+    Burst {
+        by: u32,
+        spell: Spell,
+    },
     /// Zombie `zombie` is down, last hurt by seat `by`.
-    ZombieDown { by: u32, zombie: u32 },
+    ZombieDown {
+        by: u32,
+        zombie: u32,
+    },
     /// Seat `on`'s wizard was bitten and has `hearts` left.
-    Hurt { on: u32, hearts: u32 },
+    Hurt {
+        on: u32,
+        hearts: u32,
+    },
     /// Seat `on`'s wizard is down.
-    Downed { on: u32 },
+    Downed {
+        on: u32,
+    },
     /// Seat `on`'s wizard stood up again.
-    Revived { on: u32 },
+    Revived {
+        on: u32,
+    },
     /// Wave `wave` began, of `zombies` for `wizards` wizards.
     WaveStarted {
         wave: u32,
@@ -266,15 +300,32 @@ pub enum Event {
         wizards: u32,
     },
     /// Wave `wave` was held.
-    WaveHeld { wave: u32 },
+    WaveHeld {
+        wave: u32,
+    },
     /// Every wizard was down: the section fell at wave `wave`.
-    Fallen { wave: u32 },
+    Fallen {
+        wave: u32,
+    },
     /// Seat `seat`'s wizard came into play.
-    Joined { seat: u32 },
+    Joined {
+        seat: u32,
+    },
     /// Seat `seat` came in during a wave and watches until it ends.
-    Watching { seat: u32 },
+    Watching {
+        seat: u32,
+    },
     /// Seat `seat`'s player left, and its wizard is gone.
-    Left { seat: u32 },
+    Left {
+        seat: u32,
+    },
+    /// A knight's armor took a hit of seat `by`'s.
+    Clink {
+        by: u32,
+    },
+    /// A spitter spat, and its bile landed.
+    Spat,
+    Splat,
     /// Seat `by` took `choice` off its card; a new spell went in `slot`.
     Picked {
         by: u32,
@@ -297,6 +348,9 @@ pub struct World {
     pub zombies: Vec<Zombie>,
     pub bolts: Vec<Bolt>,
     pub orbs: Vec<Orb>,
+    /// Spitters' bile in the air.
+    #[serde(default)]
+    pub biles: Vec<zombies::Bile>,
     /// Fire and holy rings on the ground.
     pub patches: Vec<Patch>,
     /// Flashes of light where a spell burst, for show.
@@ -397,6 +451,7 @@ impl Game for World {
             zombies: Vec::new(),
             bolts: Vec::new(),
             orbs: Vec::new(),
+            biles: Vec::new(),
             patches: Vec::new(),
             blasts: Vec::new(),
             bursts: Vec::new(),
@@ -480,6 +535,9 @@ impl Game for World {
             Event::WaveHeld { .. } => Some("wave_held"),
             Event::Fallen { .. } => Some("fallen"),
             Event::Picked { by, .. } if by == seat => Some("picked"),
+            Event::Clink { by } if by == seat => Some("clink"),
+            Event::Spat => Some("spit"),
+            Event::Splat => Some("splat"),
             _ => None,
         }
     }
@@ -528,6 +586,24 @@ impl Game for World {
                 return Err(format!(
                     "zombie {} at ({}, {}) is off the map",
                     zombie.id, zombie.body.x, zombie.body.y
+                ));
+            }
+        }
+        if self.biles.len() > zombies::MOST_BILES {
+            return Err(format!(
+                "{} biles in the air, more than {}",
+                self.biles.len(),
+                zombies::MOST_BILES
+            ));
+        }
+        for (index, bile) in self.biles.iter().enumerate() {
+            if self.biles[..index]
+                .iter()
+                .any(|other| other.at_seat == bile.at_seat)
+            {
+                return Err(format!(
+                    "two lobs of bile at seat {}: one at a time",
+                    bile.at_seat
                 ));
             }
         }

@@ -188,30 +188,32 @@ fn come_in(world: &mut World) {
 }
 
 /// The kind of the next zombie to come in: a roll of the world's `Rng`
-/// against each kind's share of the wave, the brute's first.
+/// against each kind's share of the wave in [`ROLLED`]'s order; what none
+/// takes is a walker.
 fn kind_for(world: &mut World) -> Kind {
     let wave = world.waves.wave;
     let roll = world.rng.f32();
-    let brute = world.tuning.zombie.brute.share_in(wave);
-    let runner = world.tuning.zombie.runner.share_in(wave);
-    if roll < brute {
-        Kind::Brute
-    } else if roll < brute + runner {
-        Kind::Runner
-    } else {
-        Kind::Walker
+    let mut under = 0.0;
+    for kind in ROLLED {
+        if let Some(tuning) = world.tuning.zombie.of(kind) {
+            under += tuning.share_in(wave);
+            if roll < under {
+                return kind;
+            }
+        }
     }
+    Kind::Walker
 }
+
+/// The kinds a zombie coming in is rolled for, in order: a new kind goes at
+/// the end, so the waves before it comes in roll as they did.
+const ROLLED: [Kind; 4] = [Kind::Brute, Kind::Runner, Kind::Spitter, Kind::Knight];
 
 /// The health of a zombie of `kind` in wave `wave`: a walker's, times the
 /// kind's.
 pub fn health_of(tuning: &crate::Tuning, wave: u32, kind: Kind) -> u32 {
     let walker = health_in(tuning, wave) as f32;
-    let times = match kind {
-        Kind::Walker => 1.0,
-        Kind::Runner => tuning.zombie.runner.health,
-        Kind::Brute => tuning.zombie.brute.health,
-    };
+    let times = tuning.zombie.of(kind).map_or(1.0, |kind| kind.health);
     ((walker * times).round() as u32).max(1)
 }
 
@@ -247,6 +249,7 @@ fn start_over(world: &mut World) {
     world.zombies.clear();
     world.bolts.clear();
     world.orbs.clear();
+    world.biles.clear();
     world.blasts.clear();
     picks::forget(world);
     for seat in 0..SEATS {

@@ -8,12 +8,23 @@ use engine::trig;
 use crate::spells::{BLAST_LIFE, BlastKind, Bolt, Glow, Orb, Patch, Spell};
 use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
-use crate::{Kind, World};
+use crate::{Kind, World, zombies};
 
 /// The most burning zombies, and the most blasts (the newest), that throw a
 /// light; the rest only glow.
 pub const MOST_BURN_LIGHTS: usize = 24;
 pub const MOST_BLAST_LIGHTS: usize = 40;
+
+/// Bile: dark, its glow, and its pale core. Its own sickly green, apart from
+/// the spells' colors.
+pub const BILE: [Color; 3] = [
+    Color::hex(0x4d6a1e),
+    Color::hex(0x9ec23a),
+    Color::hex(0xe2f08a),
+];
+
+/// The glint off a knight's armor.
+pub const BONE_GLINT: Color = Color::hex(0xefe6cf);
 
 /// The glow colors of a burst's emitter, darkest to brightest, or none for one
 /// drawn on the ground, such as dust or smoke.
@@ -149,6 +160,12 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("burn_light", zombie.id);
     }
+    for bile in &world.biles {
+        d.light(bile.pos(), 10.0, BILE[1])
+            .bands(3)
+            .dither()
+            .tag("bile_light", bile.id);
+    }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
         d.light(orb.pos(), 18.0 + pulse, colors_of(orb.spell)[1])
@@ -216,6 +233,63 @@ pub fn glow(d: &mut DrawList, world: &World) {
         .closed()
         .blend(Blend::Add)
         .tag("orb_mark", orb.id);
+    }
+
+    // Where bile will land: a sickly ring that closes as it drops, so a
+    // wizard can step out of it.
+    for bile in &world.biles {
+        let t = bile.t();
+        let reach = world.tuning.zombie.spit.splash * (1.0 - 0.5 * t);
+        let alpha = (70.0 + 130.0 * t) as u8;
+        d.stroke(
+            &ring(bile.to, reach, reach * 0.55, 18),
+            1.0,
+            BILE[1].with_alpha(alpha),
+        )
+        .closed()
+        .blend(Blend::Add)
+        .tag("bile_mark", bile.id);
+    }
+
+    // Bile in the air: a pale glob and the drops it sheds.
+    for bile in &world.biles {
+        for back in 1..=3u32 {
+            if bile.age < back * 3 {
+                break;
+            }
+            let then = zombies::Bile {
+                age: bile.age - back * 3,
+                ..bile.clone()
+            };
+            d.rect(Rect::centered(then.pos(), 1.0, 1.0), BILE[1])
+                .tag("bile", bile.id);
+        }
+        d.circle(bile.pos(), 2.5, BILE[0]).tag("bile", bile.id);
+        d.circle(bile.pos(), 1.8, BILE[1]).tag("bile", bile.id);
+        d.rect(
+            Rect::centered(bile.pos() - vec2(0.5, 0.5), 1.0, 1.0),
+            BILE[2],
+        )
+        .tag("bile", bile.id);
+    }
+
+    // A knight's armor that took a hit: a glint off its front.
+    for zombie in &world.zombies {
+        if zombie.clink == 0 {
+            continue;
+        }
+        let front = zombie.body.center() + zombie.facing() * 4.0 - vec2(0.0, 6.0);
+        let size = if zombie.clink > zombies::FLASH / 2 {
+            2.0
+        } else {
+            1.0
+        };
+        d.rect(Rect::centered(front, size * 2.0 + 1.0, 1.0), BONE_GLINT)
+            .blend(Blend::Add)
+            .tag("clink", zombie.id);
+        d.rect(Rect::centered(front, 1.0, size * 2.0 + 1.0), BONE_GLINT)
+            .blend(Blend::Add)
+            .tag("clink", zombie.id);
     }
 
     // A hand that just cast holds a spark of its spell.

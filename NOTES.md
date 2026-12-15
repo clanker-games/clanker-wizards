@@ -17,6 +17,8 @@ v0.3, dated today, and commits nothing. -->
 - A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
 - A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
 - Two new zombies join the walkers from wave 5: runners, thin and fast enough to catch you in the open, and from wave 6 brutes, big, slow and hard to put down, whose bite throws you back.
+- From wave 9 spitters stop at a distance and lob bile at where you stand. A green ring shows where it will land: keep moving and it misses. Only one lob comes at you at a time.
+- From wave 10 bone knights come, armored in front. A hit on the shield only glints: one wizard draws it while another hits it from the side or behind. Fire burning on it, or on the ground under it, gets past the armor.
 - A bigger team meets its zombies faster: each wave comes in over about the same time however many wizards hold, and a little faster every wave.
 
 ## Interface

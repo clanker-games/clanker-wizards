@@ -88,3 +88,22 @@ pitch = 1.3
 preset = "powerup"
 seed = 11
 pitch = 0.7
+
+# A knight's armor takes a hit: the seat that hit it hears it ring.
+[clink]
+preset = "hit"
+seed = 14
+pitch = 2.2
+stretch = 0.6
+
+# A spitter spits, and its bile lands: everyone hears both, so a wizard
+# knows to step out of the ring.
+[spit]
+preset = "jump"
+seed = 17
+pitch = 0.45
+
+[splat]
+preset = "hit"
+seed = 21
+pitch = 0.5

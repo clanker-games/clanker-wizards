@@ -136,6 +136,11 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .blend(Blend::Darker)
             .tag("shadow", orb.id);
     }
+    for bile in &world.biles {
+        d.ellipse(bile.ground(), 2.0, 1.0, shadow)
+            .blend(Blend::Darker)
+            .tag("shadow", bile.id);
+    }
 
     // The figures, the farther up the map first.
     let mut figures: Vec<(f32, u32, Figure)> = Vec::new();
@@ -178,7 +183,8 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
                     .frame(frame)
                     .flip_x(zombie.facing_left)
                     .tag("zombie", zombie.id);
-                if zombie.flash > 0 {
+                // A hit its armor took glints instead.
+                if zombie.flash > 0 && zombie.clink == 0 {
                     d.sprite(sprite, zombie.feet())
                         .frame(frame)
                         .flip_x(zombie.facing_left)

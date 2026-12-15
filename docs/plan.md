@@ -114,9 +114,28 @@
   and `brute` (broad, stone-gray smock); `--set start=horde`.
   `tests/zombies.rs` 10 tests; `tests/balance.rs`, bots, and their numbers in
   `docs/playtests/2026-12-15-bots.txt`. Not yet played in a window.
-- Next: the owner's pick of M3 (more spells) or M4's second half (spitter
-  and bone knight), and a word on balance: four wizards with picks are never
-  touched by the bots' runs (the playtest file has the levers).
+- Done: M4's second half, the spitter and the bone knight (2026-12-15,
+  overnight, by the agent's own choice). A spitter (0.8 of a walker's
+  health, 18 px/s, from wave 9) walks in until a wizard is within 80 px,
+  stands, and every 210 steps lobs bile at where that wizard stands; it
+  flies 50 steps under a closing green ring, then splashes 9 px for a heart.
+  A wizard who keeps moving is missed, and has one lob coming at a time:
+  spitters take turns. A bone knight (2.5 times, 16 px/s, from wave 10)
+  faces where it walks; a hit from within 60 degrees of its front does a
+  quarter of its damage and glints and rings ("clink"). A bolt comes from
+  behind where it flies, a nova from the caster, a lobbed orb from its
+  thrower; burns and the fire or holy ground under it get under the armor.
+  Until M6 the farm stands in for the keep from wave 9. In
+  `[zombie.spitter]`, `[zombie.knight]`, `[zombie.spit]` and
+  `[zombie.armor]`; sprites `spitter` and `knight`; sounds `spit`, `splat`
+  and `clink`; `--set start=keep`. `tests/zombies.rs` 17 tests. The bots
+  learned to step out of bile and shoot round a shield; their numbers are
+  step 4 of `docs/playtests/2026-12-15-bots.txt` (one wizard 11 waves, two
+  9, four 43). Not yet played in a window, and the sounds not listened to.
+- Next: the owner's pick of M3 (more spells) or M5 (the move between
+  chapters), and a play of the keep's kinds in a window: the bots say two
+  wizards fall too soon against one (the playtest file has the numbers and
+  the levers).
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -197,8 +216,8 @@ sound. A test per spell.
 
 ### M4: more zombies
 
-Runner and brute (done 2026-12-15), then spitter and bone knight. Waves that mix them, as data
-in `tuning.toml`.
+Runner and brute, spitter and bone knight (done 2026-12-15). Waves that mix
+them, as data in `tuning.toml`. The lich is M7's.
 
 ### M5: the move between chapters
 

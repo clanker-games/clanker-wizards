@@ -1,8 +1,10 @@
 //! Bots that play the farm from wave 1 until it falls, for balance: how many
 //! waves one, two and four wizards hold, with the picks and without.
 //!
-//! A bot aims at the nearest zombie and casts what is ready, steps away from
-//! the zombies near it and back toward its team, stands a downed friend up when
+//! A bot aims at the nearest zombie, a spitter first and past a bone
+//! knight's shield, and casts what is ready, steps out of a
+//! ring where bile will land, steps away from the zombies near it and back
+//! toward its team, stands a downed friend up when
 //! no zombie is close, and takes a panel of its card at random, a new spell
 //! going in the slot with the fewest ranks. It plays worse than a person in
 //! some ways (it walks into fences) and better in others (it never misses a
@@ -80,8 +82,11 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     }
     let me = wizard.center();
 
-    // The zombie nearest, and the push of every zombie close.
+    // The zombie nearest, the one to aim at, and the push of every zombie
+    // close. A bone knight that faces it counts as farther to aim at, as a
+    // player soon learns to shoot round its shield.
     let mut nearest: Option<(f32, Vec2)> = None;
+    let mut target: Option<(f32, f32, Vec2)> = None;
     let mut away = Vec2::ZERO;
     for zombie in &world.zombies {
         let at = vec2(zombie.body.x as f32 + 3.0, zombie.body.y as f32 + 2.0);
@@ -89,6 +94,20 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let far = off.length();
         if nearest.is_none_or(|(best, _)| far < best) {
             nearest = Some((far, at));
+        }
+        let shielded = zombie.kind == wizards::Kind::Knight
+            && wizards::zombies::armored(zombie, me, &world.tuning.zombie.armor);
+        // A spitter standing off counts as nearer: left alone, it spits all
+        // wave.
+        let score = if shielded {
+            far + 60.0
+        } else if zombie.kind == wizards::Kind::Spitter {
+            far - 50.0
+        } else {
+            far
+        };
+        if target.is_none_or(|(best, _, _)| score < best) {
+            target = Some((score, far, at));
         }
         if far < 60.0 && far > 0.01 {
             away += off / far * (60.0 - far) / 60.0;
@@ -112,9 +131,20 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         }
     }
 
+    // Bile coming down where it stands: step out of the ring, as a person
+    // who sees it would.
+    let splash = world.tuning.zombie.spit.splash;
+    let bile = world
+        .biles
+        .iter()
+        .find(|bile| bile.to.distance(me) < splash + 8.0)
+        .map(|bile| bile.to);
+
     let danger = nearest.map(|(far, _)| far).unwrap_or(f32::MAX);
     let mut want = Vec2::ZERO;
-    if let Some(friend) = downed.filter(|_| danger > 28.0) {
+    if let Some(at) = bile {
+        want = out_of_ring(world, me, at);
+    } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
         want = friend - me;
     } else if away.length() > 0.05 {
         want = away;
@@ -127,6 +157,15 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let middle = world.bounds().center();
         if me.distance(middle) > 90.0 {
             want = middle - me;
+        }
+    }
+
+    // Nor walk back into a ring that is still to land.
+    for bile in &world.biles {
+        let into = bile.to - me;
+        if into.length() < splash + 24.0 && want.dot(into) > 0.0 && into.length() > 0.5 {
+            let way = into.normalized();
+            want -= way * want.dot(way);
         }
     }
 
@@ -151,16 +190,45 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         input.down = dir.y > 0.38;
     }
 
-    // Aim at the nearest and cast what is ready.
-    if let Some((far, at)) = nearest {
+    // Aim and cast what is ready.
+    if let Some((_, far, at)) = target {
         let camera = camera_of(world, seat);
         let on = at - camera;
         input.pointer = Some((on.x.round() as i32, on.y.round() as i32));
         input.mouse_left = far < 150.0;
         input.mouse_right = far < 120.0;
-        input.a = far < 40.0;
+        // A burst round itself is for what is close, whatever it aims at.
+        input.a = danger < 40.0;
     }
     input
+}
+
+/// Of the eight ways, the one that leaves the ring at `at` soonest and is
+/// open ground two steps of the ring's reach on: a person backed against a
+/// wall steps along it.
+fn out_of_ring(world: &World, me: Vec2, at: Vec2) -> Vec2 {
+    let reach = world.tuning.zombie.spit.splash * 2.0;
+    let bounds = world.bounds();
+    let open = |to: Vec2| {
+        bounds.contains(to)
+            && world
+                .map
+                .cell_at(to)
+                .is_some_and(|cell| !world.map.is_solid(cell))
+    };
+    let mut best = (f32::MIN, vec2(0.0, 1.0));
+    for way in 0..8 {
+        let dir = Vec2::from_angle(way as f32 * std::f32::consts::FRAC_PI_4);
+        let to = me + dir * reach;
+        if !open(to) || !open(me + dir * (reach / 2.0)) {
+            continue;
+        }
+        let score = to.distance(at);
+        if score > best.0 {
+            best = (score, dir);
+        }
+    }
+    best.1
 }
 
 /// One run's numbers.
@@ -170,6 +238,9 @@ struct Run {
     downed: u32,
     revives: u32,
     picks: u32,
+    /// Hearts lost to bites, and to bile.
+    bitten: u32,
+    by_bile: u32,
     spells: Vec<String>,
 }
 
@@ -185,6 +256,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut events = Vec::new();
     let mut picks = 0;
     let mut steps = 0;
+    let (mut bitten, mut by_bile) = (0, 0);
     while steps < MOST_STEPS {
         let inputs: Vec<Input> = (0..SEATS)
             .map(|seat| {
@@ -200,6 +272,17 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
             .iter()
             .filter(|e| matches!(e, Event::Picked { .. }))
             .count() as u32;
+        // A heart lost to bile comes right after its splat.
+        let mut splashing = false;
+        for event in &events {
+            match event {
+                Event::Splat => splashing = true,
+                Event::Hurt { .. } if splashing => by_bile += 1,
+                Event::Hurt { .. } => bitten += 1,
+                Event::Downed { .. } => {}
+                _ => splashing = false,
+            }
+        }
         events.clear();
         steps += 1;
         if world.waves.phase == Phase::Fallen {
@@ -222,6 +305,8 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         downed: world.waves.wizards_downed,
         revives: world.waves.revives,
         picks,
+        bitten,
+        by_bile,
         spells,
     }
 }
@@ -295,18 +380,20 @@ fn a_bot_holds_the_first_wave() {
 
 fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
     println!("{name}");
-    println!("  wizards  seed  held  minutes  downed  revives  picks");
+    println!("  wizards  seed  held  minutes  downed  revives  picks  bites  bile");
     for seats in [1, 2, 4] {
         let mut helds = Vec::new();
         for seed in 1..=5 {
             let run = play(seed, seats, tuning(), picking);
             println!(
-                "  {seats:7}  {seed:4}  {:4}  {:7.1}  {:6}  {:7}  {:5}  {}",
+                "  {seats:7}  {seed:4}  {:4}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {}",
                 run.held,
                 run.steps as f32 / 3600.0,
                 run.downed,
                 run.revives,
                 run.picks,
+                run.bitten,
+                run.by_bile,
                 run.spells.join(" "),
             );
             helds.push(run.held);
@@ -319,10 +406,28 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
     }
 }
 
+/// The tuning with each kind named in `OFF` (such as `OFF=spitter,knight`)
+/// never coming in, to see what a kind does to the waves held.
+fn tuned() -> Tuning {
+    let mut tuning = Tuning::default();
+    let off = std::env::var("OFF").unwrap_or_default();
+    for name in off.split(',').filter(|name| !name.is_empty()) {
+        let kind = match name {
+            "runner" => &mut tuning.zombie.runner,
+            "brute" => &mut tuning.zombie.brute,
+            "spitter" => &mut tuning.zombie.spitter,
+            "knight" => &mut tuning.zombie.knight,
+            _ => panic!("no kind {name:?} to leave out"),
+        };
+        kind.from = u32::MAX;
+    }
+    tuning
+}
+
 #[test]
 #[ignore]
 fn waves_held_by_bots() {
-    table("as tuned", Tuning::default, true);
+    table("as tuned", tuned, true);
     table(
         "no picks: every card left, the breather its own ten seconds",
         || {

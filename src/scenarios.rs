@@ -15,6 +15,8 @@ pub const STARTS: &[&str] = &[
     "storm",
     "ranked",
     "new_spells",
+    "horde",
+    "keep",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -76,19 +78,18 @@ pub fn build(world: &mut World, name: &str) {
         // mixes them: for screenshots of the three kinds and their balance.
         "horde" => {
             crowd(world, 36, 10);
-            world.waves.wave = 8;
-            world.waves.held = 7;
-            world.waves.level = 7;
-            for index in 0..world.zombies.len() {
-                let kind = mixed(world, index);
-                let zombie = &mut world.zombies[index];
-                let health = waves::health_of(&world.tuning, 8, kind);
-                let (w, h) = kind.size();
-                zombie.kind = kind;
-                zombie.health = health;
-                zombie.body.w = w;
-                zombie.body.h = h;
-            }
+            set_kinds(world, 8, mixed);
+        }
+        // Two wizards in wave 12, the crowd of walkers, spitters and bone
+        // knights as the keep brings them: for screenshots of bile and armor.
+        "keep" => {
+            wizards::bring_in(world, 1);
+            crowd(world, 36, 10);
+            set_kinds(world, 12, |index| match index % 5 {
+                1 => Kind::Spitter,
+                3 => Kind::Knight,
+                _ => Kind::Walker,
+            });
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
@@ -109,9 +110,27 @@ pub fn rank_up(world: &mut World) {
     }
 }
 
+/// The crowd in wave `wave`, each zombie of the kind `kind_of` its index
+/// with that wave's health.
+fn set_kinds(world: &mut World, wave: u32, kind_of: fn(usize) -> Kind) {
+    world.waves.wave = wave;
+    world.waves.held = wave - 1;
+    world.waves.level = wave - 1;
+    for index in 0..world.zombies.len() {
+        let kind = kind_of(index);
+        let health = waves::health_of(&world.tuning, wave, kind);
+        let zombie = &mut world.zombies[index];
+        let (w, h) = kind.size();
+        zombie.kind = kind;
+        zombie.health = health;
+        zombie.body.w = w;
+        zombie.body.h = h;
+    }
+}
+
 /// The kind of the horde's zombie `index`: every sixth a brute, every third
 /// of the rest a runner, so a screenshot always has each.
-fn mixed(_world: &World, index: usize) -> Kind {
+fn mixed(index: usize) -> Kind {
     if index % 6 == 5 {
         Kind::Brute
     } else if index % 3 == 1 {

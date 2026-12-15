@@ -126,6 +126,48 @@ grow = 0.01
 most = 0.12
 knock = 150.0
 
+# Spitters and bone knights are chapter 3's; the farm stands in for the keep
+# from wave 9.
+#
+# A spitter: walks in until a wizard is within `[zombie.spit] range`, stands,
+# and lobs bile at where that wizard stands.
+[zombie.spitter]
+health = 0.8
+speed = 18.0
+from = 9
+share = 0.05
+grow = 0.01
+most = 0.12
+knock = 0.0
+
+# A bone knight: armored in front, so a hit there does `[zombie.armor] share`
+# of its damage. Hit it from the side or behind, or set the ground under it
+# burning or shining, which the armor does not keep out.
+[zombie.knight]
+health = 2.5
+speed = 16.0
+from = 10
+share = 0.04
+grow = 0.01
+most = 0.10
+knock = 60.0
+
+# Bile: steps between two spits, the steps a lob flies, and how far from where
+# it lands it reaches a wizard. It lands where the wizard stood when it spat,
+# so a wizard who keeps moving is missed, and a wizard has one lob coming at a
+# time, however many spitters stand round.
+[zombie.spit]
+range = 80.0
+wait = 210
+flight = 50
+splash = 9.0
+
+# A knight's armor: what share of a hit on its front gets through, and how far
+# either side of where it faces its front reaches, in degrees.
+[zombie.armor]
+share = 0.25
+front = 60.0
+
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
 base = 8

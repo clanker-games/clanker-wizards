@@ -263,7 +263,9 @@ most as bolts and orbs are. Thunderhead, blink and ward are M3.
 
 The undead are the only green in the palette. M1 has the walker; the runner
 and the brute are built (2026-12-15), and come to the farm from waves 5 and 6
-until M5 moves the team on to the town. To come:
+until M5 moves the team on to the town; the spitter and the bone knight are
+built too, and come to the farm from waves 9 and 10 until the keep is. The
+lich is to come:
 
 | Zombie | Chapter | What it does |
 |---|---|---|

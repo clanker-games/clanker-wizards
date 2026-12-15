@@ -313,6 +313,68 @@ part legs_b
 pose legs_a 0 12 torso 0 6 head 3 2
 pose legs_b 0 12 torso 0 7 head 3 3
 
+# A spitter: hunched, its throat and belly swollen pale with bile.
+sprite spitter
+origin 4 12
+shade topleft
+outline ramp k
+part head
+..ZZZZ.
+.ZQZZQZ
+.ZZZZZq
+..ZqQQq
+
+part torso
+.EEqqq..
+EEqQQqq.
+.EqQQq..
+..Eqq...
+
+part legs_a
+..e..e..
+..e..e..
+.zz..zz.
+
+part legs_b
+...ee...
+..e..e..
+.zz...z.
+
+pose legs_a 0 9 torso 0 5 head 0 1
+pose legs_b 0 9 torso 0 6 head 1 2
+
+# A bone knight: a skull under a helm, a breastplate of stone, and a shield
+# held to its front, the way it faces.
+sprite knight
+origin 5 14
+shade topleft
+outline ramp k
+part head
+.3333.
+344443
+.wzwz.
+.wwww.
+
+part torso
+.w2222.33.
+w2322223w4
+w22222.334
+.w2222.334
+..eeee.33.
+
+part legs_a
+..w..w....
+..w..w....
+.ww..ww...
+
+part legs_b
+...ww.....
+..w..w....
+.ww...w...
+
+pose legs_a 0 11 torso 0 6 head 1 2
+pose legs_b 0 11 torso 0 7 head 1 3
+
 # A torch on a post: the flame flickers between two frames.
 sprite torch
 origin 1 9
