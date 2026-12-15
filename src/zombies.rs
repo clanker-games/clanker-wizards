@@ -478,6 +478,9 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         crate::lich::grave(world, kind, feet);
         world.waves.downed += 1;
         events.push(Event::ZombieDown { by, zombie: id });
+        if let Some(seat) = world.seats.get_mut(by as usize) {
+            seat.downed += 1;
+        }
         world.zombies.remove(index);
     }
 

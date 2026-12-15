@@ -179,10 +179,13 @@ fn a_zombie_that_falls_leaves_a_grave_and_the_lich_none() {
     let cell = world.map.spawns_of("gate").next().unwrap();
     let mut dead = wizards::Zombie::at(&world.map, cell, id, 1, 0);
     dead.health = 0;
+    dead.last_by = 1;
+    let before = world.seats[1].downed;
     let feet = dead.feet();
     world.zombies.push(dead);
     run(&mut world, 1, inputs(2, Input::NONE));
     assert_eq!(world.graves, vec![feet]);
+    assert_eq!(world.seats[1].downed, before + 1, "seat 1 is counted it");
 }
 
 #[test]
@@ -202,6 +205,7 @@ fn the_lich_down_takes_the_dead_with_it_and_the_dawn_comes_then_a_new_run() {
     run(&mut world, 200, inputs(2, Input::NONE));
     assert!(world.zombies.len() > 1, "the wave has come in");
     let index = lich_index(&world);
+    let before = world.seats[1].downed;
     zombies::hurt(&mut world, index, 1_000_000, 1);
     let events = run(&mut world, 1, inputs(2, Input::NONE));
     assert!(events.contains(&Event::LichDown), "{events:?}");
@@ -210,6 +214,11 @@ fn the_lich_down_takes_the_dead_with_it_and_the_dawn_comes_then_a_new_run() {
         "seat 1 is told it struck the lich down"
     );
     assert_eq!(world.waves.phase, Phase::Dawn);
+    assert_eq!(
+        world.seats[1].downed,
+        before + 1,
+        "the lich, and not its dead"
+    );
     assert!(world.zombies.is_empty() && world.hexes.is_empty() && world.biles.is_empty());
     assert_eq!(world.waves.won, 1);
     assert_eq!(world.waves.to_come, 0);
@@ -236,6 +245,10 @@ fn the_lich_down_takes_the_dead_with_it_and_the_dawn_comes_then_a_new_run() {
     assert_eq!(world.waves.wave, 0);
     assert!(!world.waves.last);
     assert_eq!(wizards::chapters::chapter(&world).name, "THE FARM");
+    assert!(
+        world.seats.iter().all(|seat| seat.downed == 0),
+        "a new run's count"
+    );
 }
 
 #[test]

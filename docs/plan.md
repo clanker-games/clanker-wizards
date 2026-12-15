@@ -218,8 +218,9 @@
   30 walkers' of the wave, grown for each wizard past the first as a wave
   is, and shows as a bar under the top line. When it goes down every zombie
   goes down with it, the wave is held, and the run ends in the dawn: the
-  dark lifts to `dawn_ambient` over four seconds, THE DAWN and the waves
-  held show for twelve, and a new run starts at the farm. `crypt = 0` keeps
+  dark lifts to `dawn_ambient` over four seconds, THE DAWN, the waves held
+  and each wizard's zombies struck down that run (on the fall's screen too)
+  show for twelve, and a new run starts at the farm. `crypt = 0` keeps
   the old endless crypt. Starts `lich` and `dawn`. Bots: one wizard 10, two
   12 (both fall in the crypt's waves), four beat the lich in all five runs,
   in 59 to 118 seconds (step 10 of the playtest file). Not yet played in a

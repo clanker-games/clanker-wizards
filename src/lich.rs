@@ -288,6 +288,12 @@ fn fly(world: &mut World, events: &mut Vec<Event>) {
 /// and what it cast fades.
 pub fn fall(world: &mut World, events: &mut Vec<Event>) {
     let tick = world.tick;
+    let struck = (world.zombies.iter())
+        .find(|zombie| zombie.kind == Kind::Lich)
+        .map(|lich| lich.last_by as usize);
+    if let Some(seat) = struck.and_then(|by| world.seats.get_mut(by)) {
+        seat.downed += 1;
+    }
     for zombie in &world.zombies {
         if zombie.kind == Kind::Lich {
             world

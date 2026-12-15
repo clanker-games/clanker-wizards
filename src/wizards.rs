@@ -47,6 +47,9 @@ pub struct Seat {
     pub latched: [bool; SLOTS],
     /// The last pick it made this run, for its teammates' HUD.
     pub took: Option<Took>,
+    /// The zombies it struck down this run, for the screens at its end.
+    #[serde(default)]
+    pub downed: u32,
     pub wizard: Wizard,
 }
 
@@ -62,6 +65,7 @@ impl Default for Seat {
             card: None,
             latched: [false; SLOTS],
             took: None,
+            downed: 0,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }

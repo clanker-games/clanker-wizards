@@ -589,5 +589,6 @@ pub fn forget(world: &mut World) {
         seat.picked = 0;
         seat.card = None;
         seat.took = None;
+        seat.downed = 0;
     }
 }

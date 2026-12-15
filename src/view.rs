@@ -600,6 +600,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 );
                 let again = waves.timer.div_ceil(60);
                 centered(d, 76.0, format!("AGAIN IN {again}"), 1, BONE);
+                tallies(world, 96.0, d);
             }
             Phase::Dawn => {
                 centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
@@ -607,6 +608,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 76.0, format!("{} WAVES HELD", waves.wave), 1, BONE);
                 let again = waves.timer.div_ceil(60);
                 centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
+                tallies(world, 120.0, d);
             }
             _ => {}
         }
@@ -626,6 +628,32 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     BAR.draw(&BAR.fit(hints), d);
+}
+
+/// Each seat that played this run and the zombies it struck down, in its
+/// robe, in a row across the middle, its top at `y`.
+fn tallies(world: &World, y: f32, d: &mut DrawList) {
+    let seats: Vec<(usize, String)> = (world.seats.iter().enumerate())
+        .filter(|(_, seat)| seat.in_play() || seat.downed > 0)
+        .map(|(index, seat)| (index, seat.downed.to_string()))
+        .collect();
+    if seats.is_empty() {
+        return;
+    }
+    let width = |text: &String| 7.0 + 8.0 * text.len() as f32;
+    let gap = 12.0;
+    let whole: f32 =
+        seats.iter().map(|(_, text)| width(text)).sum::<f32>() + gap * (seats.len() - 1) as f32;
+    let mut x = ((CANVAS_W - whole) / 2.0).floor();
+    let band = Rect::new(x - 4.0, y - 3.0, whole + 8.0, 14.0);
+    d.rect(band, INK.with_alpha(170)).tag("tally", SEATS as u32);
+    for (index, text) in seats {
+        d.rect(Rect::new(x, y + 1.0, 5.0, 5.0), ROBE_COLORS[index])
+            .tag("tally", index as u32);
+        d.text(vec2(x + 7.0, y), text.clone(), ROBE_COLORS[index])
+            .tag("tally", index as u32);
+        x += width(&text) + gap;
+    }
 }
 
 /// Text across the middle of `panel`, its top at `y` within it.
