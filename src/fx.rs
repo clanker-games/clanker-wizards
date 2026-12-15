@@ -6,7 +6,7 @@ use engine::prelude::*;
 use engine::trig;
 
 use crate::spells::{BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, Spell};
-use crate::view::{ARCANE, FIRE, FROST, STORM};
+use crate::view::{ARCANE, FIRE, FROST, INK, STORM};
 use crate::wizards::HAND;
 use crate::{Kind, World, zombies};
 
@@ -352,10 +352,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
         } else {
             2.0
         };
-        d.circle(hex.pos, pulse, HEX[0]).tag("hex", hex.id);
-        d.circle(hex.pos, 1.5, HEX[1]).tag("hex", hex.id);
-        d.rect(Rect::centered(hex.pos, 1.0, 1.0), HEX[2])
-            .tag("hex", hex.id);
+        d.circle(hex.pos, pulse + 1.0, HEX[0]).tag("hex", hex.id);
     }
     // The lich's staff tip, and a gathering spark there before it casts.
     if let Some(lich) = crate::lich::lich(world) {
@@ -602,6 +599,24 @@ pub fn glow(d: &mut DrawList, world: &World) {
 
 /// The nova's shockwave: the ground and figures under its ring bulge outward.
 /// Each nova is its own small layer, so it costs only the ground near its ring.
+/// Each hex's core, drawn over the bloom with a dark rim, so a hex reads
+/// even over burning ground and a crowd's sparks, where a halo alone is
+/// lost. Its halo and tail stay in the glow below.
+pub fn hex_cores(d: &mut DrawList, world: &World) {
+    let tick = world.tick;
+    for hex in &world.hexes {
+        let pulse = if (tick / 4).wrapping_add(hex.id).is_multiple_of(2) {
+            2.5
+        } else {
+            2.0
+        };
+        d.circle(hex.pos, pulse + 1.0, INK).tag("hex_core", hex.id);
+        d.circle(hex.pos, pulse, HEX[1]).tag("hex_core", hex.id);
+        d.rect(Rect::centered(hex.pos, 1.0, 1.0), HEX[2])
+            .tag("hex_core", hex.id);
+    }
+}
+
 pub fn shockwaves(d: &mut DrawList, world: &World) {
     for (index, blast) in world.blasts.iter().enumerate() {
         if blast.kind != BlastKind::Arcane || blast.age >= 10 {

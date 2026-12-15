@@ -36,6 +36,7 @@ v0.3, dated today, and commits nothing. -->
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
 - When the team falls, and in the dawn, each wizard's count of zombies downed in the run shows under the waves held.
 - Small marks over each spell's square at the bottom left count its upgrades, so you can see it grow through a run.
+- The lich's hexes have a dark rim and a bright middle, so they stand out over fire and a crowd of spells.
 - When a friend is down somewhere off your screen, an arrow in their robe's color at the edge points the way to them.
 - When your wizard is hurt your view gives a small shake, a little longer when you go down.
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.

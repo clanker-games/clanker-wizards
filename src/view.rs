@@ -363,6 +363,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     flames(world, &torches, &braziers, d);
     fx::glow(d, world);
     d.end_layer().glow(3, 150).tag("glow", 0);
+    fx::hex_cores(d, world);
     fx::shockwaves(d, world);
 
     d.camera(Vec2::ZERO);

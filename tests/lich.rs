@@ -280,3 +280,30 @@ fn the_lich_casts_from_its_staff_on_the_side_it_faces() {
     assert!(right.x < feet.x && left.x > feet.x);
     assert!(right.y < feet.y - 10.0);
 }
+
+#[test]
+fn a_hex_s_core_is_drawn_over_the_glow_with_a_dark_rim() {
+    let mut world = starting("lich");
+    let at = world.zombies[lich_index(&world)].body.center();
+    world.hexes.clear();
+    world.hexes.push(Hex {
+        id: 90_000,
+        pos: at,
+        vel: vec2(0.0, 60.0),
+        age: 0,
+    });
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    let tagged_at = |kind: &str| {
+        list.commands()
+            .iter()
+            .position(|command| command.tag.is_some_and(|tag| tag.kind == kind))
+    };
+    // Its halo glows with the spells; its core comes after, over the bloom.
+    let halo = tagged_at("hex").expect("a halo");
+    let glow = tagged_at("glow").expect("the glow layer");
+    let core = tagged_at("hex_core").expect("a core");
+    assert!(halo < glow && glow < core, "{halo} {glow} {core}");
+    // A dark rim, a violet disc and a pale middle.
+    assert_eq!(list.tagged("hex_core").count(), 3);
+}

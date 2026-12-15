@@ -257,6 +257,12 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
+  its halo and tail still glowing below, so a ring of hexes reads over
+  burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the
+  lich's fight they had been lost among the fire. Screenshot
+  `lich-hexes-rimmed-over-the-fight.png`. Whether they can be stepped round
+  still wants a play.
 - Done: an arrow to a friend who is down off the screen (2026-12-15), in
   their robe's color with a heart at its foot, at the edge as the way's
   arrow is, so whoever is up knows where to go to stand them up
