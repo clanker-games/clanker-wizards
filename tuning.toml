@@ -21,6 +21,10 @@ revive_reach = 16.0
 # for this many steps, twice as long when the wizard goes down.
 shake = 2.0
 shake_steps = 12
+# Times a chapter a wizard alone in play who goes down stands up by themselves,
+# after revive_steps on the ground (0: never; a lone wizard who goes down has
+# lost the section, as design.md has it).
+lone_stands = 0
 
 [spells.firebolt]
 # Damage is in the points of a zombie's health.

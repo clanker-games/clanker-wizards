@@ -68,6 +68,12 @@ pub struct Waves {
     /// Runs won, over the whole game.
     #[serde(default)]
     pub won: u32,
+    /// The stand-ups a wizard alone has had in this chapter, and the steps
+    /// the one alone has lain down for one (`[wizard] lone_stands`).
+    #[serde(default)]
+    pub lone_stood: u32,
+    #[serde(default)]
+    pub lone_down: u32,
 }
 
 impl Waves {
@@ -92,6 +98,8 @@ impl Waves {
             gathering: 0,
             last: false,
             won: 0,
+            lone_stood: 0,
+            lone_down: 0,
         }
     }
 
@@ -144,7 +152,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         }
         Phase::Wave => {
             let in_play = world.in_play().count();
-            if in_play > 0 && world.up().next().is_none() {
+            if in_play > 0 && world.up().next().is_none() && !lone_stand(world, events) {
+                world.waves.lone_down = 0;
                 world.waves.falls += 1;
                 events.push(Event::Fallen {
                     wave: world.waves.wave,
@@ -191,6 +200,36 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
         }
     }
+}
+
+/// A wizard alone in play who is down, with a stand-up left in the chapter
+/// (`[wizard] lone_stands`): lies down for a friend's stand-up time and then
+/// stands, as a friend would have stood them. True while that holds the fall.
+fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
+    let tuning = world.tuning.wizard.clone();
+    let alone: Vec<usize> = world.in_play().map(|(seat, _)| seat).collect();
+    let [seat] = alone[..] else {
+        return false;
+    };
+    if world.waves.lone_stood >= tuning.lone_stands {
+        return false;
+    }
+    world.waves.lone_down += 1;
+    let steps = tuning.revive_steps.max(1);
+    let wizard = &mut world.seats[seat].wizard;
+    // The bar over them fills as a friend's would.
+    wizard.revive = world.waves.lone_down.min(steps);
+    if world.waves.lone_down >= steps {
+        wizard.down = false;
+        wizard.revive = 0;
+        wizard.hearts = wizards::STAND_UP_HEARTS.min(tuning.hearts.max(1));
+        wizard.guard = wizards::STAND_UP_GUARD;
+        world.waves.lone_down = 0;
+        world.waves.lone_stood += 1;
+        world.waves.revives += 1;
+        events.push(Event::Revived { on: seat as u32 });
+    }
+    true
 }
 
 /// Whether the breather waits on: a wizard in play still owes a pick, and
@@ -282,6 +321,7 @@ pub fn health_in(tuning: &crate::Tuning, wave: u32) -> u32 {
 /// A wave held: every wizard down stands up, and every wizard has its hearts
 /// back.
 fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
+    world.waves.lone_down = 0;
     for seat in 0..SEATS {
         let hearts = world.seats[seat].hearts_most(&world.tuning);
         let slot = &mut world.seats[seat];

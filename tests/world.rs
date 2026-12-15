@@ -875,3 +875,79 @@ fn the_gates_are_marked_while_a_run_out_breather_waits_on_a_pick_but_not_before_
     assert!(wizards::chapters::done(&world));
     assert!(!wizards::view::warning(&world));
 }
+
+/// One wizard in a wave with a zombie at their feet, at one heart.
+fn alone_and_bitten(lone_stands: u32, seats: usize) -> World {
+    let mut tuning = starting("wave");
+    tuning.wizard.lone_stands = lone_stands;
+    let mut world = World::new(1, tuning);
+    run(&mut world, 1, inputs(seats, Input::NONE));
+    for seat in 0..seats {
+        world.seats[seat].wizard.hearts = 1;
+        world.seats[seat].wizard.guard = 0;
+        world.seats[seat].wizard.body = world.seats[0].wizard.body;
+    }
+    zombie_near(&mut world, vec2(0.0, 0.0));
+    world
+}
+
+fn fell(events: &[Event]) -> bool {
+    events
+        .iter()
+        .any(|event| matches!(event, Event::Fallen { .. }))
+}
+
+#[test]
+fn a_wizard_alone_stands_up_once_a_chapter_when_the_tuning_says() {
+    let mut world = alone_and_bitten(1, 1);
+    let events = run(&mut world, 2, inputs(1, Input::NONE));
+    assert!(events.contains(&Event::Downed { on: 0 }), "{events:?}");
+    assert!(!fell(&events), "{events:?}");
+    assert_eq!(world.waves.phase, Phase::Wave);
+    // On the ground for a friend's stand-up time, the bar over them filling.
+    let steps = world.tuning.wizard.revive_steps;
+    let mut lay = 0;
+    let mut events = Vec::new();
+    while !events.contains(&Event::Revived { on: 0 }) {
+        assert!(lay <= steps, "still down after {lay} steps");
+        assert!(world.seats[0].wizard.down);
+        events = run(&mut world, 1, inputs(1, Input::NONE));
+        assert!(!fell(&events), "{events:?}");
+        lay += 1;
+        if lay == steps / 2 {
+            assert!(world.seats[0].wizard.revive > 0, "the bar fills");
+        }
+    }
+    assert!(lay + 2 >= steps, "stood up after {lay} of {steps}");
+    let wizard = &world.seats[0].wizard;
+    assert!(!wizard.down);
+    assert_eq!(wizard.hearts, wizards::wizards::STAND_UP_HEARTS);
+    assert_eq!(world.waves.lone_stood, 1);
+    // The one stand-up of the chapter is spent: the next fall is a fall.
+    world.seats[0].wizard.hearts = 1;
+    world.seats[0].wizard.guard = 0;
+    zombie_near(&mut world, vec2(0.0, 0.0));
+    let events = run(&mut world, 3, inputs(1, Input::NONE));
+    assert!(fell(&events), "{events:?}");
+    // A new chapter gives it back.
+    wizards::chapters::load(&mut world);
+    assert_eq!(world.waves.lone_stood, 0);
+}
+
+#[test]
+fn a_lone_stand_up_is_for_a_wizard_alone_and_off_as_built() {
+    assert_eq!(Tuning::default().wizard.lone_stands, 0);
+    let mut world = alone_and_bitten(0, 1);
+    let events = run(&mut world, 2, inputs(1, Input::NONE));
+    assert!(
+        fell(&events),
+        "as built, one down alone has lost: {events:?}"
+    );
+    // Two down fall, stand-ups for one alone or not: a friend already down,
+    // and the last one up bitten.
+    let mut world = alone_and_bitten(3, 2);
+    world.seats[1].wizard.hearts = 0;
+    world.seats[1].wizard.down = true;
+    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    assert!(fell(&events), "{events:?}");
+}

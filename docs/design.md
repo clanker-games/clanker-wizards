@@ -294,7 +294,7 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | Question | Default built |
 |---|---|
 | How many waves a chapter | 3 on the farm, 4 later |
-| Does a lone wizard get a free stand-up | no |
+| Does a lone wizard get a free stand-up | no; `[wizard] lone_stands` (0) turns it on, a number a chapter |
 | Can a wizard swap which slot a spell is in at a breather | not in M2: a new spell goes where the player says |
 | Does a run end after the crypt, or go on endless | ends in the dawn when the lich is down (built); `crypt = 0` is endless |
 | Does friendly fire hurt | no |

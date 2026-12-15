@@ -356,6 +356,13 @@
   wizards at full ranks in the crypt: a step 0.08 ms (0.36 at most), the
   pixels 8 ms (10 at the 95th, 14 at most), less than the storm at full
   ranks (14, 17, 24 ms).
+- Built, off (2026-12-15): design.md's open question, a lone wizard's
+  stand-up: `[wizard] lone_stands` (0 as built), the times a chapter a
+  wizard alone in play who goes down lies for a friend's stand-up time and
+  stands with two hearts, the bar over them filling; a new chapter gives
+  them back, two down still fall (`tests/world.rs`). The bots (playtest step
+  20): one a chapter holds about what none does (middle 10 waves), two hold
+  12. An owner call, with what a stand-up should do to the crowd round it.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

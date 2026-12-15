@@ -291,3 +291,16 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     with the lich, the biggest wave of the run on top of the lich and the
     dead it raises. Half a wave lets three bots win as often as four. Left at 1
     for a play with three to say.
+
+20. A lone wizard's stand-up, design.md's open question, built as a knob and
+    left off: `[wizard] lone_stands`, the times a chapter a wizard alone in
+    play who goes down lies for a friend's stand-up time (two seconds) and
+    stands with two hearts. One wizard, `PICK=damage`, five seeds, `LONE`:
+    0 (as built):  7, 10, 11, 6, 12; middle 10
+    1 a chapter:   10, 10, 12, 6, 12; middle 10
+    2 a chapter:   12, 13, 12, 10, 12; middle 12
+    Read: one stand-up a chapter barely helps a bot, which stands up in the
+    crowd that put it down and is bitten again (22 bites in seed 1, twice
+    the 11 as built). Two get a bot into the crypt (wave 12 on) but not to
+    the lich. If the owner wants a lone wizard to get one, it may want the
+    stand-up to throw back what is near, as the blink's landing does.

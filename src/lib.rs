@@ -83,6 +83,11 @@ pub struct WizardTuning {
     /// and the steps it shakes for; twice as long when it goes down.
     pub shake: f32,
     pub shake_steps: u32,
+    /// Times a chapter a wizard alone in play who goes down stands up by
+    /// themselves, after `revive_steps` on the ground, as a friend would have
+    /// stood them up (design.md's open question; 0, never, as built).
+    #[serde(default)]
+    pub lone_stands: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
