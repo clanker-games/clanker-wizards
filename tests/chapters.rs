@@ -311,3 +311,29 @@ fn the_keep_s_yard_is_lit_by_braziers() {
         "the keep is darker than the farm"
     );
 }
+
+#[test]
+fn a_friend_who_joins_while_the_way_is_open_comes_along() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert!(chapters::way_open(&world));
+    run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(world.seats[1].in_play(), "the friend comes straight in");
+    let way = chapters::way_cells(&world);
+    stand_in(&mut world, 0, way[0]);
+    let gather = world.tuning.chapters.gather;
+    let events = run(&mut world, gather + 5, inputs(2, Input::NONE));
+    assert!(events.contains(&Event::WentOn { chapter: 1 }));
+    assert!(world.seats[1].in_play());
+    let start = world.map.cell_rect(world.start_of(1));
+    assert!(world.seats[1].wizard.center().distance(start.center()) < 40.0);
+}
+
+#[test]
+fn the_way_waits_while_nobody_is_in_play() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    run(&mut world, 600, inputs(0, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Way);
+    assert_eq!(world.chapter, 0);
+}

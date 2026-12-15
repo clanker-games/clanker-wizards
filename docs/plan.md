@@ -193,15 +193,15 @@
   the crypt (`keep = 0`), so it is held till the team falls. `--set
   start=keep` is now in the keep's own yard, and `start=keep_in` is two
   wizards just come into it. The spitter and the knight still come from
-  waves 9 and 10, so the keep's second wave on. `tests/chapters.rs` 11 tests
-  (the town's way, the keep's two ways, and every chapter's gates and way
+  waves 9 and 10, so the keep's second wave on. `tests/chapters.rs`
+  tests (the town's way, the keep's two ways, and every chapter's gates and way
   reach its starts). Bots: one wizard 10, two 11, four 27 (step 8 of the
   playtest file). Not yet played in a window. Each chapter is a little
   darker than the last: `[chapters] town_ambient` and `keep_ambient` take
   the place of the farm's dusk (a frame about 7% and 10% darker), kept
   light enough to see the zombies by; the keep's yard has four braziers
   (sprite `brazier`, an iron bowl of fire on three legs) whose light is
-  wider and redder than a torch's. `tests/chapters.rs` 12 tests. `sim
+  wider and redder than a torch's. `tests/chapters.rs` 14 tests, with a friend who joins while the way is open. `sim
   check` of `start=way` walking into the way (1,300 frames, the move to the
   town at frame 797) holds its determinism and restores at every frame.
 - Done: the bar of keys names all three spell buttons; with three long
