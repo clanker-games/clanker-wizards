@@ -246,7 +246,9 @@
 - Done: `tests/rollback.rs` plays the lich's wave on four clients (hexes,
   graves and the raised dead under rollback) and ends on the world `sim`
   gives; `sim check` passes from every start and from a snapshot of a bot
-  run's lich fight.
+  run's lich fight. And a fourth: a player who leaves in a breather and
+  comes back in the next wave, and a new one who comes in during it and
+  watches, on four clients over the link in memory (not yet in a match).
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

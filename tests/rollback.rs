@@ -270,3 +270,69 @@ fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
     );
     assert!(cast > 0 || state.waves.won > 0, "{:?}", state.waves);
 }
+
+/// What player `seat` holds at frame `frame` in a match that players come
+/// into and leave: seat 2 leaves in the breather and comes back in wave 2,
+/// and seat 3 comes in late, during wave 2; otherwise as in the crowd.
+fn coming_and_going(seat: u32, frame: u64) -> Input {
+    let away = match seat {
+        2 => (300..700).contains(&frame),
+        3 => frame < 800,
+        _ => false,
+    };
+    if away { Input::AWAY } else { held(seat, frame) }
+}
+
+#[test]
+fn players_who_come_late_and_leave_and_come_back_end_on_the_world_sim_gives() {
+    // The breather after wave 1: seat 2 leaves in it and comes back to its
+    // seat in wave 2, straight onto the map; seat 3, new, comes into wave 2
+    // and watches it.
+    let tuning = Tuning {
+        start: "breather".into(),
+        ..Tuning::default()
+    };
+    let end = 1200;
+    let hub = PacketHub::new(SEATS as u32, 14, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, coming_and_going));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+    }
+    println!(
+        "wave {} {:?}, seats here {:?}",
+        state.waves.wave,
+        state.waves.phase,
+        state
+            .seats
+            .iter()
+            .map(|seat| (seat.here, seat.watching, seat.picked))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(state.waves.phase, wizards::Phase::Wave);
+    assert!(
+        state.seats[2].here && !state.seats[2].watching,
+        "seat 2 back"
+    );
+    assert!(
+        state.seats[3].here && state.seats[3].watching,
+        "seat 3 watching"
+    );
+}
