@@ -308,6 +308,12 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     on: 1 a chapter 10, 10, 12, 9, 12 (middle 10; seed 4 holds 9, not 6);
     2 a chapter as before, middle 12. The throw helps the one who would
     have fallen at once; it does not carry a lone bot through a chapter.
+    A bigger throw (`LONE_REACH` and `LONE_PUSH`, new): off 7, 10, 11, 6,
+    12; one a chapter with no throw 10, 10, 12, 6, 12; as tuned (32, 110)
+    10, 10, 12, 9, 12; 48 and 220: 14, 10, 11, 6, 12; 64 and 320: 7, 10,
+    14, 6, 12; two a chapter at 64 and 320: 7, 10, 14, 10, 13. All within a
+    wave or two of each other: no size of throw makes a lone bot hold much
+    more, so the call is about how it feels, not about the waves held.
 
 21. What holds two wizards back, at a94450e, `PICK=damage WIZARDS=2`, five
     seeds (held; L or W and seconds when they met the lich):

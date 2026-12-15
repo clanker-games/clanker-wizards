@@ -374,7 +374,8 @@
   12. An owner call, with what a stand-up should do to the crowd round it:
   as tuned, in wave 3's crowd of 36 (`start=crowd`), the throw-back opens
   a ring that the crowd fills again in about half a second, and the
-  wizard is down again two seconds later (shots
+  wizard is down again two seconds later; a throw twice as far and three
+  times as hard holds no more waves for a bot (playtest step 20) (shots
   `lone-stand-up-lying-in-the-crowd.png`, `lone-stand-up-throw-back.png`).
 - Measured (2026-12-15, playtest step 21): two bots fall in the keep or
   the crypt (middle 12 waves), a third to a half of it to bile; without
