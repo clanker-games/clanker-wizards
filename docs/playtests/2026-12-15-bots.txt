@@ -165,6 +165,20 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     (every run) is steep; a play will say whether a person reads the
     hexes as well as a bot does now.
 
+12. What holds two wizards back: `PER_WIZARD` (the waves' growth with the
+    team, 0.6) set lower, two and three wizards, five runs each.
+    0.6:   2 wizards 12 (9 to 12); 3 wizards 14, the lich beaten in two
+    0.45:  2 wizards 12 (12 to 13); 3 wizards 14, beaten in one
+    0.3:   2 wizards 13 (10 to 15), the lich beaten in one, met in one;
+           3 wizards 14, beaten in two
+    Read: smaller waves for a team barely move two wizards: they end in
+    the crypt's first waves (12, 13) whatever the size. The crypt is the
+    wall for two, so the levers are more likely the zombies' health by
+    then (`[waves] tougher`, 0.12 a wave, a walker in wave 12 has 2.3
+    times its first health), the crypt's map, or the spitters and knights
+    there, than the wave's size. Not tuned; the owner's call after a play.
+    `WIZARDS=2,3` plays only those rows.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

@@ -483,7 +483,13 @@ fn a_bot_holds_the_first_wave() {
 fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
     println!("{name}");
     println!("  wizards  seed  held  minutes  downed  revives  picks  bites  bile  hex");
-    for seats in [1, 2, 3, 4] {
+    // `WIZARDS=2,3` plays only those rows.
+    let rows: Vec<usize> = std::env::var("WIZARDS").map_or(vec![1, 2, 3, 4], |rows| {
+        rows.split(',')
+            .map(|row| row.parse().expect("WIZARDS is numbers"))
+            .collect()
+    });
+    for seats in rows {
         let mut helds = Vec::new();
         for seed in 1..=5 {
             let run = play(seed, seats, tuning(), picking);
@@ -514,9 +520,14 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 }
 
 /// The tuning with each kind named in `OFF` (such as `OFF=spitter,knight`)
-/// never coming in, to see what a kind does to the waves held.
+/// never coming in, to see what a kind does to the waves held, and
+/// `[waves] per_wizard` set by `PER_WIZARD` (such as `PER_WIZARD=0.4`), to see
+/// what a wave's growth with the team does.
 fn tuned() -> Tuning {
     let mut tuning = Tuning::default();
+    if let Ok(per) = std::env::var("PER_WIZARD") {
+        tuning.waves.per_wizard = per.parse().expect("PER_WIZARD is a number");
+    }
     let off = std::env::var("OFF").unwrap_or_default();
     for name in off.split(',').filter(|name| !name.is_empty()) {
         let kind = match name {
