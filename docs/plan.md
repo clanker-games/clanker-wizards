@@ -408,7 +408,8 @@
   invariant broken. `no_run_sticks` now takes the balance knobs and `KIT`:
   80 runs each with `LONE=1`, with two kits of the later spells, and with
   blink and `LONE=2`, none stuck; and 120 each with `PICK=damage`,
-  `PICK=spells`, `FAVOR=twin` and `DODGE=0`, none stuck.
+  `PICK=spells`, `FAVOR=twin` and `DODGE=0`, none stuck; and `RUNS=70`
+  as dealt and with `PICK=damage LONE=1`, 280 each, none stuck.
 - Measured (2026-12-15, `tests/stress.rs` with the sparks, then the
   spells' lights, left out by a change not kept): at full ranks at the
   game's own waits the pixels take 8.4 ms in the middle (13 at the 95th);
