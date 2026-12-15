@@ -1,4 +1,4 @@
-//! The run's chapters: the farm, then the town. When a chapter's last wave is
+//! The run's chapters: the farm, then the town, then the keep. When a chapter's last wave is
 //! held and its breather is over, the way to the next opens; once the team
 //! stands in it, or a while after the first wizard does, the next chapter's
 //! map is loaded with the team at its starts, and the way shuts behind them.
@@ -18,7 +18,7 @@ pub struct Chapter {
 }
 
 /// The chapters, in the order a run plays them.
-pub const CHAPTERS: [Chapter; 2] = [
+pub const CHAPTERS: [Chapter; 3] = [
     Chapter {
         name: "THE FARM",
         map: "farm",
@@ -28,6 +28,11 @@ pub const CHAPTERS: [Chapter; 2] = [
         name: "THE TOWN",
         map: "town",
         way: "THE KEEP",
+    },
+    Chapter {
+        name: "THE KEEP",
+        map: "keep",
+        way: "THE CRYPT",
     },
 ];
 
@@ -39,6 +44,7 @@ pub const CHAPTERS: [Chapter; 2] = [
 pub struct ChaptersTuning {
     pub farm: u32,
     pub town: u32,
+    pub keep: u32,
     pub gather: u32,
     pub lead: u32,
 }
@@ -48,6 +54,7 @@ impl ChaptersTuning {
         match chapter {
             0 => self.farm,
             1 => self.town,
+            2 => self.keep,
             _ => 0,
         }
     }

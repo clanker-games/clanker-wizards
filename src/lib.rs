@@ -504,6 +504,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/town.map"),
         },
         AssetFile {
+            name: "keep.map",
+            bytes: include_bytes!("../assets/keep.map"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },

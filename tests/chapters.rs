@@ -1,7 +1,7 @@
 //! The run's chapters: the way on opens only once the farm's waves are held,
 //! a shut way keeps wizards out, the team goes on to the town together or a
-//! while after the first one gets there, and a fall in the town starts the
-//! run again at the farm.
+//! while after the first one gets there, the town leads on to the keep, and a
+//! fall in the town starts the run again at the farm.
 
 use engine::prelude::*;
 use wizards::{Event, Phase, SEATS, Tuning, Wizard, World, chapters};
@@ -208,4 +208,90 @@ fn a_fall_in_the_town_starts_the_run_again_at_the_farm() {
     assert_eq!(world.waves.wave, 0);
     assert_eq!(world.waves.chapter_from, 0);
     assert_eq!(world.waves.phase, Phase::Lead);
+}
+
+#[test]
+fn the_town_holds_four_waves_then_the_way_to_the_keep_opens() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let mut events = Vec::new();
+    chapters::go_on(&mut world, &mut events);
+    assert!(
+        !chapters::way_cells(&world).is_empty(),
+        "the town has a way on"
+    );
+    let town = world.tuning.chapters.town;
+    assert_eq!(town, 4);
+    world.waves.wave = world.waves.chapter_from + town;
+    world.waves.phase = Phase::Breather;
+    world.waves.timer = 1;
+    world.waves.in_phase = world.tuning.picks.hold;
+    world.waves.level = world.waves.wave;
+    world.waves.held = world.waves.wave;
+    world.seats[0].picked = world.waves.wave;
+    let events = run(&mut world, 1, inputs(1, Input::NONE));
+    assert!(events.contains(&Event::WayOpen { chapter: 1 }));
+    let mut events = Vec::new();
+    chapters::go_on(&mut world, &mut events);
+    assert_eq!(chapters::chapter(&world).name, "THE KEEP");
+    assert_eq!(world.waves.chapter_from, world.tuning.chapters.farm + town);
+}
+
+#[test]
+fn the_keep_has_two_ways_in_and_no_way_on_yet() {
+    let mut world = World::new(1, Tuning::default());
+    world.chapter = 2;
+    chapters::load(&mut world);
+    assert!(world.map.spawns_of("start").count() >= 4);
+    assert!(world.map.spawns_of("torch").count() >= 4, "the keep is lit");
+    assert!(chapters::way_cells(&world).is_empty(), "no crypt yet");
+    // The gates fall in two groups, on opposite sides of the keep.
+    let gates: Vec<Cell> = world.map.spawns_of("gate").collect();
+    let west = gates.iter().filter(|g| g.col == 0).count();
+    let east = gates
+        .iter()
+        .filter(|g| g.col + 1 == world.map.width())
+        .count();
+    assert!(
+        west > 0 && east > 0 && west + east == gates.len(),
+        "{gates:?}"
+    );
+    // Every start reaches both ways in.
+    let open = world.map.open_kinds();
+    for start in world.map.spawns_of("start") {
+        let field = world.map.distance_field(&[start], &open, Neighbors::Eight);
+        for gate in &gates {
+            assert!(
+                field.distance(*gate).is_some(),
+                "{start} cannot reach {gate}"
+            );
+        }
+    }
+    world.tuning.chapters.keep = 0;
+    assert!(!chapters::done(&world));
+}
+
+#[test]
+fn every_chapter_s_map_lets_its_zombies_reach_its_starts() {
+    let mut world = World::new(1, Tuning::default());
+    for chapter in 0..chapters::CHAPTERS.len() as u32 {
+        world.chapter = chapter;
+        chapters::load(&mut world);
+        let open = world.map.open_kinds();
+        let starts: Vec<Cell> = world.map.spawns_of("start").collect();
+        let field = world.map.distance_field(&starts, &open, Neighbors::Eight);
+        for gate in world.map.spawns_of("gate") {
+            assert!(
+                field.distance(gate).is_some(),
+                "{}: gate {gate} is cut off",
+                chapters::chapter(&world).name
+            );
+        }
+        for cell in chapters::way_cells(&world) {
+            assert!(
+                field.distance(cell).is_some(),
+                "the way at {cell} is cut off"
+            );
+        }
+    }
 }

@@ -113,6 +113,15 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    their backs to the gate they came in by: no zombie comes from the
    south, so running from the crowd runs into the corner.
 
+8. The town holding four waves (4 to 7) and the keep after it (from
+   wave 8, till the team falls), the keep with two ways in.
+   with picks:  1 wizard middle 10 (6 to 12); 2 wizards 11 (9 to 14);
+                4 wizards 27 (19 to 41)
+   no picks:    1 wizard 7; 2 wizards 6; 4 wizards 9
+   Read: most teams pass the farm and the town and end in the keep.
+   Two wizards hold a little more than one for the first time in
+   these runs; the keep's yard is roomier than the town's streets.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

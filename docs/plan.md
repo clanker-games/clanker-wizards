@@ -180,13 +180,32 @@
   wizard holds 9, two 8, four 16 (steps 6 and 7 of
   `docs/playtests/2026-12-15-bots.txt`). Not yet played in a window, and the
   two sounds not listened to.
+- Done: M6's keep, a first map, and the town's way to it (2026-12-15,
+  overnight, by the agent's own choice). The town now holds four waves (4 to
+  7, as design.md has it); then the north end of its high street opens as
+  the way on. `keep.map`, 44 by 30 cells, smaller than the town: the team
+  comes up by the south gate into the outer ward, the keep's tower stands in
+  the north with a flagged yard before it, torches and a well, and two
+  inner walls close the yard off. The zombies come two ways, the front gate
+  in the west wall, straight at the gap in the west inner wall, and the
+  postern in the east wall, down the east ward or round the tower:
+  design.md's C, two ways in from the keep on. The keep has no way on till
+  the crypt (`keep = 0`), so it is held till the team falls. `--set
+  start=keep` is now in the keep's own yard, and `start=keep_in` is two
+  wizards just come into it. The spitter and the knight still come from
+  waves 9 and 10, so the keep's second wave on. `tests/chapters.rs` 11 tests
+  (the town's way, the keep's two ways, and every chapter's gates and way
+  reach its starts). Bots: one wizard 10, two 11, four 27 (step 8 of the
+  playtest file). Not yet played in a window; the keep's own light
+  (design.md: braziers, night) is the dusk of the farm still.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
-- Next: a play in a window of the way and the town, of the keep's kinds
-  and of M3's spells; then M6, the town's own look and light and the keep
-  after it (two ways in). The town as built is harder for four wizards
-  than the farm was (16 waves against 36 with the farm alone): worth
-  looking at in play before tuning (the playtest file has the numbers).
+- Next: a play in a window of the run as it now goes, farm, town and keep,
+  of the keep's kinds and of M3's spells. Then each chapter's own light (the
+  town at night, the keep by braziers), and M7, the crypt and the lich. The
+  bots hold one wizard 10 waves, two 11 and four 27: the farm's three waves
+  and the town's four are passed by most teams, and the keep is where runs
+  end.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -280,7 +299,9 @@ Built to the owner's answer on the level design: fall back by section
 ### M6: the town and the keep
 
 Chapters 2 and 3, with their maps, light and the zombies that start there.
-The keep with two ways in if the owner picks option C.
+The keep with two ways in if the owner picks option C. First maps of both,
+the way between them and the keep's two ways in done 2026-12-15; their own
+light, and the kinds starting by chapter rather than by wave, still to do.
 
 ### M7: the crypt and the end
 

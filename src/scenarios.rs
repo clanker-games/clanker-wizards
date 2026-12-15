@@ -20,6 +20,7 @@ pub const STARTS: &[&str] = &[
     "last_spells",
     "way",
     "town",
+    "keep_in",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -83,9 +84,11 @@ pub fn build(world: &mut World, name: &str) {
             crowd(world, 36, 10);
             set_kinds(world, 8, mixed);
         }
-        // Two wizards in wave 12, the crowd of walkers, spitters and bone
-        // knights as the keep brings them: for screenshots of bile and armor.
+        // Two wizards in the keep's yard in wave 12, the crowd of walkers,
+        // spitters and bone knights as the keep brings them: for
+        // screenshots of bile and armor.
         "keep" => {
+            in_chapter(world, 2);
             wizards::bring_in(world, 1);
             crowd(world, 36, 10);
             set_kinds(world, 12, |index| match index % 5 {
@@ -117,8 +120,34 @@ pub fn build(world: &mut World, name: &str) {
             held_farm(world);
             crate::chapters::go_on(world, &mut Vec::new());
         }
+        // Two wizards just come up into the keep from the town, its first
+        // wave on the way: for screenshots of the keep and its two ways in.
+        "keep_in" => {
+            in_chapter(world, 2);
+            wizards::bring_in(world, 1);
+            let from = world.waves.chapter_from;
+            world.waves.wave = from;
+            world.waves.held = from;
+            world.waves.level = from;
+            for seat in 0..crate::SEATS {
+                world.seats[seat].picked = from;
+            }
+            let lead = world.tuning.chapters.lead;
+            world.waves.enter(Phase::Lead, lead);
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
+}
+
+/// The team moved straight to chapter `chapter`, its map loaded and seat 0
+/// at its start, the waves of the chapters before it counted as held.
+fn in_chapter(world: &mut World, chapter: u32) {
+    world.chapter = chapter;
+    crate::chapters::load(world);
+    world.waves.chapter_from = (0..chapter)
+        .map(|c| world.tuning.chapters.waves_of(c))
+        .sum();
+    wizards::bring_in(world, 0);
 }
 
 /// The farm's waves held, every seat with the picks they brought.

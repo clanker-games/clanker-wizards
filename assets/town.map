@@ -3,7 +3,9 @@
 # houses stand close along cobbled lanes two cells wide, round the town's edge
 # too; a paved high street crosses the town north to south and east to west
 # and opens into the square, with a well and a horse trough in it. The zombies
-# come in at the ends of the streets and the lanes (z and Z).
+# come in at the ends of the streets and the lanes (z and Z). The high
+# street's north end (W) is the way to the keep, opened when the town's last
+# wave is held.
 
 kind cobble
 kind paving
@@ -26,7 +28,8 @@ legend T = paving + torch
 legend z = paving + gate
 legend Z = cobble + gate
 legend G = wall + shut_gate
-##########ZZ#############zz#############ZZ##########
+legend W = paving + way
+##########ZZ#############WW#############ZZ##########
 #.......................::::.......................#
 #.......................::::.......................#
 #..#######..########....::::...########...#######..#
