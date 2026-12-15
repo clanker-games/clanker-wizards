@@ -178,6 +178,11 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     times its first health), the crypt's map, or the spitters and knights
     there, than the wave's size. Not tuned; the owner's call after a play.
     `WIZARDS=2,3` plays only those rows.
+    Seen: `FILM=dir SEED=2 SEATS=2 CRYPT=1` films two bots in the crypt
+    every two seconds. They fell in wave 13 pressed into the west side
+    chapel, apart from each other, the dead coming at them out of the
+    dark nave and the chapels' mouths. Nothing looked wrong in the game
+    itself; whether a person stays in the light of the nave is for a play.
 
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per

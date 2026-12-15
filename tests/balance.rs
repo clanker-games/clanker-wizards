@@ -557,9 +557,10 @@ fn waves_held_by_bots() {
     );
 }
 
-/// A film of a run of four bots with picks, seed `SEED` (1 by default):
-/// snapshots in the folder `FILM` at the start of each chapter, then every
-/// two seconds from when the lich rises to the dawn or the fall, each to be
+/// A film of a run of four bots with picks, seed `SEED` (1 by default), or
+/// `SEATS` bots: snapshots in the folder `FILM` at the start of each chapter,
+/// then every two seconds from when the lich rises (or from the crypt, with
+/// `CRYPT=1`) to the dawn or the fall, each to be
 /// drawn with `cargo sim run --from FILE --frames 1 --shot every:1`.
 #[test]
 #[ignore]
@@ -569,6 +570,9 @@ fn film_of_a_four_wizard_run() {
         return;
     };
     let seed = std::env::var("SEED").map_or(1, |seed| seed.parse().unwrap());
+    let seats: usize = std::env::var("SEATS").map_or(SEATS, |seats| seats.parse().unwrap());
+    // `CRYPT=1` films every two seconds in the crypt, not only the lich.
+    let crypt = std::env::var("CRYPT").is_ok_and(|crypt| crypt == "1");
     std::fs::create_dir_all(&folder).unwrap();
     let mut world = World::new(seed, Tuning::default());
     let mut bots: Vec<Bot> = (0..SEATS)
@@ -581,11 +585,20 @@ fn film_of_a_four_wizard_run() {
     let mut since_rose = None;
     for step in 0..MOST_STEPS {
         let inputs: Vec<Input> = (0..SEATS)
-            .map(|seat| think(&world, seat, &mut bots[seat], true))
+            .map(|seat| {
+                if seat < seats {
+                    think(&world, seat, &mut bots[seat], true)
+                } else {
+                    Input::AWAY
+                }
+            })
             .collect();
         world.step_players(&inputs, &mut events);
+        if crypt && world.chapter == 3 && since_rose.is_none() {
+            since_rose = Some(0);
+        }
         let went_on = events.iter().any(|e| matches!(e, Event::WentOn { .. }));
-        if events.contains(&Event::LichRose) {
+        if events.contains(&Event::LichRose) && !crypt {
             since_rose = Some(0);
         }
         events.clear();
