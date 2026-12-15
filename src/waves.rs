@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, SEATS, WavesTuning, World, Zombie, picks, wizards};
+use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, picks, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +38,9 @@ pub struct Waves {
     pub size: u32,
     /// Zombies that have come in so far this wave, which gate is next.
     pub came: u32,
+    /// Steps between two zombies coming in this wave.
+    #[serde(default)]
+    pub gap: u32,
     /// The team's level: the waves held this run, which a fall takes.
     pub level: u32,
     /// Counts over the whole game.
@@ -59,6 +62,7 @@ impl Waves {
             next_in: 0,
             size: 0,
             came: 0,
+            gap: tuning.every,
             level: 0,
             held: 0,
             falls: 0,
@@ -81,6 +85,18 @@ pub fn size_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
     let base = (tuning.base + tuning.growth * wave.saturating_sub(1)) as f32;
     let more = 1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32;
     ((base * more).round() as u32).max(1)
+}
+
+/// Steps between two zombies of wave `wave` for `wizards` wizards: `every`,
+/// shared among the wizards as the wave's size is grown for them, so a wave
+/// comes in over about the same time for one wizard or four, and quicker by
+/// `quicker` a wave after the first; never under `every_least`, unless
+/// `every` itself is.
+pub fn gap_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
+    let more = 1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32;
+    let pace = 1.0 + tuning.quicker * wave.saturating_sub(1) as f32;
+    let gap = (tuning.every as f32 / (more * pace)).round() as u32;
+    gap.max(tuning.every_least.min(tuning.every)).max(1)
 }
 
 pub fn step(world: &mut World, events: &mut Vec<Event>) {
@@ -111,7 +127,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             {
                 come_in(world);
                 world.waves.to_come -= 1;
-                world.waves.next_in = tuning.every;
+                world.waves.next_in = world.waves.gap.max(1);
             }
             if world.waves.to_come == 0 && world.zombies.is_empty() {
                 world.waves.held += 1;
@@ -146,6 +162,7 @@ fn start_wave(world: &mut World, events: &mut Vec<Event>) {
     waves.wave += 1;
     waves.size = size_of(&world.tuning.waves, waves.wave, wizards);
     waves.to_come = waves.size;
+    waves.gap = gap_of(&world.tuning.waves, waves.wave, wizards);
     waves.came = 0;
     waves.next_in = 0;
     waves.enter(Phase::Wave, 0);
@@ -164,9 +181,38 @@ fn come_in(world: &mut World) {
     world.waves.came += 1;
     let nudge = world.rng.index(5) as i32 - 2;
     let id = world.ids.next_id();
-    let health = health_in(&world.tuning, world.waves.wave);
-    let zombie = Zombie::at(&world.map, gate, id, health, nudge);
+    let kind = kind_for(world);
+    let health = health_of(&world.tuning, world.waves.wave, kind);
+    let zombie = Zombie::of(kind, &world.map, gate, id, health, nudge);
     world.zombies.push(zombie);
+}
+
+/// The kind of the next zombie to come in: a roll of the world's `Rng`
+/// against each kind's share of the wave, the brute's first.
+fn kind_for(world: &mut World) -> Kind {
+    let wave = world.waves.wave;
+    let roll = world.rng.f32();
+    let brute = world.tuning.zombie.brute.share_in(wave);
+    let runner = world.tuning.zombie.runner.share_in(wave);
+    if roll < brute {
+        Kind::Brute
+    } else if roll < brute + runner {
+        Kind::Runner
+    } else {
+        Kind::Walker
+    }
+}
+
+/// The health of a zombie of `kind` in wave `wave`: a walker's, times the
+/// kind's.
+pub fn health_of(tuning: &crate::Tuning, wave: u32, kind: Kind) -> u32 {
+    let walker = health_in(tuning, wave) as f32;
+    let times = match kind {
+        Kind::Walker => 1.0,
+        Kind::Runner => tuning.zombie.runner.health,
+        Kind::Brute => tuning.zombie.brute.health,
+    };
+    ((walker * times).round() as u32).max(1)
 }
 
 /// A walker's health in wave `wave`: the tuning's, grown by `[waves] tougher`

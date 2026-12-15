@@ -100,8 +100,23 @@
   draws at most 24 burning lights and 40 blast lights (the newest), which
   took the lights in a frame from 372 to 156. `tests/picks.rs` 28 tests. Not
   yet played in a window.
-- Next: M3 or M4, the owner's pick. Until then, balance from long headless
-  runs and the playtest notes.
+- Done: M4's first half, runners and brutes, and waves paced to the team
+  (2026-12-15, overnight, by the agent's own choice of what to do next). A
+  zombie has a `Kind`: a runner (half a walker's health, 44 px/s) from wave
+  5 and a brute (six times, 13 px/s, a bite that throws a wizard back at 150
+  px/s) from wave 6, each a share of a wave that grows, in `[zombie.runner]`
+  and `[zombie.brute]`. Until M5 the farm stands in for the town from wave
+  5, the design having both from chapter 2. Zombies come in `gap_of` steps
+  apart: the 24 shared among the wizards as the wave is grown for them, 4%
+  quicker a wave, never under 4, so a wave lasts about as long for four as
+  for one. Fixed: a zombie a nova threw out through a gate stood off the map
+  for ever and the wave never ended. Sprites `runner` (bare, bent forward)
+  and `brute` (broad, stone-gray smock); `--set start=horde`.
+  `tests/zombies.rs` 10 tests; `tests/balance.rs`, bots, and their numbers in
+  `docs/playtests/2026-12-15-bots.txt`. Not yet played in a window.
+- Next: the owner's pick of M3 (more spells) or M4's second half (spitter
+  and bone knight), and a word on balance: four wizards with picks are never
+  touched by the bots' runs (the playtest file has the levers).
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -182,7 +197,7 @@ sound. A test per spell.
 
 ### M4: more zombies
 
-Runner and brute, then spitter and bone knight. Waves that mix them, as data
+Runner and brute (done 2026-12-15), then spitter and bone knight. Waves that mix them, as data
 in `tuning.toml`.
 
 ### M5: the move between chapters

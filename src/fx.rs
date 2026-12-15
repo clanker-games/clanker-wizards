@@ -5,10 +5,10 @@
 use engine::prelude::*;
 use engine::trig;
 
-use crate::World;
 use crate::spells::{BLAST_LIFE, BlastKind, Bolt, Glow, Orb, Patch, Spell};
 use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
+use crate::{Kind, World};
 
 /// The most burning zombies, and the most blasts (the newest), that throw a
 /// light; the rest only glow.
@@ -190,9 +190,11 @@ pub fn glow(d: &mut DrawList, world: &World) {
             continue;
         }
         let feet = zombie.feet();
-        for lick in 0..3u32 {
+        let w = zombie.kind.width();
+        let licks = if zombie.kind == Kind::Brute { 5 } else { 3 };
+        for lick in 0..licks {
             let roll = wobble(tick / 3 + lick * 7, zombie.id);
-            let x = (roll % 5) as f32 - 2.0;
+            let x = (roll % (w as u32 - 1)) as f32 - (w as f32 / 2.0 - 1.0);
             let rise = ((tick / 2 + lick * 3) % 8) as f32;
             let at = feet + vec2(x, -3.0 - rise);
             d.rect(Rect::centered(at, 1.0, 1.0), cool(&FIRE, 1.0 - rise / 8.0))
@@ -389,7 +391,8 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
         for mote in 0..2u32 {
             let rise = ((tick / 6 + zombie.id + mote * 2) % 4) as f32;
-            let at = zombie.feet() + vec2(if mote == 0 { -3.0 } else { 3.0 }, -11.0 - rise);
+            let head = zombie.kind.height() as f32 - 1.0;
+            let at = zombie.feet() + vec2(if mote == 0 { -3.0 } else { 3.0 }, -head - rise);
             d.rect(Rect::centered(at, 1.0, 1.0), FROST[2])
                 .blend(Blend::Add)
                 .tag("frosted", zombie.id);

@@ -3,11 +3,18 @@
 
 use engine::prelude::*;
 
-use crate::{Phase, World, Zombie, picks, waves, wizards};
+use crate::{Kind, Phase, World, Zombie, picks, waves, wizards};
 
 /// Every start, the farm's own first.
 pub const STARTS: &[&str] = &[
-    "farm", "wave", "crowd", "breather", "picks", "storm", "ranked",
+    "farm",
+    "wave",
+    "crowd",
+    "breather",
+    "picks",
+    "storm",
+    "ranked",
+    "new_spells",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -65,6 +72,24 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Holy),
             ];
         }
+        // The crowd in wave 8, mixed of walkers, runners and brutes as wave 8
+        // mixes them: for screenshots of the three kinds and their balance.
+        "horde" => {
+            crowd(world, 36, 10);
+            world.waves.wave = 8;
+            world.waves.held = 7;
+            world.waves.level = 7;
+            for index in 0..world.zombies.len() {
+                let kind = mixed(world, index);
+                let zombie = &mut world.zombies[index];
+                let health = waves::health_of(&world.tuning, 8, kind);
+                let (w, h) = kind.size();
+                zombie.kind = kind;
+                zombie.health = health;
+                zombie.body.w = w;
+                zombie.body.h = h;
+            }
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -81,6 +106,18 @@ pub fn rank_up(world: &mut World) {
                 }
             }
         }
+    }
+}
+
+/// The kind of the horde's zombie `index`: every sixth a brute, every third
+/// of the rest a runner, so a screenshot always has each.
+fn mixed(_world: &World, index: usize) -> Kind {
+    if index % 6 == 5 {
+        Kind::Brute
+    } else if index % 3 == 1 {
+        Kind::Runner
+    } else {
+        Kind::Walker
     }
 }
 

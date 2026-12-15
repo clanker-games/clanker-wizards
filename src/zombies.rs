@@ -43,10 +43,122 @@ pub const DUST: Emitter = Emitter {
     fade: false,
 };
 
+/// What kind of zombie: each walks, bites and is drawn its own way, and comes
+/// in from its own wave, as `[zombie.runner]` and `[zombie.brute]` say.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    /// Slow, walks at the nearest wizard: `[zombie]` itself.
+    #[default]
+    Walker,
+    /// Fast and thin, with little health.
+    Runner,
+    /// Big and slow, with much health; its bite throws a wizard back.
+    Brute,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 3] = [Kind::Walker, Kind::Runner, Kind::Brute];
+
+    /// Its sprite in `figures.sprites`.
+    pub fn sprite(self) -> &'static str {
+        match self {
+            Kind::Walker => "walker",
+            Kind::Runner => "runner",
+            Kind::Brute => "brute",
+        }
+    }
+
+    /// Its feet, the body that walks the map. A brute's are no wider than a
+    /// walker's: a gate in the farm's wall is one cell, and wider feet stick
+    /// in it. Its bulk is in its sprite, its shadow and the room it keeps.
+    pub fn size(self) -> (i32, i32) {
+        match self {
+            Kind::Walker | Kind::Brute => (ZOMBIE_W, ZOMBIE_H),
+            Kind::Runner => (5, 4),
+        }
+    }
+
+    /// How wide its shadow and the flames of a burn on it are.
+    pub fn width(self) -> i32 {
+        match self {
+            Kind::Walker => 6,
+            Kind::Runner => 5,
+            Kind::Brute => 10,
+        }
+    }
+
+    /// Half the gap it keeps from another: two keep the sum of theirs, never
+    /// more than [`GRID`].
+    pub fn room(self) -> f32 {
+        match self {
+            Kind::Walker => APART / 2.0,
+            Kind::Runner => 3.0,
+            Kind::Brute => 4.0,
+        }
+    }
+
+    /// Its sprite's height from its feet to the top of its head.
+    pub fn height(self) -> i32 {
+        match self {
+            Kind::Walker => 12,
+            Kind::Runner => 9,
+            Kind::Brute => 15,
+        }
+    }
+
+    /// How near its middle comes to a wizard's to bite.
+    pub fn bite_reach(self) -> f32 {
+        match self {
+            Kind::Brute => BITE_REACH + 2.0,
+            _ => BITE_REACH,
+        }
+    }
+
+    /// Steps a frame of its walk lasts.
+    pub fn shamble(self) -> u32 {
+        match self {
+            Kind::Walker => 14,
+            Kind::Runner => 5,
+            Kind::Brute => 16,
+        }
+    }
+}
+
+/// A kind's numbers, besides the walker's own in `[zombie]`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KindTuning {
+    /// Its health, times a walker's in the same wave.
+    pub health: f32,
+    /// Pixels a second.
+    pub speed: f32,
+    /// The first wave it comes in, its share of each wave then, what the
+    /// share grows each wave after, and the most it grows to.
+    pub from: u32,
+    pub share: f32,
+    pub grow: f32,
+    pub most: f32,
+    /// How hard its bite throws a wizard back, pixels a second.
+    pub knock: f32,
+}
+
+impl KindTuning {
+    /// Its share of wave `wave`: none before `from`.
+    pub fn share_in(&self, wave: u32) -> f32 {
+        if wave < self.from {
+            return 0.0;
+        }
+        (self.share + self.grow * (wave - self.from) as f32).min(self.most)
+    }
+}
+
 /// A zombie.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Zombie {
     pub id: u32,
+    #[serde(default)]
+    pub kind: Kind,
     pub body: Body,
     /// Where it walks, pixels a second.
     pub vel: Vec2,
@@ -71,14 +183,21 @@ pub struct Zombie {
 }
 
 impl Zombie {
-    /// A zombie with its feet in the middle of `cell`'s bottom half.
+    /// A walker with its feet in the middle of `cell`'s bottom half.
     pub fn at(map: &Map, cell: Cell, id: u32, health: u32, nudge: i32) -> Zombie {
+        Zombie::of(Kind::Walker, map, cell, id, health, nudge)
+    }
+
+    /// A zombie of `kind` with its feet in the middle of `cell`'s bottom half.
+    pub fn of(kind: Kind, map: &Map, cell: Cell, id: u32, health: u32, nudge: i32) -> Zombie {
         let square = map.cell_rect(cell);
-        let x = square.center().x as i32 - ZOMBIE_W / 2 + nudge;
-        let y = square.center().y as i32 - ZOMBIE_H / 2;
+        let (w, h) = kind.size();
+        let x = square.center().x as i32 - w / 2 + nudge;
+        let y = square.center().y as i32 - h / 2;
         Zombie {
             id,
-            body: Body::new(x, y, ZOMBIE_W, ZOMBIE_H),
+            kind,
+            body: Body::new(x, y, w, h),
             vel: Vec2::ZERO,
             knock: Vec2::ZERO,
             health,
@@ -257,10 +376,11 @@ fn walk(world: &mut World) {
     let mut wants = Vec::with_capacity(centers.len());
     for (index, center) in centers.iter().enumerate() {
         let zombie = &world.zombies[index];
+        let own = speed_of(&tuning, zombie.kind);
         let speed = if zombie.slow > 0 {
-            tuning.speed * zombie.slow_share
+            own * zombie.slow_share
         } else {
-            tuning.speed
+            own
         };
         let chase = match (&field, world.map.cell_at(*center)) {
             (Some(field), Some(cell)) => match field.step_from(cell) {
@@ -288,7 +408,8 @@ fn walk(world: &mut World) {
             }
             let from = *center - centers[other];
             let gap = from.length();
-            if gap >= APART {
+            let apart = zombie.kind.room() + world.zombies[other].kind.room();
+            if gap >= apart {
                 return;
             }
             // Two on one point part by their ids.
@@ -299,7 +420,7 @@ fn walk(world: &mut World) {
             } else {
                 vec2(1.0, 0.0)
             };
-            push += way * ((APART - gap) / APART);
+            push += way * ((apart - gap) / apart);
         });
         let mut want = chase * speed + push * (tuning.push * speed);
         let length = want.length();
@@ -310,6 +431,7 @@ fn walk(world: &mut World) {
     }
 
     let map = &world.map;
+    let bounds = world.bounds();
     for (zombie, want) in world.zombies.iter_mut().zip(wants) {
         zombie.vel += (want - zombie.vel) * TURN;
         let moved = zombie.vel + zombie.knock;
@@ -318,7 +440,10 @@ fn walk(world: &mut World) {
             zombie.knock = Vec2::ZERO;
         }
         map.move_body(&mut zombie.body, moved * DT);
-        if zombie.vel.x.abs() > tuning.speed / 4.0 {
+        // Off the map is no cell of the field: a spell that throws one out
+        // through a gate would leave it standing there, and the wave unheld.
+        crate::wizards::keep_inside(&mut zombie.body, bounds);
+        if zombie.vel.x.abs() > speed_of(&tuning, zombie.kind) / 4.0 {
             zombie.facing_left = zombie.vel.x < 0.0;
         }
         zombie.walk = if zombie.vel.length() < 2.0 {
@@ -326,6 +451,15 @@ fn walk(world: &mut World) {
         } else {
             zombie.walk.saturating_add(1)
         };
+    }
+}
+
+/// Pixels a second a zombie of `kind` walks.
+pub fn speed_of(tuning: &crate::ZombieTuning, kind: Kind) -> f32 {
+    match kind {
+        Kind::Walker => tuning.speed,
+        Kind::Runner => tuning.runner.speed,
+        Kind::Brute => tuning.brute.speed,
     }
 }
 
@@ -340,16 +474,32 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
             continue;
         }
         let center = world.zombies[index].body.center();
+        let kind = world.zombies[index].kind;
+        let reach = kind.bite_reach();
         let target = world
             .up()
             .filter(|(_, wizard)| wizard.guard == 0)
-            .find(|(_, wizard)| wizard.center().distance(center) < BITE_REACH)
+            .find(|(_, wizard)| wizard.center().distance(center) < reach)
             .map(|(seat, _)| seat);
         let Some(seat) = target else {
             continue;
         };
         world.zombies[index].bite = wait;
+        let knock = match kind {
+            Kind::Brute => world.tuning.zombie.brute.knock,
+            Kind::Runner => world.tuning.zombie.runner.knock,
+            Kind::Walker => 0.0,
+        };
         let wizard = &mut world.seats[seat].wizard;
+        if knock > 0.0 {
+            let away = (wizard.center() - center).normalized();
+            let away = if away == Vec2::ZERO {
+                vec2(1.0, 0.0)
+            } else {
+                away
+            };
+            wizard.knock = away * knock;
+        }
         wizard.hearts = wizard.hearts.saturating_sub(1);
         wizard.guard = guard;
         events.push(Event::Hurt {

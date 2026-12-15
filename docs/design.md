@@ -261,7 +261,9 @@ most as bolts and orbs are. Thunderhead, blink and ward are M3.
 
 ## Zombies
 
-The undead are the only green in the palette. M1 has the walker. To come:
+The undead are the only green in the palette. M1 has the walker; the runner
+and the brute are built (2026-12-15), and come to the farm from waves 5 and 6
+until M5 moves the team on to the town. To come:
 
 | Zombie | Chapter | What it does |
 |---|---|---|

@@ -101,12 +101,39 @@ bite_wait = 50
 burn_damage = 4
 burn_every = 30
 
+# Runners and brutes are chapter 2's (design.md, Zombies). Until M5 moves the
+# team on, the farm plays every wave, and stands in for the town from wave 5.
+#
+# A runner: fast and thin. Health is times a walker's in the same wave. It
+# comes in from wave `from`, `share` of that wave, `grow` more of each wave
+# after, up to `most`. A bite throws a wizard back at `knock` pixels a second.
+[zombie.runner]
+health = 0.5
+speed = 44.0
+from = 5
+share = 0.15
+grow = 0.03
+most = 0.35
+knock = 0.0
+
+# A brute: big and slow, much health, and a bite that throws a wizard back.
+[zombie.brute]
+health = 6.0
+speed = 13.0
+from = 6
+share = 0.04
+grow = 0.01
+most = 0.12
+knock = 150.0
+
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
 base = 8
 growth = 5
 per_wizard = 0.6
-# Steps between two zombies coming in, the breather, and the wait before wave 1.
+# Steps between two zombies coming in for one wizard in wave 1, the breather,
+# and the wait before wave 1. More wizards share the steps as the wave is grown
+# for them, so a wave comes in over about the same time for one or four.
 every = 24
 breather = 600
 first = 180
@@ -116,6 +143,10 @@ fallen = 420
 most = 320
 # The share a walker's health grows each wave after the first.
 tougher = 0.12
+# The share zombies come in faster each wave after the first, and the fewest
+# steps between two.
+quicker = 0.04
+every_least = 4
 
 [picks]
 # The most steps a breather lasts while a wizard in play still owes a pick:

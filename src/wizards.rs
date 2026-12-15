@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::picks::{BOONS, Boon, Card, Took};
 use crate::spells::{SLOTS, Slot};
-use crate::{Event, Phase, SEATS, Spell, World, view};
+use crate::{Event, Phase, SEATS, Spell, World, view, zombies};
 
 /// A wizard's body: the feet, which the walls stop.
 pub const WIZARD_W: i32 = 6;
@@ -85,6 +85,9 @@ impl Seat {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Wizard {
     pub body: Body,
+    /// What a brute's bite threw it with, fading.
+    #[serde(default)]
+    pub knock: Vec2,
     /// Where on the map the mouse points.
     pub aim_at: Vec2,
     pub facing_left: bool,
@@ -111,6 +114,7 @@ impl Wizard {
         let y = feet.y as i32 - WIZARD_H;
         Wizard {
             body: Body::new(x, y, WIZARD_W, WIZARD_H),
+            knock: Vec2::ZERO,
             aim_at: feet + vec2(24.0, HAND.y),
             facing_left: false,
             hearts,
@@ -227,6 +231,14 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         if let Some((x, y)) = input.pointer {
             wizard.aim_at = camera + vec2(x as f32, y as f32);
         }
+        if wizard.knock != Vec2::ZERO {
+            world.map.move_body(&mut wizard.body, wizard.knock * DT);
+            keep_inside(&mut wizard.body, bounds);
+            wizard.knock *= zombies::KNOCK_KEEP;
+            if wizard.knock.length() < 1.0 {
+                wizard.knock = Vec2::ZERO;
+            }
+        }
         if wizard.down {
             wizard.walk = 0;
             continue;
@@ -267,7 +279,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
 /// gates in the hedge, open for the zombies to come in, would let a wizard walk
 /// out: at the edge it stops as at a wall, and the fraction of that axis is
 /// dropped.
-fn keep_inside(body: &mut Body, bounds: Rect) {
+pub fn keep_inside(body: &mut Body, bounds: Rect) {
     let (left, top) = (bounds.x as i32, bounds.y as i32);
     let right = bounds.right() as i32 - body.w;
     let bottom = bounds.bottom() as i32 - body.h;

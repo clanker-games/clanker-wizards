@@ -27,7 +27,7 @@ pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, Patch, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
-pub use zombies::Zombie;
+pub use zombies::{Kind, KindTuning, Zombie};
 
 /// The seats of a match. Played alone, the seats past the first are away.
 pub const SEATS: usize = 4;
@@ -200,6 +200,9 @@ pub struct ZombieTuning {
     /// What a burn does: its damage, every so many steps.
     pub burn_damage: u32,
     pub burn_every: u32,
+    /// The other kinds: a walker is the numbers above.
+    pub runner: zombies::KindTuning,
+    pub brute: zombies::KindTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -221,6 +224,10 @@ pub struct WavesTuning {
     pub most: u32,
     /// The share a walker's health grows each wave after the first.
     pub tougher: f32,
+    /// The share zombies come in faster each wave after the first, and the
+    /// fewest steps between two, however many wizards hold.
+    pub quicker: f32,
+    pub every_least: u32,
 }
 
 impl Default for Tuning {

@@ -1,0 +1,51 @@
+Bots on the farm, 2026-12-15, overnight, before anyone has played M2 in a window.
+
+How: tests/balance.rs. A bot aims at the nearest zombie and casts each spell
+the moment it is ready, steps away from the zombies within 60 px and back
+toward its team (or the farm's middle alone), stands up a friend who is down
+when no zombie is within 28 px, takes a random panel of each card, and puts a
+new spell in its slot with the fewest ranks. It walks into fences and sidesteps
+after a third of a second; it never misses a cast. So it is a yardstick for
+tunings, not a player. A run ends at the first fall or after an hour of play.
+Five seeds for each count of wizards. `held` is waves held before the fall.
+
+1. As tuned at a990288 (M2 done; every wave's zombies come one each 24 steps
+   whatever the team).
+   with picks:  1 wizard middle 20 (11 to 30); 2 wizards lasted the hour in
+                four runs of five (39 waves, nobody down), 4 wizards in all five
+                (31 waves, nobody down)
+   no picks:    1 wizard 10; 2 wizards 9; 4 wizards 14
+
+   Read: the picks are strong; a team of two or four with them is never in
+   danger. One zombie each 24 steps is the most a team ever meets at once,
+   however many hold, so four wizards meet the same trickle as one, only for
+   longer.
+
+2. Waves paced to the team (`gap_of`: the 24 steps shared among the wizards
+   as the wave's size is grown for them, 4% quicker a wave, never under 4).
+   with picks:  1 wizard middle 16; 2 wizards lasted the hour in four of
+                five (66 waves), 4 wizards in all five (61 waves, nobody down)
+   no picks:    1 wizard 8; 2 wizards 10; 4 wizards 13
+
+   Read: no picks is now about even for one, two and four. With picks the
+   team still out-kills what comes in.
+
+3. With runners (from wave 5, 15% of a wave growing 3% a wave to 35%, half a
+   walker's health, 44 px/s) and brutes (from wave 6, 4% growing 1% to 12%, six
+   times a walker's health, 13 px/s, a bite that throws a wizard back). Found
+   on the way and fixed: a brute's wider feet stuck in a gate (now as wide as
+   a walker's), and a zombie a nova threw out through a gate stood outside the
+   farm for ever, so the wave never ended (now kept on the map). Both are
+   tests in tests/zombies.rs.
+   with picks:  1 wizard middle 15 (5 to 31); 2 wizards middle 12 (10 to 54,
+                two of five lasted the hour); 4 wizards never fell in an hour
+                (54 waves, nobody down)
+   no picks:    1 wizard 8; 2 wizards 7; 4 wizards 10
+
+Not changed, for the owner: four wizards with picks are still never touched.
+Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
+wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap
+what four meet; the per-wizard share (0.6) could grow with the wave; brutes
+and runners in larger shares for larger teams. A run is meant to be about
+fifteen waves over four sections (design.md), so the farm alone is a test of
+waves 1 to 4 and of how the picks grow, not of a whole run, until M5.

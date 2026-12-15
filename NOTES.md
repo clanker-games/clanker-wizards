@@ -16,6 +16,8 @@ v0.3, dated today, and commits nothing. -->
 - Four new spells can come up in a breather: a chain spark that jumps from zombie to zombie, an ice lance that goes through a row of them and slows them, a fire pot that leaves fire burning on the ground, and holy ground, a ring around the wizard that hurts and pushes back anything standing in it.
 - A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
 - A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
+- Two new zombies join the walkers from wave 5: runners, thin and fast enough to catch you in the open, and from wave 6 brutes, big, slow and hard to put down, whose bite throws you back.
+- A bigger team meets its zombies faster: each wave comes in over about the same time however many wizards hold, and a little faster every wave.
 
 ## Interface
 
@@ -25,6 +27,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- A zombie thrown out through a gate in the hedge by a nova no longer stands outside the farm forever, leaving the wave unfinished.
 - A wizard can no longer walk out of the farm through a gate in the hedge and off the edge of the map.
 
 # v0.1 · 2026-12-15

@@ -251,6 +251,68 @@ part legs_b
 pose legs_a 0 9 torso 0 5 head 0 1
 pose legs_b 0 9 torso 0 6 head 1 2
 
+# A runner: thin and bare, bent forward, arms out ahead of it, a quick
+# two-frame run.
+sprite runner
+origin 3 11
+shade topleft
+outline ramp k
+part head
+.ZZZ.
+ZZZQZ
+.ZZZ.
+
+part torso
+.qqZZZ
+qZZq..
+.Zq...
+
+part legs_a
+.e...e
+e.....
+z....z
+
+part legs_b
+..e.e.
+..e.e.
+..z.z.
+
+pose legs_a 0 8 torso 0 5 head 2 2
+pose legs_b 0 8 torso 0 6 head 2 3
+
+# A brute: broad and slow in a stone-gray smock with a belt, long arms
+# hanging, a heavy two-frame plod.
+sprite brute
+origin 6 15
+shade topleft
+outline ramp k
+part head
+.ZZZZ.
+ZZQZZQ
+ZZZZZZ
+.Zzzz.
+
+part torso
+..22222222..
+.2222222222.
+Z2222222222Z
+Z2222222222Z
+ZZEEEEEEEEZZ
+Z.22222222.Z
+
+part legs_a
+..ee....ee..
+..ee....ee..
+.zzz....zzz.
+
+part legs_b
+...ee..ee...
+..ee....ee..
+.zzz...zzz..
+
+pose legs_a 0 12 torso 0 6 head 3 2
+pose legs_b 0 12 torso 0 7 head 3 3
+
 # A torch on a post: the flame flickers between two frames.
 sprite torch
 origin 1 9

@@ -37,7 +37,6 @@ pub const WALK: [u32; 4] = [1, 2, 3, 4];
 pub const CAST: u32 = 5;
 pub const BREATHE: u32 = 6;
 pub const WALK_STEPS: u32 = 7;
-pub const SHAMBLE_STEPS: u32 = 14;
 
 /// The colors of each glow, from ember to core.
 pub const FIRE: [Color; 4] = [
@@ -127,7 +126,8 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .tag("shadow", index as u32);
     }
     for zombie in &world.zombies {
-        d.ellipse(zombie.feet() - vec2(0.0, 1.0), 4.0, 2.0, shadow)
+        let w = zombie.kind.width();
+        d.ellipse(zombie.feet() - vec2(0.0, 1.0), w as f32 * 0.66, 2.0, shadow)
             .blend(Blend::Darker)
             .tag("shadow", zombie.id);
     }
@@ -172,13 +172,14 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             }
             Figure::Zombie(index) => {
                 let zombie = &world.zombies[index];
-                let frame = (zombie.walk / SHAMBLE_STEPS) % 2;
-                d.sprite("walker", zombie.feet())
+                let frame = (zombie.walk / zombie.kind.shamble()) % 2;
+                let sprite = zombie.kind.sprite();
+                d.sprite(sprite, zombie.feet())
                     .frame(frame)
                     .flip_x(zombie.facing_left)
                     .tag("zombie", zombie.id);
                 if zombie.flash > 0 {
-                    d.sprite("walker", zombie.feet())
+                    d.sprite(sprite, zombie.feet())
                         .frame(frame)
                         .flip_x(zombie.facing_left)
                         .blend(Blend::Lighter);
