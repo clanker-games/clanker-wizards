@@ -1,0 +1,372 @@
+{
+  "replay": 1,
+  "game": "wizards",
+  "commit": "868ef01c9135272d34d0e2f8f51e7d7d4a687431",
+  "dirty": true,
+  "goal": "the_town",
+  "assets": [
+    {
+      "frame": 0,
+      "hash": "7f99e26d6bfec78a"
+    }
+  ],
+  "start": {
+    "seed": 1,
+    "tuning": {
+      "start": "at_way",
+      "bg_color": "#202838",
+      "ambient": "#4a4466",
+      "light_max": "#ffffff",
+      "light_room": "#606060",
+      "wizard": {
+        "speed": 60.0,
+        "diagonal": 40.0,
+        "hearts": 5,
+        "guard": 40,
+        "revive_steps": 120,
+        "revive_reach": 16.0,
+        "shake": 2.0,
+        "shake_steps": 12
+      },
+      "spells": {
+        "firebolt": {
+          "damage": 20,
+          "speed": 180.0,
+          "wait": 18,
+          "life": 60,
+          "fan": 0.14,
+          "burst_reach": 18.0
+        },
+        "frost": {
+          "damage": 20,
+          "reach": 18.0,
+          "range": 110.0,
+          "flight": 32,
+          "slow_steps": 120,
+          "slow": 0.45,
+          "wait": 60,
+          "rime_steps": 150,
+          "rime_every": 6
+        },
+        "nova": {
+          "damage": 30,
+          "reach": 30.0,
+          "push": 140.0,
+          "wait": 240,
+          "pull": 120.0,
+          "pull_steps": 15
+        },
+        "spark": {
+          "damage": 15,
+          "speed": 220.0,
+          "wait": 22,
+          "life": 40,
+          "fan": 0.14,
+          "jumps": 2,
+          "jump_reach": 48.0
+        },
+        "lance": {
+          "damage": 25,
+          "speed": 260.0,
+          "wait": 42,
+          "life": 50,
+          "fan": 0.1,
+          "pierce": 3,
+          "slow_steps": 60,
+          "slow": 0.6
+        },
+        "pot": {
+          "damage": 10,
+          "reach": 18.0,
+          "range": 100.0,
+          "flight": 36,
+          "wait": 150,
+          "burn": 60,
+          "patch_steps": 240,
+          "patch_damage": 5,
+          "patch_every": 20
+        },
+        "holy": {
+          "damage": 8,
+          "reach": 34.0,
+          "wait": 420,
+          "patch_steps": 300,
+          "patch_every": 30,
+          "push": 40.0
+        },
+        "thunder": {
+          "damage": 6,
+          "reach": 22.0,
+          "range": 110.0,
+          "flight": 40,
+          "wait": 300,
+          "cloud_steps": 300,
+          "strike_damage": 22,
+          "strike_every": 30,
+          "strikes": 1
+        },
+        "blink": {
+          "damage": 12,
+          "reach": 22.0,
+          "range": 64.0,
+          "push": 110.0,
+          "guard": 30,
+          "wait": 300
+        },
+        "ward": {
+          "reach": 48.0,
+          "hits": 1,
+          "steps": 600,
+          "damage": 12,
+          "burst_reach": 24.0,
+          "slow_steps": 90,
+          "slow": 0.5,
+          "wait": 480
+        }
+      },
+      "zombie": {
+        "health": 40,
+        "speed": 22.0,
+        "push": 0.9,
+        "bite_wait": 50,
+        "burn_damage": 4,
+        "burn_every": 30,
+        "runner": {
+          "health": 0.5,
+          "speed": 44.0,
+          "from": 5,
+          "share": 0.15,
+          "grow": 0.03,
+          "most": 0.35,
+          "knock": 0.0
+        },
+        "brute": {
+          "health": 6.0,
+          "speed": 13.0,
+          "from": 6,
+          "share": 0.04,
+          "grow": 0.01,
+          "most": 0.12,
+          "knock": 150.0
+        },
+        "spitter": {
+          "health": 0.8,
+          "speed": 18.0,
+          "from": 9,
+          "share": 0.05,
+          "grow": 0.01,
+          "most": 0.12,
+          "knock": 0.0
+        },
+        "knight": {
+          "health": 2.5,
+          "speed": 16.0,
+          "from": 10,
+          "share": 0.04,
+          "grow": 0.01,
+          "most": 0.1,
+          "knock": 60.0
+        },
+        "lich": {
+          "health": 30.0,
+          "speed": 12.0,
+          "from": 0,
+          "share": 0.0,
+          "grow": 0.0,
+          "most": 0.0,
+          "knock": 120.0
+        },
+        "spit": {
+          "range": 80.0,
+          "wait": 210,
+          "flight": 50,
+          "splash": 9.0
+        },
+        "armor": {
+          "share": 0.25,
+          "front": 60.0
+        },
+        "cast": {
+          "range": 96.0,
+          "wait": 100,
+          "ring": 12,
+          "fan": 5,
+          "fan_wide": 50.0,
+          "hex_speed": 60.0,
+          "hex_life": 240,
+          "raise_wait": 360,
+          "raise": 4,
+          "dawn": 720,
+          "wave_share": 1.0
+        }
+      },
+      "waves": {
+        "base": 8,
+        "growth": 5,
+        "per_wizard": 0.6,
+        "every": 24,
+        "breather": 600,
+        "first": 180,
+        "fallen": 420,
+        "most": 320,
+        "tougher": 0.12,
+        "quicker": 0.04,
+        "every_least": 4
+      },
+      "picks": {
+        "hold": 1800,
+        "spell_weight": 2,
+        "own_from": 2
+      },
+      "upgrades": {
+        "power": {
+          "each": 0.25,
+          "most": 4,
+          "weight": 3
+        },
+        "quick_hands": {
+          "each": 0.125,
+          "most": 4,
+          "weight": 3
+        },
+        "reach": {
+          "each": 0.2,
+          "most": 3,
+          "weight": 2
+        },
+        "twin": {
+          "each": 1.0,
+          "most": 2,
+          "weight": 2
+        },
+        "pierce": {
+          "each": 1.0,
+          "most": 3,
+          "weight": 2
+        },
+        "burning": {
+          "each": 180.0,
+          "most": 3,
+          "weight": 2
+        },
+        "deep_chill": {
+          "each": 0.3,
+          "most": 3,
+          "weight": 2
+        },
+        "arc": {
+          "each": 1.0,
+          "most": 3,
+          "weight": 2
+        },
+        "force": {
+          "each": 0.35,
+          "most": 3,
+          "weight": 2
+        },
+        "burst": {
+          "each": 0.5,
+          "most": 2,
+          "weight": 2
+        },
+        "rime": {
+          "each": 1.0,
+          "most": 2,
+          "weight": 2
+        },
+        "pull": {
+          "each": 0.6,
+          "most": 2,
+          "weight": 2
+        },
+        "heart": {
+          "each": 1.0,
+          "most": 3,
+          "weight": 1
+        },
+        "swift_feet": {
+          "each": 0.1,
+          "most": 2,
+          "weight": 1
+        },
+        "steady_hands": {
+          "each": 0.5,
+          "most": 1,
+          "weight": 1
+        }
+      },
+      "chapters": {
+        "farm": 3,
+        "town": 4,
+        "keep": 4,
+        "crypt": 3,
+        "gather": 300,
+        "lead": 300,
+        "town_ambient": "#3a3a5c",
+        "keep_ambient": "#2e2a46",
+        "crypt_ambient": "#262238",
+        "dawn_ambient": "#8a6e78"
+      }
+    }
+  },
+  "script": [
+    {
+      "frames": 53,
+      "others": [
+        {
+          "right": true
+        }
+      ]
+    },
+    {
+      "frames": 259
+    }
+  ],
+  "tuning": [],
+  "hashes": [
+    {
+      "frame": 30,
+      "hash": "0ccdf0d57d73d644"
+    },
+    {
+      "frame": 60,
+      "hash": "ad6431657b3f4e53"
+    },
+    {
+      "frame": 90,
+      "hash": "12d0de13b608e1ba"
+    },
+    {
+      "frame": 120,
+      "hash": "56422e205565e874"
+    },
+    {
+      "frame": 150,
+      "hash": "26d144e71641de7f"
+    },
+    {
+      "frame": 180,
+      "hash": "ff12d6ff698f4e9e"
+    },
+    {
+      "frame": 210,
+      "hash": "2d2e651c058fbda5"
+    },
+    {
+      "frame": 240,
+      "hash": "8cb5dd5afd207113"
+    },
+    {
+      "frame": 270,
+      "hash": "9939a885f9169048"
+    },
+    {
+      "frame": 300,
+      "hash": "e47a66ab7bf709b9"
+    },
+    {
+      "frame": 312,
+      "hash": "0c815b99b61bb009"
+    }
+  ]
+}

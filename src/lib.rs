@@ -821,5 +821,83 @@ impl Game for World {
         goals.reach("a_revive", self.waves.revives >= 1);
         goals.reach("a_fall", self.waves.falls >= 1);
         goals.reach("a_pick", self.seats.iter().any(|seat| seat.picked >= 1));
+        let new_spell = |seat: &Seat| {
+            (seat.slots.iter())
+                .any(|slot| !matches!(slot.spell, Spell::Firebolt | Spell::Frost | Spell::Nova))
+        };
+        goals.reach("a_new_spell", self.seats.iter().any(new_spell));
+        goals.reach(
+            "the_way_open",
+            self.waves.phase == Phase::Way || self.chapter >= 1,
+        );
+        goals.reach("the_town", self.chapter >= 1);
+        goals.reach("the_keep", self.chapter >= 2);
+        goals.reach("the_crypt", self.chapter >= 3);
+        goals.reach(
+            "the_lich_risen",
+            lich::lich(self).is_some() || self.waves.won >= 1,
+        );
+        goals.reach("the_dawn", self.waves.won >= 1);
+    }
+
+    /// Where the run is, for `sim search`: the chapter, the wave and the
+    /// first wizard's 16-pixel cell, and of two states there the one with more
+    /// waves held, then more zombies downed, then more hearts.
+    fn place(&self, place: &mut Place) {
+        let first = self.in_play().next().map(|(_, seat)| &seat.wizard);
+        let feet = first.map_or(Vec2::ZERO, |wizard| wizard.center());
+        place.key("chapter", self.chapter as i32);
+        place.key("wave", self.waves.wave as i32);
+        place.key("x", (feet.x / 16.0) as i32);
+        place.key("y", (feet.y / 16.0) as i32);
+        place.quality("held", self.waves.held as i32);
+        place.quality("downed", self.waves.downed as i32);
+        place.quality("hearts", first.map_or(0, |wizard| wizard.hearts as i32));
+        place.at(feet.x as i32, feet.y as i32);
+    }
+
+    /// What random buttons rarely do, for `sim search` and `sim fuzz`, as the
+    /// first seat: with the card up, click one of its three panels and put
+    /// a new spell in the third slot; in a fight, aim at a zombie on the map
+    /// and cast at it for half a second, walking one way or none.
+    fn next_move(&self, rng: &mut Rng) -> Option<Move> {
+        if !self.seats[0].in_play() {
+            return None;
+        }
+        let press = |pointer: (i32, i32), mouse_left: bool, a: bool| Input {
+            mouse_left,
+            a,
+            pointer: Some(pointer),
+            ..Input::NONE
+        };
+        if picks::card_up(self, 0) {
+            let panel = picks::PANELS[rng.index(picks::CHOICES)].center();
+            let at = (panel.x as i32, panel.y as i32);
+            let script = Script::new()
+                .then(press(at, true, false), 2)
+                .then(press(at, false, false), 3)
+                .then(press(at, false, true), 2)
+                .then(press(at, false, false), 1);
+            return Some(Move::new(script));
+        }
+        if self.zombies.is_empty() {
+            return None;
+        }
+        let zombie = &self.zombies[rng.index(self.zombies.len())];
+        let on = zombie.body.center() - view::camera_of(self, 0);
+        let at = (on.x as i32, on.y as i32);
+        let way = rng.index(5);
+        let held = Input {
+            right: way == 0,
+            left: way == 1,
+            down: way == 2,
+            up: way == 3,
+            mouse_left: true,
+            mouse_right: rng.index(4) == 0,
+            a: rng.index(6) == 0,
+            pointer: Some(at),
+            ..Input::NONE
+        };
+        Some(Move::new(Script::new().then(held, 30)))
     }
 }

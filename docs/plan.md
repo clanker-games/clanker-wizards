@@ -298,6 +298,17 @@
   the lich's fight; seed 1 downs the lich at about 9:18 (the farm 1:15, the town
   2:06, the keep 2:47, the crypt and the lich about 3:10). The sheet of
   27 frames is `a-whole-run-four-bots-farm-to-dawn.png` in the shots.
+- Done: the engine's `sim search` and `sim fuzz` know the run (2026-12-15):
+  goals for a new spell, the way open, each chapter, the lich risen and the
+  dawn; a place (chapter, wave, the first wizard's 16-pixel cell; more
+  waves held, then more downed, then more hearts); and a move, clicking a
+  panel of the card or aiming at a zombie and casting for half a second.
+  With the move, random input from `start=picks` takes a new spell in 17
+  runs of 30 (none without it). `sim fuzz` of `lich`, `every_spell`,
+  `keep_in`, `crypt_in`, `at_way`, `picks` and `dawn`, 40 to 60 runs of 900
+  frames each: no rule broken. `tests/routes.rs` replays the routes in
+  `scripts/routes/`; the first, found from `start=at_way` in half a
+  minute, walks into the way and on to the town at frame 312.
 - Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
   its halo and tail still glowing below, so a ring of hexes reads over
   burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the
