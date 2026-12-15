@@ -383,7 +383,9 @@
 - Done (2026-12-15): a friend dropping in, to play or to watch, is heard
   by everyone (`joined`, a light rising pickup), once (not again when a
   watcher comes into play, nor at a match's start), and one leaving too
-  (`left`, a low blip); never listened to. A test in `tests/world.rs` holds
+  (`left`, a low blip); never listened to, but measured with `sim sound`: set
+  quieter than a wave held (peaks 0.35 and 0.41), as cues of the team, not
+  the fight. A test in `tests/world.rs` holds
   every sound an event makes to `sounds.toml`, and every sound there to an
   event that makes it.
 - Measured (2026-12-15, playtest step 22): each later spell kept and
