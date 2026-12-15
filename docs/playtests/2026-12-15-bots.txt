@@ -183,6 +183,9 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     chapel, apart from each other, the dead coming at them out of the
     dark nave and the chapels' mouths. Nothing looked wrong in the game
     itself; whether a person stays in the light of the nave is for a play.
+    Tried and left out: bots that back off toward their team and not
+    alone. Two wizards still held 12 (10 to 14), three 14, four won all
+    five: being apart is not what ends two wizards in the crypt.
 
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
