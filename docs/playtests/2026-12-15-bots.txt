@@ -70,6 +70,24 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    the ring and better at never missing, so this wants a play in a window
    before more tuning.
 
+5. With M3's spells in the cards (thunderhead, blink, ward), at 49680af
+   and the bots taught: a ward when a zombie comes within 50, a blink only
+   when hemmed in (within 20), away from the crowd, and a new spell put in
+   place of the spell of its shape (a fired one stays on the button that
+   fires).
+   with picks:  1 wizard middle 10 (8 to 12); 2 wizards 9 (8 to 12);
+                4 wizards 37 (17 to 49)
+   no picks:    1 wizard 8; 2 wizards 7; 4 wizards 9
+   Before the shape rule the bots put a new spell in the slot with the
+   fewest ranks, often the firebolt's; with blink or the thunderhead on the
+   left button one wizard held 6 (5 to 12). So a player who swaps the
+   firebolt away loses most of their damage: worth a line on the card, or
+   a nudge in the slot boxes, if play in a window shows people do it.
+
+   Read: the three spells change little against step 4 (11 / 9 / 43 then),
+   within what five seeds can tell. Ward shows up in the best one-wizard
+   runs; blink is hard for a bot to use well, so its number is a floor.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

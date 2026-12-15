@@ -18,7 +18,7 @@
 use engine::prelude::*;
 use wizards::picks::{PANELS, SLOT_BOXES};
 use wizards::view::camera_of;
-use wizards::{Event, Phase, SEATS, Tuning, World};
+use wizards::{Event, Phase, SEATS, Spell, Tuning, World};
 
 /// Steps a run may last before it is called: an hour of play.
 const MOST_STEPS: u32 = 60 * 60 * 60;
@@ -57,11 +57,16 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     // A card: point at a panel and press, one press every other step.
     if let Some(card) = here.card.as_ref().filter(|_| picking) {
         let pressing = !(prev.mouse_left || prev.a);
-        if card.chosen_spell().is_some() {
+        if let Some(spell) = card.chosen_spell() {
+            // As a player would: in place of the spell of its shape, so a
+            // fired spell stays on the button that fires; else the slot with
+            // the fewest ranks.
+            let ranks =
+                |slot: usize| -> u32 { here.slots[slot].ranks.iter().map(|&r| u32::from(r)).sum() };
             let slot = (0..here.slots.len())
                 .min_by_key(|&slot| {
-                    let ranks: u32 = here.slots[slot].ranks.iter().map(|&r| u32::from(r)).sum();
-                    (ranks, slot)
+                    let other = here.slots[slot].spell.shape() != spell.shape();
+                    (other, ranks(slot), slot)
                 })
                 .unwrap_or(0);
             let at = SLOT_BOXES[slot].center();
@@ -195,10 +200,28 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let camera = camera_of(world, seat);
         let on = at - camera;
         input.pointer = Some((on.x.round() as i32, on.y.round() as i32));
-        input.mouse_left = far < 150.0;
-        input.mouse_right = far < 120.0;
-        // A burst round itself is for what is close, whatever it aims at.
-        input.a = danger < 40.0;
+        let mut press = [far < 150.0, far < 120.0, danger < 40.0];
+        for (slot, held) in press.iter_mut().enumerate() {
+            match here.slots[slot].spell {
+                // A ward is for when they come close; a blink only to get
+                // out of a crowd, done below.
+                Spell::Ward => *held = danger < 50.0,
+                Spell::Blink => *held = false,
+                _ => {}
+            }
+        }
+        // Hemmed in: blink away from the push of the crowd.
+        let blink = (0..here.slots.len())
+            .find(|&slot| here.slots[slot].spell == Spell::Blink && wizard.waits[slot] == 0);
+        if let Some(slot) = blink.filter(|_| danger < 20.0 && away.length() > 0.05) {
+            let to = me + away.normalized() * 64.0 + wizards::wizards::HAND - camera;
+            input.pointer = Some((to.x.round() as i32, to.y.round() as i32));
+            press = [false; 3];
+            press[slot] = true;
+        }
+        input.mouse_left = press[0];
+        input.mouse_right = press[1];
+        input.a = press[2];
     }
     input
 }

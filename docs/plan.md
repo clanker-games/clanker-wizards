@@ -152,8 +152,13 @@
   `zombies::wound`; `Event::Warded { on, by }`; `BlastKind::Blink` (the
   trail); sounds `blink`, `ward`, `ward_break`; `[spells.blink]`,
   `[spells.ward]`; `start=last_spells` now holds blink, ward and the
-  thunderhead. `tests/spells.rs` 16 tests. Not yet played in a window, the
-  sounds not listened to, and the bots do not cast them.
+  thunderhead. `tests/spells.rs` 17 tests. The bots cast them (a ward
+  when one comes close, a blink out of a crowd) and swap a new spell in for
+  the one of its shape; with them in the cards one wizard holds 10, two 9,
+  four 37 (step 5 of `docs/playtests/2026-12-15-bots.txt`). Not yet
+  played in a window, and the sounds not listened to.
+- Done: the bar of keys names all three spell buttons; with three long
+  spell words WASD goes first (it had dropped RMB).
 - Next: the owner's pick of M5 (the move between chapters), and a play of
   the keep's kinds and M3's spells in a window: the bots say two
   wizards fall too soon against one (the playtest file has the numbers and
