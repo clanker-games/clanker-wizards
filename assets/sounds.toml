@@ -1347,11 +1347,11 @@ seconds = 0.04
 level = 0.4
 
 # A walker crouches to lunge: a wet snarl rising in its throat, heard only by
-# the one it is coming for, so it is the tell to dash. 30% louder than it was
-# first set, 3.8 dB, as the owner asked (2026-12-15), as loudness doubles
-# every 10 dB.
+# the one it is coming for, so it is the tell to dash. The owner had it 30%
+# louder than first set, 3.8 dB, then 70% quieter than that, 17.4 dB, as
+# loudness halves every 10 dB (both 2026-12-15): about the firebolt's level.
 [lunge]
-energy = -23.2
+energy = -40.6
 seed = 53
 vary = 1.0
 
