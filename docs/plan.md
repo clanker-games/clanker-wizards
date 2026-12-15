@@ -24,8 +24,9 @@
   at once at the game's limits: 48 bolts, 16 orbs, 76 blasts, 2,100 sparks
   and 142 lights. A step is under 0.5 ms in all three. The sparks and their
   glow are the largest part, then the spells' lights.
-- Open: the level design question in docs/design.md, chapters or one map.
-  It decides M5.
+- Decided (2026-12-14): the level design. The team falls back section by
+  section, farm, town, keep, crypt, a gate shutting behind it each time, and
+  from the keep on a section has two ways in (design.md, C). M5 builds it.
 - Next: M2, the breather picks.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
@@ -77,7 +78,8 @@ in `tuning.toml`.
 
 The farm's last wave opens the way to the town; the team walks through; the
 gate shuts behind them; the next section loads with the team's wizards in it.
-Built to the owner's answer on the level design (design.md).
+Built to the owner's answer on the level design: fall back by section
+(design.md, C).
 
 ### M6: the town and the keep
 

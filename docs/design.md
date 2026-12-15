@@ -12,7 +12,13 @@ slots, the art, the palette, and the light. This file is the rest of the game,
 written 2026-12-14. Where it says "open", the owner has not decided, and the
 game builds the default until he does.
 
-## The level design (open)
+## The level design
+
+Decided 2026-12-14 by the owner, "Fall back by section", on the choice
+put to him as: farm, then the town gate, then the keep, with the gate
+shutting behind the team, and a section with two ways in later. That is C
+below: chapters that fall back inward, and from the keep on, two ways in.
+The options as they were weighed follow.
 
 The owner asked on 2026-12-14: hold three or four waves in one place and then
 move on, a farm first and then the town with its gate shut behind you? Or does
@@ -62,8 +68,8 @@ in. It keeps a team together by default, scales from two players to four, and
 gives a run a beginning and an end that a release can stand on. It is also the
 cheapest to grow: each chapter is its own map file, built and tested alone.
 
-M1 builds one section, the farm, which is the first chapter under every option,
-so nothing built now is lost whichever he picks.
+M1 builds one section, the farm, which is the first chapter under every option.
+He picked C.
 
 ## A wave
 
@@ -144,7 +150,6 @@ where the zombies come in. Torches on posts light the yard at dusk.
 
 | Question | Default built |
 |---|---|
-| Chapters, growing outward, or both (above) | chapters, one section built so far |
 | How many waves a chapter | 3 on the farm, 4 later |
 | Does a lone wizard get a free stand-up | no |
 | Can a wizard swap which slot a spell is in at a breather | yes, from M2 |
