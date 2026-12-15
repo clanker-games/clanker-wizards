@@ -467,6 +467,69 @@ fn friend_arrows(world: &World, seat: usize, d: &mut DrawList) {
     }
 }
 
+/// Steps before a wave comes in that its gates are marked, and steps into
+/// the wave that the marks stay.
+pub const WARN_BEFORE: u32 = 300;
+pub const WARN_INTO: u32 = 90;
+/// The marks' red.
+const WARN: Color = Color::hex(0xd8463c);
+
+/// The gates the zombies come in by, each a run of gate cells side by side,
+/// as the middle of each run on the map.
+pub fn gates(world: &World) -> Vec<Vec2> {
+    let mut runs: Vec<Vec<Cell>> = Vec::new();
+    for cell in world.map.spawns_of("gate") {
+        let beside =
+            |other: &Cell| cell.col.abs_diff(other.col) <= 1 && cell.row.abs_diff(other.row) <= 1;
+        match runs.iter_mut().find(|run| run.iter().any(beside)) {
+            Some(run) => run.push(cell),
+            None => runs.push(vec![cell]),
+        }
+    }
+    runs.iter()
+        .map(|run| {
+            let mut sum = Vec2::ZERO;
+            for cell in run {
+                sum += world.map.cell_rect(*cell).center();
+            }
+            sum / run.len() as f32
+        })
+        .collect()
+}
+
+/// Whether the gates are marked now: the last seconds before a wave, and
+/// its first moments.
+pub fn warning(world: &World) -> bool {
+    let waves = &world.waves;
+    match waves.phase {
+        Phase::Lead | Phase::Breather => waves.timer > 0 && waves.timer <= WARN_BEFORE,
+        Phase::Wave => waves.in_phase < WARN_INTO,
+        _ => false,
+    }
+}
+
+/// Before a wave, where it will come in: a red ring that pulses round each
+/// gate on the screen, and a red arrow at the screen's edge to each gate off
+/// it, so the team can stand where it means to meet them.
+fn gate_warnings(world: &World, seat: usize, d: &mut DrawList) {
+    if !warning(world) {
+        return;
+    }
+    let camera = camera_of(world, seat);
+    let pulse = (world.tick / 10) % 3;
+    for (index, gate) in gates(world).into_iter().enumerate() {
+        let on = gate - camera;
+        let tag = ("gate_warn", index as u32);
+        if edge_arrow(on, WARN, tag, d).is_none() {
+            let reach = 8.0 + pulse as f32 * 3.0;
+            let points = fx::ring(on, reach, reach * 0.55, 20);
+            d.stroke(&points, 1.0, WARN.with_alpha(230 - 60 * pulse as u8))
+                .closed()
+                .tag(tag.0, tag.1);
+        }
+    }
+}
+
 /// Steps between two beats of a last heart, and how long a beat shows.
 pub const BEAT_EVERY: u32 = 40;
 pub const BEAT_SHOWS: u32 = 8;
@@ -664,6 +727,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
+    gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
 
     // A word in the middle when the run changes.

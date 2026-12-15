@@ -257,6 +257,12 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: the gates a wave comes by are marked (2026-12-15): in the last five
+  seconds before a wave and its first second and a half, a red ring pulses
+  round each gate on the screen and a red arrow at the edge points to each
+  off it, so the team can stand where it means to meet them; in the keep,
+  both ways in (`tests/world.rs`). Screenshot
+  `keep-gates-marked-before-the-wave.png`.
 - Done: a last heart beats (2026-12-15): on its last heart a wizard's heart
   grows and brightens for 8 steps of every 40, and the map's edge flushes a
   faint red with it, only on that player's screen (`tests/world.rs`).

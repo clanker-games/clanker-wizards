@@ -787,3 +787,35 @@ fn a_wizard_on_its_last_heart_sees_it_beat() {
     world.seats[0].wizard.down = true;
     assert_eq!(beats(&world), 0);
 }
+
+#[test]
+fn the_gates_a_wave_comes_by_are_marked_before_it_comes() {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let gates = wizards::view::gates(&world);
+    assert!(gates.len() >= 2, "{gates:?}");
+    let marks = |world: &World| {
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        let mut marked: Vec<u32> = list
+            .tagged("gate_warn")
+            .filter_map(|command| command.tag.map(|tag| tag.id))
+            .collect();
+        marked.dedup();
+        marked
+    };
+    // Long before the wave: no marks.
+    world.waves.timer = wizards::view::WARN_BEFORE + 1;
+    assert!(!wizards::view::warning(&world));
+    assert!(marks(&world).is_empty());
+    // In its last seconds: every gate, on the screen or pointed to.
+    world.waves.timer = wizards::view::WARN_BEFORE;
+    assert!(wizards::view::warning(&world));
+    assert_eq!(marks(&world), (0..gates.len() as u32).collect::<Vec<_>>());
+    // Into the wave a moment, then gone.
+    world.waves.phase = Phase::Wave;
+    world.waves.in_phase = wizards::view::WARN_INTO - 1;
+    assert_eq!(marks(&world).len(), gates.len());
+    world.waves.in_phase = wizards::view::WARN_INTO;
+    assert!(marks(&world).is_empty());
+}
