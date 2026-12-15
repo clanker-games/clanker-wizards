@@ -355,3 +355,28 @@ fn the_way_waits_while_nobody_is_in_play() {
     assert_eq!(world.waves.phase, Phase::Way);
     assert_eq!(world.chapter, 0);
 }
+
+#[test]
+fn each_kind_comes_in_its_own_chapter_as_the_tuning_stands() {
+    // design.md, Zombies: runners and brutes are the town's, spitters and
+    // bone knights the keep's. Their `from` is a wave of the run, so a
+    // change to how many waves a chapter holds moves them: this test says
+    // which `from` to move with it.
+    let tuning = Tuning::default();
+    let chapters = &tuning.chapters;
+    let first_of =
+        |chapter: u32| -> u32 { (0..chapter).map(|c| chapters.waves_of(c)).sum::<u32>() + 1 };
+    let (town, keep, crypt) = (first_of(1), first_of(2), first_of(3));
+    for (name, from, start, end) in [
+        ("runner", tuning.zombie.runner.from, town, keep),
+        ("brute", tuning.zombie.brute.from, town, keep),
+        ("spitter", tuning.zombie.spitter.from, keep, crypt),
+        ("knight", tuning.zombie.knight.from, keep, crypt),
+    ] {
+        assert!(
+            (start..end).contains(&from),
+            "{name} comes from wave {from}, outside its chapter's waves {start} to {}",
+            end - 1
+        );
+    }
+}

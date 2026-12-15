@@ -344,7 +344,12 @@ Built to the owner's answer on the level design: fall back by section
 Chapters 2 and 3, with their maps, light and the zombies that start there.
 The keep with two ways in if the owner picks option C. First maps of both,
 the way between them and the keep's two ways in done 2026-12-15; their own
-light, and the kinds starting by chapter rather than by wave, still to do.
+light done (each chapter's dark, the keep's braziers). The kinds still start
+by the wave of the run, set to their chapter's second and third waves; a test
+(tests/chapters.rs) fails if a change to a chapter's waves moves a kind out of
+its chapter. Counting `from` within the chapter instead was tried and left:
+with `farm = 0` (the farm alone, endless) every later kind would come from
+wave 2, so it wants a call on what an endless chapter means first.
 
 ### M7: the crypt and the end
 
