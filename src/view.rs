@@ -681,8 +681,6 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     BAR.draw(&BAR.fit(hints), d);
 }
 
-/// Each seat that played this run and the zombies it struck down, in its
-/// robe, in a row across the middle, its top at `y`.
 /// The ranks a slot holds, as pips over its square: six to a row of pips,
 /// each six more lighting the row again in a brighter color, so a slot's
 /// growth shows at a glance through a run.
@@ -702,6 +700,8 @@ fn slot_ranks(d: &mut DrawList, at: Vec2, slot: &crate::Slot, glow: Color, index
     }
 }
 
+/// Each seat that played this run and the zombies it struck down, in its
+/// robe, in a row across the middle, its top at `y`.
 fn tallies(world: &World, y: f32, d: &mut DrawList) {
     let seats: Vec<(usize, String)> = (world.seats.iter().enumerate())
         .filter(|(_, seat)| seat.in_play() || seat.downed > 0)

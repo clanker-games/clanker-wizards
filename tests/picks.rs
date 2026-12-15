@@ -1009,12 +1009,19 @@ fn rime_leaves_ice_that_slows_what_walks_onto_it_later() {
         world.zombies[index].body.x += (at.x - center.x).round() as i32;
         world.zombies[index].body.y += (at.y - center.y).round() as i32;
         assert_eq!(world.zombies[index].slow, 0);
+        // A deep chill that has long run out leaves no mark on how hard the
+        // ice slows it.
+        world.zombies[index].slow_share = 0.1;
         let (every, steps) = (
             world.tuning.spells.frost.rime_every,
             world.tuning.spells.frost.rime_steps,
         );
         run(&mut world, every, inputs(1, Input::NONE));
         assert!(world.zombies[index].slow > 0, "slowed on the ice");
+        assert_eq!(
+            world.zombies[index].slow_share,
+            world.tuning.spells.frost.slow
+        );
         // And it melts.
         run(&mut world, steps, inputs(1, Input::NONE));
         assert!(

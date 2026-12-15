@@ -385,6 +385,17 @@ pub fn armored(zombie: &Zombie, from: Vec2, armor: &ArmorTuning) -> bool {
     zombie.facing().dot(to.normalized()) >= cos
 }
 
+/// Slows a zombie for `steps` to `share` of its speed. A slow still running
+/// keeps the harder of the two; one that has run out is forgotten, so an old
+/// deep chill never makes a later, milder one bite harder than it says.
+pub fn chill(zombie: &mut Zombie, steps: u32, share: f32) {
+    if zombie.slow == 0 {
+        zombie.slow_share = 1.0;
+    }
+    zombie.slow = zombie.slow.max(steps);
+    zombie.slow_share = zombie.slow_share.min(share);
+}
+
 /// Seat `by` sets zombie `index` burning for `steps`, or longer if it burns
 /// longer already.
 pub fn burn(world: &mut World, index: usize, steps: u32, by: u32) {

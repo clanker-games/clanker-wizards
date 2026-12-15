@@ -464,7 +464,16 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
             .count()
     };
     assert_eq!(ice(&world), wizards::spells::MOST_ICE);
-    // The ice at its most, holy ground still has its room.
+    // The ice at its most, with the other patches one short of theirs,
+    // holy ground still has its room.
+    let room = wizards::spells::MOST_PATCHES - 1;
+    let fire = world.patches[0].clone();
+    for n in 0..room {
+        let mut pot = fire.clone();
+        pot.spell = Spell::Pot;
+        pot.id = 9000 + n as u32;
+        world.patches.push(pot);
+    }
     world.seats[0].slots[1] = Slot::of(Spell::Holy);
     let mut held = inputs(Input::NONE);
     held[0].mouse_right = true;
@@ -476,5 +485,8 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
         }),
         "{events:?}"
     );
-    assert_eq!(world.patches.len(), wizards::spells::MOST_ICE + 1);
+    assert_eq!(
+        world.patches.len(),
+        wizards::spells::MOST_ICE + wizards::spells::MOST_PATCHES
+    );
 }

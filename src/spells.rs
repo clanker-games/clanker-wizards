@@ -1087,9 +1087,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     zombies::burn(world, index, patch.burn, patch.by);
                 }
                 if patch.slow_steps > 0 {
-                    let zombie = &mut world.zombies[index];
-                    zombie.slow = zombie.slow.max(patch.slow_steps);
-                    zombie.slow_share = zombie.slow_share.min(patch.slow);
+                    zombies::chill(&mut world.zombies[index], patch.slow_steps, patch.slow);
                 }
                 if patch.push > 0.0 {
                     world.zombies[index].knock = outward(away) * patch.push;
@@ -1146,9 +1144,7 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
         zombies::burn(world, index, bolt.burn, bolt.by);
     }
     if bolt.slow_steps > 0 {
-        let zombie = &mut world.zombies[index];
-        zombie.slow = zombie.slow.max(bolt.slow_steps);
-        zombie.slow_share = zombie.slow_share.min(bolt.slow);
+        zombies::chill(&mut world.zombies[index], bolt.slow_steps, bolt.slow);
     }
     bolt.struck.push(world.zombies[index].id);
     // It comes from behind where it flies.
