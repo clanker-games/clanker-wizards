@@ -759,3 +759,42 @@ fn no_run_sticks() {
     }
     assert_eq!(found, 0, "{found} runs stuck");
 }
+
+/// The inputs of a whole run of four bots with picks, seed 1, from the farm
+/// to the first frame of the dawn.
+fn whole_run() -> Script {
+    let mut world = World::new(1, Tuning::default());
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: 977 ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut script = Script::new();
+    let mut events = Vec::new();
+    for _ in 0..MOST_STEPS {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| think(&world, seat, &mut bots[seat], true))
+            .collect();
+        script.add(&inputs, 1);
+        world.step_players(&inputs, &mut events);
+        events.clear();
+        if world.waves.won >= 1 {
+            break;
+        }
+    }
+    script
+}
+
+/// A whole run, farm to dawn, as the engine's `sim search` routes are
+/// checked (its guide, Search): four bots' inputs played again with every
+/// step checked, reaching the dawn. A change that stops the run, or breaks
+/// a rule anywhere in it, fails here. A change meant to make the run harder
+/// can lose seed 1's bots the run: then look at `waves_held_by_bots` before
+/// changing the seed.
+#[test]
+fn a_whole_run_of_four_bots_reaches_the_dawn_with_every_step_checked() {
+    let run = engine::prelude::Run::<World>::new(1, Tuning::default(), whole_run());
+    let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
+    assert!(frame.is_some(), "four bots did not reach the dawn");
+}

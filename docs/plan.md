@@ -309,6 +309,11 @@
   frames each: no rule broken. `tests/routes.rs` replays the routes in
   `scripts/routes/`; the first, found from `start=at_way` in half a
   minute, walks into the way and on to the town at frame 312.
+- Done: a whole run as a test (2026-12-15, `tests/balance.rs`): four bots
+  with picks, seed 1, farm to dawn (33,472 frames, about 9 minutes 18
+  seconds), played again with every step checked as a route is, must reach
+  the dawn. About 20 s in `cargo test`, the slowest test. Kept as a test of
+  the bots' inputs rather than a route file, which would be 3.4 MB.
 - Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
   its halo and tail still glowing below, so a ring of hexes reads over
   burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the
