@@ -24,12 +24,18 @@ v0.3, dated today, and commits nothing. -->
 - From wave 9 spitters stop at a distance and lob bile at where you stand. A green ring shows where it will land: keep moving and it misses. Only one lob comes at you at a time.
 - From wave 10 bone knights come, armored in front. A hit on the shield only glints: one wizard draws it while another hits it from the side or behind. Fire burning on it, or on the ground under it, gets past the armor.
 - A bigger team meets its zombies faster: each wave comes in over about the same time however many wizards hold, and a little faster every wave.
+- Hold the farm for three waves and the road to town opens in its east wall. Walk through together, or the rest come along a few seconds after the first one gets there. The gate shuts behind you and the town's waves begin.
+- Hold the town for four waves and the way up to the keep opens at the north end of the high street. In the keep, zombies come at you from two sides, by the front gate and by the postern, and braziers light its yard.
+- Hold the keep for four waves and its tower's door opens on the stairs down to the crypt, the darkest place yet, where the dead come up from the side chapels.
+- After the crypt's third wave the lich rises at the slab: it stands off and casts rings and fans of hexes, and raises the dead where they fell. Strike it down and the dead fall with it, the dawn comes, and the run is won.
 
 ## Interface
 
 - The three choices stand across the middle of the screen in a breather, each with what it does, the spell it goes on and its ranks; click one to take it.
 - Click a new spell, then press the button of the slot to put it in (left button, right button or Space), or click that slot. The three slots show under the card with how many of their upgrades would stay.
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
+- When the team falls, and in the dawn, each wizard's count of zombies downed in the run shows under the waves held.
+- Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
 
 ## Fixes
 
@@ -47,10 +53,6 @@ v0.3, dated today, and commits nothing. -->
 - A friend who joins during a wave watches until it ends.
 - Every spell lights up the dusk: firebolts trail embers and smoke, frost orbs spin and show where they will land, and the nova bends the ground as its ring goes out.
 - Where spells cross, their light gets a little brighter and no more, so a crowd of spells no longer burns the farm white.
-- Hold the farm for three waves and the road to town opens in its east wall. Walk through together, or the rest come along a few seconds after the first one gets there. The gate shuts behind you and the town's waves begin.
-- Hold the town for four waves and the way up to the keep opens at the north end of the high street. In the keep, zombies come at you from two sides, by the front gate and by the postern, and braziers light its yard.
-- Hold the keep for four waves and its tower's door opens on the stairs down to the crypt, the darkest place yet, where the dead come up from the side chapels.
-- After the crypt's third wave the lich rises at the slab: it stands off and casts rings and fans of hexes, and raises the dead where they fell. Strike it down and the dead fall with it, the dawn comes, and the run is won.
 
 ## Interface
 
