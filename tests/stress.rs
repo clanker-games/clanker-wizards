@@ -1,6 +1,7 @@
 //! The storm: four wizards casting every spell as fast as the rules let, into a
 //! wave of a hundred zombies, for the cost of a frame with the most spells,
-//! sparks and lights the game can have at once.
+//! sparks and lights the game can have at once; and the lich casting at its
+//! most, its hexes in the air at their cap.
 //!
 //! `cargo test --release --test stress -- --ignored --nocapture` prints what a
 //! frame costs: the step, the draw list, and the pixels.
@@ -50,6 +51,26 @@ fn ranked(no_waits: bool) -> World {
     ];
     for (seat, kit) in kits.iter().enumerate() {
         world.seats[seat].slots = kit.map(Slot::of);
+    }
+    wizards::scenarios::rank_up(&mut world);
+    world
+}
+
+/// The lich's wave with all four wizards in at full ranks, the lich casting
+/// every step it may (so the hexes stay at their most) and lasting.
+fn lich_storm() -> World {
+    let mut tuning = Tuning {
+        start: "lich".into(),
+        ..Tuning::default()
+    };
+    tuning.zombie.cast.wait = 1;
+    tuning.zombie.cast.raise_wait = 30;
+    tuning.zombie.lich.health = 100_000.0;
+    let mut world = World::new(1, tuning);
+    for seat in 0..SEATS {
+        if !world.seats[seat].here {
+            wizards::wizards::bring_in(&mut world, seat);
+        }
     }
     wizards::scenarios::rank_up(&mut world);
     world
@@ -115,7 +136,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
     let (mut steps, mut lists, mut pixels) = (Vec::new(), Vec::new(), Vec::new());
     let (mut most_bolts, mut most_orbs, mut most_blasts, mut most_bursts) = (0, 0, 0, 0);
     let (mut most_particles, mut most_lights, mut most_commands) = (0, 0, 0);
-    let mut most_patches = 0;
+    let (mut most_patches, mut most_hexes) = (0, 0);
     for frame in 0..frames {
         let inputs: Vec<Input> = (0..SEATS).map(|seat| hold(seat, frame)).collect();
         let began = Instant::now();
@@ -144,6 +165,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
         most_bolts = most_bolts.max(world.bolts.len());
         most_orbs = most_orbs.max(world.orbs.len());
         most_patches = most_patches.max(world.patches.len());
+        most_hexes = most_hexes.max(world.hexes.len());
         most_blasts = most_blasts.max(world.blasts.len());
         most_bursts = most_bursts.max(world.bursts.len());
         most_particles = most_particles.max(particles);
@@ -155,7 +177,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
         world.zombies.len()
     );
     println!(
-        "most at once: {most_bolts} bolts, {most_orbs} orbs, {most_patches} patches, {most_blasts} blasts, \
+        "most at once: {most_bolts} bolts, {most_orbs} orbs, {most_patches} patches, {most_hexes} hexes, {most_blasts} blasts, \
          {most_bursts} bursts, {most_particles} sparks, {most_lights} lights, \
          {most_commands} draw commands"
     );
@@ -193,4 +215,10 @@ fn what_a_storm_frame_costs() {
         casting,
     );
     measure("full ranks, no waits", ranked(true), 900, casting);
+    measure(
+        "the lich casting at its most, full ranks",
+        lich_storm(),
+        900,
+        casting,
+    );
 }

@@ -249,6 +249,11 @@
   run's lich fight. And a fourth: a player who leaves in a breather and
   comes back in the next wave, and a new one who comes in during it and
   watches, on four clients over the link in memory (not yet in a match).
+- Measured (2026-12-15, `tests/stress.rs`, release, this container): the
+  lich casting every step it may, 64 hexes in the air at once, with four
+  wizards at full ranks in the crypt: a step 0.08 ms (0.36 at most), the
+  pixels 8 ms (10 at the 95th, 14 at most), less than the storm at full
+  ranks (14, 17, 24 ms).
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
