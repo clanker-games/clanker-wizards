@@ -60,7 +60,17 @@
   that took it. A fall takes level, ranks and picks. Power, Quick hands and
   Reach, in `[upgrades.*]`. `--set start=picks`. `tests/picks.rs`, 11
   tests. Not yet played in a window.
-- Next: M2's step 3, the rest of the first upgrades and tougher waves.
+- Done: M2's step 3, the rest of the first upgrades and tougher waves
+  (2026-12-15). Twin (one more bolt in a fan, or one more orb beside the
+  first, each counted toward `MOST_BOLTS`), Pierce, Burning (4 damage each
+  half second for 3 s a rank, flames and a small light on the zombie), Deep
+  chill (slower and longer), Force (the nova throws harder), and a heart
+  more, the first boon, which fills the hearts at once. Arc is in the data
+  and fits no spell until chain spark (step 4). `[waves] tougher` adds 12% of
+  a walker's health each wave. `--set start=ranked` is the crowd with every
+  spell at its most. `tests/picks.rs` has 19 tests. Not yet played in a
+  window; the numbers are first guesses.
+- Next: M2's step 4, four spells and the choice of a slot.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -116,7 +126,7 @@ game that plays:
    from the press that took it; a fall takes level and picks; one seed
    deals one card. `--set start=picks` is a breather with the cards up, for
    screenshots.
-3. The rest of the first upgrades: Twin, Pierce, Burning, Deep chill, Arc,
+3. Done 2026-12-15. The rest of the first upgrades: Twin, Pierce, Burning, Deep chill, Arc,
    Force, a heart more, and `[waves] tougher`. A check for each: two bolts
    leave the hand, one bolt hurts two in a row, a zombie burns after the
    hit. Bolts of Twin count toward the most in the air.

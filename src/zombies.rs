@@ -56,8 +56,12 @@ pub struct Zombie {
     pub health: u32,
     /// Steps until it may bite again.
     pub bite: u32,
-    /// Steps left of a frost's slow.
+    /// Steps left of a frost's slow, and the share of its speed it walks at.
     pub slow: u32,
+    pub slow_share: f32,
+    /// Steps left of a burn, and the seat whose fire it is.
+    pub burn: u32,
+    pub burn_by: u32,
     /// Steps left of the flash of a hit.
     pub flash: u32,
     /// The seat that last hurt it.
@@ -80,6 +84,9 @@ impl Zombie {
             health,
             bite: 0,
             slow: 0,
+            slow_share: 1.0,
+            burn: 0,
+            burn_by: 0,
             flash: 0,
             last_by: 0,
             walk: 0,
@@ -105,6 +112,16 @@ pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
     zombie.health = zombie.health.saturating_sub(damage);
     zombie.flash = FLASH;
     zombie.last_by = by;
+}
+
+/// Seat `by` sets zombie `index` burning for `steps`, or longer if it burns
+/// longer already.
+pub fn burn(world: &mut World, index: usize, steps: u32, by: u32) {
+    let zombie = &mut world.zombies[index];
+    if steps >= zombie.burn {
+        zombie.burn = steps;
+        zombie.burn_by = by;
+    }
 }
 
 /// The crowd sorted into the cells of a grid over the map, as it was when the
@@ -193,6 +210,23 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.flash = zombie.flash.saturating_sub(1);
     }
 
+    // Burns hurt every so many steps while they last.
+    let (damage, every) = (
+        world.tuning.zombie.burn_damage,
+        world.tuning.zombie.burn_every.max(1),
+    );
+    for index in 0..world.zombies.len() {
+        let zombie = &mut world.zombies[index];
+        if zombie.burn == 0 {
+            continue;
+        }
+        zombie.burn -= 1;
+        if zombie.burn.is_multiple_of(every) {
+            let by = zombie.burn_by;
+            hurt(world, index, damage, by);
+        }
+    }
+
     walk(world);
     bite(world, events);
 }
@@ -224,7 +258,7 @@ fn walk(world: &mut World) {
     for (index, center) in centers.iter().enumerate() {
         let zombie = &world.zombies[index];
         let speed = if zombie.slow > 0 {
-            tuning.speed * world.tuning.spells.frost.slow
+            tuning.speed * zombie.slow_share
         } else {
             tuning.speed
         };

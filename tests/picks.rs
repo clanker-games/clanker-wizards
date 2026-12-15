@@ -76,9 +76,10 @@ fn a_wave_held_deals_each_seat_in_play_three_choices_that_differ_and_fit() {
         assert_eq!(dealt.len(), 3, "seat {seat}: {dealt:?}");
         for (index, choice) in dealt.iter().enumerate() {
             assert!(!dealt[..index].contains(choice), "{dealt:?}");
-            let Choice::Upgrade { slot, upgrade } = *choice;
-            let held = world.seats[seat].slots[slot as usize];
-            assert!(upgrade.fits(held.spell), "{upgrade:?} on {:?}", held.spell);
+            if let Choice::Upgrade { slot, upgrade } = *choice {
+                let held = world.seats[seat].slots[slot as usize];
+                assert!(upgrade.fits(held.spell), "{upgrade:?} on {:?}", held.spell);
+            }
         }
     }
     // A seat away is dealt nothing.
@@ -114,8 +115,7 @@ fn bolts_to_down(slot: Slot) -> u32 {
 fn a_click_takes_a_panel_and_its_number_changes() {
     let mut world = quiet(1);
     // Only Power on the firebolt can be dealt, so the card is that and no more.
-    world.tuning.upgrades.quick_hands.weight = 0;
-    world.tuning.upgrades.reach.weight = 0;
+    world.tuning.upgrades.only(Upgrade::Power);
     world.seats[0].slots = [Slot::of(Spell::Firebolt); 3];
     hold_a_wave(&mut world, 1);
     let dealt = choices(&world, 0);
@@ -138,7 +138,9 @@ fn a_click_takes_a_panel_and_its_number_changes() {
     run(&mut world, 1, inputs(1, Input::NONE));
 
     let events = click(&mut world, 0, 1, 0);
-    let Choice::Upgrade { slot, .. } = dealt[0];
+    let Choice::Upgrade { slot, .. } = dealt[0] else {
+        panic!("{dealt:?}");
+    };
     assert!(events.contains(&Event::Picked {
         by: 0,
         choice: dealt[0]
@@ -183,8 +185,7 @@ fn quick_hands_shortens_the_wait_and_reach_widens_the_burst() {
 #[test]
 fn a_rank_never_passes_its_most() {
     let mut world = quiet(2);
-    world.tuning.upgrades.power.weight = 0;
-    world.tuning.upgrades.reach.weight = 0;
+    world.tuning.upgrades.only(Upgrade::QuickHands);
     world.seats[0].slots = [Slot::of(Spell::Firebolt); 3];
     let most = world.tuning.upgrades.quick_hands.most as u32;
     // Every pick there is: three slots, each to its most of Quick hands.
@@ -349,4 +350,197 @@ fn the_card_is_drawn_on_the_seat_s_own_picture_and_lit_under_the_mouse() {
     let mut list = DrawList::new();
     world.draw_seat(1, &mut list);
     assert_eq!(list.tagged("panel").count(), 3 * 2);
+}
+
+/// A zombie with its middle `offset` from seat 0's wizard.
+fn zombie_near(world: &mut World, offset: Vec2) -> usize {
+    let center = world.seats[0].wizard.center() + offset;
+    let cell = world.map.cell_at(center).expect("on the map");
+    let id = world.ids.next_id();
+    let health = world.tuning.zombie.health;
+    world
+        .zombies
+        .push(Zombie::at(&world.map, cell, id, health, 0));
+    world.zombies.len() - 1
+}
+
+/// Where on the canvas a point of the map is drawn for seat 0.
+fn on_screen(world: &World, at: Vec2) -> (i32, i32) {
+    let at = at - wizards::view::camera_of(world, 0);
+    (at.x as i32, at.y as i32)
+}
+
+/// Seat 0's slot 0 holds `spell` with `rank` of `upgrade`.
+fn with(world: &mut World, spell: Spell, upgrade: Upgrade, rank: u8) {
+    let mut slot = Slot::of(spell);
+    slot.ranks[upgrade.index()] = rank;
+    world.seats[0].slots[0] = slot;
+}
+
+/// Seat 0 casts slot 0 once, at the ground `toward` from its wizard.
+fn cast_at(world: &mut World, toward: Vec2) -> Vec<Event> {
+    let ground = world.seats[0].wizard.center() + toward;
+    let mut held = inputs(1, Input::NONE);
+    held[0].pointer = Some(on_screen(world, ground + wizards::wizards::HAND));
+    held[0].mouse_left = true;
+    run(world, 1, held)
+}
+
+#[test]
+fn twin_casts_two_bolts_in_a_fan_and_two_orbs_side_by_side() {
+    let mut world = quiet(9);
+    with(&mut world, Spell::Firebolt, Upgrade::Twin, 1);
+    cast_at(&mut world, vec2(80.0, 0.0));
+    assert_eq!(world.bolts.len(), 2);
+    let (a, b) = (world.bolts[0].vel, world.bolts[1].vel);
+    assert!(
+        a.y < 0.0 && b.y > 0.0 || a.y > 0.0 && b.y < 0.0,
+        "{a:?} {b:?}"
+    );
+    assert!((a.y + b.y).abs() < 0.01 && a.x > 150.0);
+
+    let mut world = quiet(9);
+    with(&mut world, Spell::Frost, Upgrade::Twin, 2);
+    cast_at(&mut world, vec2(60.0, 0.0));
+    assert_eq!(world.orbs.len(), 3);
+    let mut ys: Vec<f32> = world.orbs.iter().map(|orb| orb.to.y).collect();
+    ys.sort_by(f32::total_cmp);
+    assert!(ys[0] < ys[1] && ys[1] < ys[2], "{ys:?}");
+}
+
+#[test]
+fn bolts_of_twin_count_toward_the_most_in_the_air() {
+    let mut world = quiet(9);
+    with(&mut world, Spell::Firebolt, Upgrade::Twin, 2);
+    world.seats[0].slots[1] = world.seats[0].slots[0];
+    world.seats[0].slots[2] = world.seats[0].slots[0];
+    let mut held = inputs(1, Input::NONE);
+    held[0].pointer = Some((300, 20));
+    held[0].mouse_left = true;
+    held[0].mouse_right = true;
+    held[0].a = true;
+    for _ in 0..60 {
+        run(&mut world, 1, held);
+        assert!(world.bolts.len() <= wizards::spells::MOST_BOLTS);
+    }
+}
+
+#[test]
+fn pierce_hurts_two_in_a_row_with_one_bolt() {
+    for (rank, hurt) in [(0, 1), (1, 2)] {
+        let mut world = quiet(10);
+        with(&mut world, Spell::Firebolt, Upgrade::Pierce, rank);
+        let first = zombie_near(&mut world, vec2(32.0, 0.0));
+        let second = zombie_near(&mut world, vec2(64.0, 0.0));
+        let health = world.tuning.zombie.health;
+        let (a, b) = (world.zombies[first].id, world.zombies[second].id);
+        cast_at(&mut world, vec2(100.0, 0.0));
+        run(&mut world, 40, inputs(1, Input::NONE));
+        let hurt_now = [a, b]
+            .iter()
+            .filter(|id| {
+                world
+                    .zombies
+                    .iter()
+                    .find(|zombie| zombie.id == **id)
+                    .is_none_or(|zombie| zombie.health < health)
+            })
+            .count();
+        assert_eq!(hurt_now, hurt, "rank {rank}");
+    }
+}
+
+#[test]
+fn burning_hurts_a_zombie_after_the_hit() {
+    let mut world = quiet(11);
+    with(&mut world, Spell::Firebolt, Upgrade::Burning, 1);
+    world.tuning.zombie.health = 1000;
+    let index = zombie_near(&mut world, vec2(30.0, 0.0));
+    world.zombies[index].health = 1000;
+    cast_at(&mut world, vec2(60.0, 0.0));
+    run(&mut world, 20, inputs(1, Input::NONE));
+    let zombie = &world.zombies[index];
+    assert!(zombie.burn > 0, "it burns");
+    let after_hit = zombie.health;
+    assert_eq!(after_hit, 1000 - world.tuning.spells.firebolt.damage);
+    run(&mut world, 200, inputs(1, Input::NONE));
+    let burned = after_hit - world.zombies[index].health;
+    let ticks = 180 / world.tuning.zombie.burn_every;
+    assert_eq!(burned, ticks * world.tuning.zombie.burn_damage);
+    assert_eq!(world.zombies[index].burn, 0);
+    // And the burning shows.
+    let mut world2 = world.clone();
+    world2.zombies[index].burn = 40;
+    let mut list = DrawList::new();
+    world2.draw(&mut list);
+    assert!(list.tagged("burning").count() > 0);
+}
+
+#[test]
+fn deep_chill_slows_longer_and_slower_and_force_throws_farther() {
+    let land = |rank: u8| {
+        let mut world = quiet(12);
+        with(&mut world, Spell::Frost, Upgrade::DeepChill, rank);
+        cast_at(&mut world, vec2(40.0, 0.0));
+        (world.orbs[0].slow_steps, world.orbs[0].slow)
+    };
+    let (steps, share) = land(0);
+    let (deep_steps, deep_share) = land(2);
+    assert!(
+        deep_steps > steps && deep_share < share,
+        "{deep_steps} {deep_share}"
+    );
+
+    let thrown = |rank: u8| {
+        let mut world = quiet(13);
+        with(&mut world, Spell::Nova, Upgrade::Force, rank);
+        world.tuning.zombie.health = 1000;
+        let index = zombie_near(&mut world, vec2(16.0, 0.0));
+        world.zombies[index].health = 1000;
+        let start = world.zombies[index].body.center();
+        cast_at(&mut world, vec2(40.0, 0.0));
+        run(&mut world, 20, inputs(1, Input::NONE));
+        world.zombies[index].body.center().distance(start)
+    };
+    let (plain, forced) = (thrown(0), thrown(3));
+    assert!(forced > plain * 1.3, "{forced} against {plain}");
+}
+
+#[test]
+fn a_heart_more_is_a_heart_more_and_full_at_once() {
+    let mut world = quiet(14);
+    world.tuning.upgrades.only(Upgrade::Power);
+    world.tuning.upgrades.heart.weight = 1;
+    world.tuning.upgrades.power.weight = 0;
+    hold_a_wave(&mut world, 1);
+    let dealt = choices(&world, 0);
+    assert_eq!(
+        dealt,
+        [Choice::Boon {
+            boon: wizards::Boon::Heart
+        }]
+    );
+    world.seats[0].wizard.hearts = 1;
+    click(&mut world, 0, 1, 0);
+    let most = world.tuning.wizard.hearts + 1;
+    assert_eq!(world.seats[0].wizard.hearts, most);
+    assert_eq!(world.seats[0].hearts_most(&world.tuning), most);
+}
+
+#[test]
+fn waves_get_tougher() {
+    let tuning = Tuning::default();
+    let first = wizards::waves::health_in(&tuning, 1);
+    assert_eq!(first, tuning.zombie.health);
+    let fifth = wizards::waves::health_in(&tuning, 5);
+    assert!(fifth > first + first / 3, "{fifth}");
+}
+
+#[test]
+fn every_upgrade_has_a_spell_it_fits_or_waits_for_one() {
+    for upgrade in Upgrade::ALL {
+        let fits = Spell::ALL.iter().any(|spell| upgrade.fits(*spell));
+        // Arc waits for a storm spell.
+        assert!(fits || upgrade == Upgrade::Arc, "{upgrade:?}");
+    }
 }

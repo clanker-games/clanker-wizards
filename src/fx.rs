@@ -110,6 +110,15 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("bolt_light", bolt.id);
     }
+    for zombie in &world.zombies {
+        if zombie.burn > 0 {
+            let flicker = (wobble(tick / 4, zombie.id) % 4) as f32;
+            d.light(zombie.feet() - vec2(0.0, 5.0), 12.0 + flicker, FIRE[0])
+                .bands(3)
+                .dither()
+                .tag("burn_light", zombie.id);
+        }
+    }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
         d.light(orb.pos(), 18.0 + pulse, FROST[1])
@@ -134,6 +143,23 @@ pub fn lights(d: &mut DrawList, world: &World) {
 /// The bright part of each spell, drawn in the glow layer.
 pub fn glow(d: &mut DrawList, world: &World) {
     let tick = world.tick;
+
+    // A burning zombie: a few licks of flame that flicker up its body.
+    for zombie in &world.zombies {
+        if zombie.burn == 0 {
+            continue;
+        }
+        let feet = zombie.feet();
+        for lick in 0..3u32 {
+            let roll = wobble(tick / 3 + lick * 7, zombie.id);
+            let x = (roll % 5) as f32 - 2.0;
+            let rise = ((tick / 2 + lick * 3) % 8) as f32;
+            let at = feet + vec2(x, -3.0 - rise);
+            d.rect(Rect::centered(at, 1.0, 1.0), cool(&FIRE, 1.0 - rise / 8.0))
+                .blend(Blend::Add)
+                .tag("burning", zombie.id);
+        }
+    }
 
     // Where each frost orb will land: a ring that closes as it drops.
     for orb in &world.orbs {

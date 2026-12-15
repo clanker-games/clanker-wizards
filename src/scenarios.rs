@@ -6,7 +6,9 @@ use engine::prelude::*;
 use crate::{Phase, World, Zombie, picks, waves, wizards};
 
 /// Every start, the farm's own first.
-pub const STARTS: &[&str] = &["farm", "wave", "crowd", "breather", "picks", "storm"];
+pub const STARTS: &[&str] = &[
+    "farm", "wave", "crowd", "breather", "picks", "storm", "ranked",
+];
 
 /// Sets `world`, new at the farm, to the start `name`.
 pub fn build(world: &mut World, name: &str) {
@@ -46,7 +48,29 @@ pub fn build(world: &mut World, name: &str) {
             }
             crowd(world, 100, 40);
         }
+        // The crowd, with every wizard's spells at the most of every upgrade
+        // that fits them: for screenshots of the upgrades, and the stress
+        // test's worst case.
+        "ranked" => {
+            crowd(world, 36, 10);
+            rank_up(world);
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
+    }
+}
+
+/// Every seat's spells at the most of every upgrade that fits them.
+pub fn rank_up(world: &mut World) {
+    for seat in 0..crate::SEATS {
+        for slot in 0..crate::SLOTS {
+            let spell = world.seats[seat].slots[slot].spell;
+            for upgrade in picks::Upgrade::ALL {
+                if upgrade.fits(spell) {
+                    let most = world.tuning.upgrades.of(upgrade).most;
+                    world.seats[seat].slots[slot].ranks[upgrade.index()] = most;
+                }
+            }
+        }
     }
 }
 

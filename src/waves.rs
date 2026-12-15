@@ -164,15 +164,23 @@ fn come_in(world: &mut World) {
     world.waves.came += 1;
     let nudge = world.rng.index(5) as i32 - 2;
     let id = world.ids.next_id();
-    let zombie = Zombie::at(&world.map, gate, id, world.tuning.zombie.health, nudge);
+    let health = health_in(&world.tuning, world.waves.wave);
+    let zombie = Zombie::at(&world.map, gate, id, health, nudge);
     world.zombies.push(zombie);
+}
+
+/// A walker's health in wave `wave`: the tuning's, grown by `[waves] tougher`
+/// a wave after the first, so a team that picks every wave meets more.
+pub fn health_in(tuning: &crate::Tuning, wave: u32) -> u32 {
+    let grow = 1.0 + tuning.waves.tougher * wave.saturating_sub(1) as f32;
+    (tuning.zombie.health as f32 * grow).round() as u32
 }
 
 /// A wave held: every wizard down stands up, and every wizard has its hearts
 /// back.
 fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
-    let hearts = world.tuning.wizard.hearts;
     for seat in 0..SEATS {
+        let hearts = world.seats[seat].hearts_most(&world.tuning);
         let slot = &mut world.seats[seat];
         if !slot.in_play() {
             continue;

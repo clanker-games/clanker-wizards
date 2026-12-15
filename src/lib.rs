@@ -23,7 +23,7 @@ pub mod waves;
 pub mod wizards;
 pub mod zombies;
 
-pub use picks::{Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
+pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
@@ -93,6 +93,8 @@ pub struct FireboltTuning {
     /// Steps between two casts, and the steps a bolt flies.
     pub wait: u32,
     pub life: u32,
+    /// The angle between two bolts of Twin's fan, in radians.
+    pub fan: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -130,6 +132,9 @@ pub struct ZombieTuning {
     pub push: f32,
     /// Steps between two bites.
     pub bite_wait: u32,
+    /// What a burn does: its damage, every so many steps.
+    pub burn_damage: u32,
+    pub burn_every: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -149,6 +154,8 @@ pub struct WavesTuning {
     pub fallen: u32,
     /// The most zombies on the map at once: the rest wait at the gates.
     pub most: u32,
+    /// The share a walker's health grows each wave after the first.
+    pub tougher: f32,
 }
 
 impl Default for Tuning {
@@ -402,10 +409,11 @@ impl Game for World {
             if !seat.in_play() {
                 continue;
             }
-            if wizard.hearts > self.tuning.wizard.hearts {
+            let most = seat.hearts_most(&self.tuning);
+            if wizard.hearts > most {
                 return Err(format!(
-                    "seat {index}'s wizard has {} hearts, more than {}",
-                    wizard.hearts, self.tuning.wizard.hearts
+                    "seat {index}'s wizard has {} hearts, more than {most}",
+                    wizard.hearts
                 ));
             }
             if !bounds.contains_rect(wizard.body.rect()) {

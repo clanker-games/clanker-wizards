@@ -25,6 +25,8 @@ speed = 180.0
 # Steps between two casts, and steps a bolt flies.
 wait = 18
 life = 60
+# The angle between two bolts of Twin's fan, in radians.
+fan = 0.14
 
 [spells.frost]
 damage = 20
@@ -50,6 +52,9 @@ speed = 22.0
 push = 0.9
 # Steps between two bites.
 bite_wait = 50
+# A burn's damage, every so many steps, for as long as it lasts.
+burn_damage = 4
+burn_every = 30
 
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
@@ -64,6 +69,8 @@ first = 180
 fallen = 420
 # The most zombies on the farm at once.
 most = 320
+# The share a walker's health grows each wave after the first.
+tougher = 0.12
 
 [picks]
 # The most steps a breather lasts while a wizard in play still owes a pick:
@@ -86,3 +93,40 @@ weight = 3
 each = 0.2
 most = 3
 weight = 2
+
+[upgrades.twin]
+each = 1.0
+most = 2
+weight = 2
+
+[upgrades.pierce]
+each = 1.0
+most = 3
+weight = 2
+
+# Each rank: three seconds more of burning.
+[upgrades.burning]
+each = 180.0
+most = 3
+weight = 2
+
+[upgrades.deep_chill]
+each = 0.3
+most = 3
+weight = 2
+
+[upgrades.arc]
+each = 1.0
+most = 3
+weight = 2
+
+[upgrades.force]
+each = 0.35
+most = 3
+weight = 2
+
+# The one boon so far: a heart more, full at once. Rare.
+[upgrades.heart]
+each = 1.0
+most = 3
+weight = 1

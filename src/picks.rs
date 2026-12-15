@@ -14,7 +14,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::spells::{SLOTS, Shape, Slot, Spell, holds};
+use crate::spells::{Glow, SLOTS, Shape, Slot, Spell, holds};
 use crate::{Event, Phase, SEATS, Tuning, World};
 
 /// The most choices on a card.
@@ -39,10 +39,32 @@ pub enum Upgrade {
     QuickHands,
     /// A bigger burst, for lobbed spells and blasts.
     Reach,
+    /// One more bolt in a narrow fan, or one more orb beside the first.
+    Twin,
+    /// A fired spell goes through one more zombie.
+    Pierce,
+    /// What a fire spell hurts burns for longer.
+    Burning,
+    /// A frost spell's slow is longer and slower.
+    DeepChill,
+    /// A storm spell jumps to one more zombie.
+    Arc,
+    /// An arcane spell throws back harder and farther.
+    Force,
 }
 
 impl Upgrade {
-    pub const ALL: [Upgrade; 3] = [Upgrade::Power, Upgrade::QuickHands, Upgrade::Reach];
+    pub const ALL: [Upgrade; 9] = [
+        Upgrade::Power,
+        Upgrade::QuickHands,
+        Upgrade::Reach,
+        Upgrade::Twin,
+        Upgrade::Pierce,
+        Upgrade::Burning,
+        Upgrade::DeepChill,
+        Upgrade::Arc,
+        Upgrade::Force,
+    ];
 
     /// Its place in a slot's ranks.
     pub fn index(self) -> usize {
@@ -55,6 +77,12 @@ impl Upgrade {
             Upgrade::Power => spell.hurts(),
             Upgrade::QuickHands => true,
             Upgrade::Reach => matches!(spell.shape(), Shape::Lobbed | Shape::Blast),
+            Upgrade::Twin => matches!(spell.shape(), Shape::Fired | Shape::Lobbed),
+            Upgrade::Pierce => spell.shape() == Shape::Fired,
+            Upgrade::Burning => spell.glow() == Glow::Fire,
+            Upgrade::DeepChill => spell.glow() == Glow::Frost,
+            Upgrade::Arc => spell.glow() == Glow::Storm,
+            Upgrade::Force => spell.glow() == Glow::Arcane,
         }
     }
 
@@ -64,6 +92,12 @@ impl Upgrade {
             Upgrade::Power => "POWER",
             Upgrade::QuickHands => "QUICK HANDS",
             Upgrade::Reach => "REACH",
+            Upgrade::Twin => "TWIN",
+            Upgrade::Pierce => "PIERCE",
+            Upgrade::Burning => "BURNING",
+            Upgrade::DeepChill => "DEEP CHILL",
+            Upgrade::Arc => "ARC",
+            Upgrade::Force => "FORCE",
         }
     }
 
@@ -73,6 +107,12 @@ impl Upgrade {
             Upgrade::Power => ["A QUARTER", "MORE DAMAGE"],
             Upgrade::QuickHands => ["AN EIGHTH", "LESS WAIT"],
             Upgrade::Reach => ["A WIDER", "BURST"],
+            Upgrade::Twin => ["ONE MORE", "AT ONCE"],
+            Upgrade::Pierce => ["GOES THROUGH", "ONE MORE"],
+            Upgrade::Burning => ["IT BURNS 3", "SECONDS MORE"],
+            Upgrade::DeepChill => ["SLOWS MORE,", "FOR LONGER"],
+            Upgrade::Arc => ["JUMPS TO", "ONE MORE"],
+            Upgrade::Force => ["THROWS BACK", "HARDER"],
         }
     }
 }
@@ -80,12 +120,56 @@ impl Upgrade {
 /// The number of upgrades: the length of a slot's ranks.
 pub const UPGRADES: usize = Upgrade::ALL.len();
 
+/// A boon: the wizard's own, in no slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Boon {
+    /// One more heart, full at once.
+    Heart,
+}
+
+impl Boon {
+    pub const ALL: [Boon; 1] = [Boon::Heart];
+
+    /// Its place in a seat's boons.
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Boon::Heart => "A HEART MORE",
+        }
+    }
+
+    pub fn says(self) -> [&'static str; 2] {
+        match self {
+            Boon::Heart => ["ONE MORE", "HEART, FULL"],
+        }
+    }
+}
+
+/// The number of boons: the length of a seat's boons.
+pub const BOONS: usize = Boon::ALL.len();
+
 /// One choice on a card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Choice {
     /// A rank of `upgrade` for the spell in slot `slot`.
     Upgrade { slot: u8, upgrade: Upgrade },
+    /// A rank of a boon for the wizard.
+    Boon { boon: Boon },
+}
+
+impl Choice {
+    /// Its name on a panel.
+    pub fn name(self) -> &'static str {
+        match self {
+            Choice::Upgrade { upgrade, .. } => upgrade.name(),
+            Choice::Boon { boon } => boon.name(),
+        }
+    }
 }
 
 /// A seat's card: up to three choices that differ, dealt in a breather.
@@ -112,6 +196,21 @@ pub struct UpgradesTuning {
     pub power: UpgradeTuning,
     pub quick_hands: UpgradeTuning,
     pub reach: UpgradeTuning,
+    /// `each` is the bolts or orbs a rank adds, and nothing else.
+    pub twin: UpgradeTuning,
+    /// `each` is the zombies a rank lets it go through.
+    pub pierce: UpgradeTuning,
+    /// `each` is the steps a rank adds to the burn.
+    pub burning: UpgradeTuning,
+    /// `each` is the share a rank adds to the slow's steps and takes off the
+    /// slowed speed.
+    pub deep_chill: UpgradeTuning,
+    /// `each` is the zombies a rank lets it jump to.
+    pub arc: UpgradeTuning,
+    /// `each` is the share a rank adds to the throw.
+    pub force: UpgradeTuning,
+    /// `each` is the hearts a rank adds.
+    pub heart: UpgradeTuning,
 }
 
 impl UpgradesTuning {
@@ -120,6 +219,43 @@ impl UpgradesTuning {
             Upgrade::Power => &self.power,
             Upgrade::QuickHands => &self.quick_hands,
             Upgrade::Reach => &self.reach,
+            Upgrade::Twin => &self.twin,
+            Upgrade::Pierce => &self.pierce,
+            Upgrade::Burning => &self.burning,
+            Upgrade::DeepChill => &self.deep_chill,
+            Upgrade::Arc => &self.arc,
+            Upgrade::Force => &self.force,
+        }
+    }
+
+    pub fn of_mut(&mut self, upgrade: Upgrade) -> &mut UpgradeTuning {
+        match upgrade {
+            Upgrade::Power => &mut self.power,
+            Upgrade::QuickHands => &mut self.quick_hands,
+            Upgrade::Reach => &mut self.reach,
+            Upgrade::Twin => &mut self.twin,
+            Upgrade::Pierce => &mut self.pierce,
+            Upgrade::Burning => &mut self.burning,
+            Upgrade::DeepChill => &mut self.deep_chill,
+            Upgrade::Arc => &mut self.arc,
+            Upgrade::Force => &mut self.force,
+        }
+    }
+
+    /// Deals only `upgrade`: every other upgrade and boon's weight to 0. For
+    /// tests and for trying one upgrade in `sim`.
+    pub fn only(&mut self, upgrade: Upgrade) {
+        for other in Upgrade::ALL {
+            if other != upgrade {
+                self.of_mut(other).weight = 0;
+            }
+        }
+        self.heart.weight = 0;
+    }
+
+    pub fn of_boon(&self, boon: Boon) -> &UpgradeTuning {
+        match boon {
+            Boon::Heart => &self.heart,
         }
     }
 }
@@ -159,6 +295,18 @@ impl Slot {
         base * (1.0 + each * f32::from(self.rank(Upgrade::Reach)))
     }
 
+    /// The whole-number count a rank of `upgrade` adds, times the slot's ranks.
+    pub fn more(&self, tuning: &Tuning, upgrade: Upgrade) -> u32 {
+        let each = tuning.upgrades.of(upgrade).each;
+        (each * f32::from(self.rank(upgrade))).round() as u32
+    }
+
+    /// `base` as a share grown by `upgrade`'s ranks: `base * (1 + each * rank)`.
+    pub fn grown(&self, tuning: &Tuning, upgrade: Upgrade, base: f32) -> f32 {
+        let each = tuning.upgrades.of(upgrade).each;
+        base * (1.0 + each * f32::from(self.rank(upgrade)))
+    }
+
     /// Steps between two casts of this slot.
     pub fn wait_of(&self, tuning: &Tuning) -> u32 {
         self.wait(tuning, tuning.spells.wait_of(self.spell))
@@ -196,6 +344,12 @@ pub fn panel_at(pointer: Option<(i32, i32)>, count: usize) -> Option<usize> {
 pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
     let upgrades = &world.tuning.upgrades;
     let mut could = Vec::new();
+    for boon in Boon::ALL {
+        let tuning = upgrades.of_boon(boon);
+        if world.seats[seat].boons[boon.index()] < tuning.most && tuning.weight > 0 {
+            could.push((Choice::Boon { boon }, tuning.weight));
+        }
+    }
     for (index, slot) in world.seats[seat].slots.iter().enumerate() {
         for upgrade in Upgrade::ALL {
             let tuning = upgrades.of(upgrade);
@@ -289,6 +443,15 @@ fn apply(world: &mut World, seat: usize, choice: Choice) {
             let rank = &mut world.seats[seat].slots[slot as usize % SLOTS].ranks[upgrade.index()];
             *rank = (*rank + 1).min(most);
         }
+        Choice::Boon { boon } => {
+            let most = world.tuning.upgrades.of_boon(boon).most;
+            let rank = &mut world.seats[seat].boons[boon.index()];
+            *rank = (*rank + 1).min(most);
+            if boon == Boon::Heart {
+                let full = world.seats[seat].hearts_most(&world.tuning);
+                world.seats[seat].wizard.hearts = full;
+            }
+        }
     }
 }
 
@@ -297,6 +460,7 @@ fn apply(world: &mut World, seat: usize, choice: Choice) {
 pub fn forget(world: &mut World) {
     for seat in &mut world.seats {
         seat.slots = Slot::START;
+        seat.boons = [0; BOONS];
         seat.picked = 0;
         seat.card = None;
     }

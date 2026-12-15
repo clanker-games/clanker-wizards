@@ -11,7 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- After each wave held, every wizard picks one of three upgrades for a spell they hold: Power hits harder, Quick hands casts sooner, Reach widens a frost orb's or a nova's burst. The next wave waits for the last wizard to choose, up to thirty seconds.
+- After each wave held, every wizard picks one of three choices: an upgrade for a spell they hold, or a heart more. Power hits harder, Quick hands casts sooner, Reach widens a burst, Twin casts one more, Pierce goes through one more zombie, Burning sets them alight, Deep chill slows more for longer, Force throws harder. The next wave waits for the last wizard to choose, up to thirty seconds, and each wave's zombies are a little tougher.
 - The team's level is the waves it has held. If the farm falls, the upgrades go with it.
 
 ## Interface

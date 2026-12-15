@@ -285,7 +285,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
 
     // Own hearts on the right; each teammate's beside them, in its robe.
-    let max = world.tuning.wizard.hearts;
+    let max = own.hearts_most(&world.tuning);
     if own.in_play() {
         for heart in 0..max {
             let color = if heart < own.wizard.hearts {
@@ -405,33 +405,50 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
     centered(d, 26.0, title, 1, BONE);
     for (index, (choice, panel)) in card.choices.iter().zip(PANELS).enumerate() {
         let index = index as u32;
-        let Choice::Upgrade { slot, upgrade } = *choice;
-        let held = own.slots[slot as usize % SLOTS];
-        let glow = fx::colors_of(held.spell);
+        // What the panel says: an upgrade goes on a slot's spell and takes its
+        // glow; a boon is the wizard's, in bone and heart.
+        let (says, glow, key, on, rank, most) = match *choice {
+            Choice::Upgrade { slot, upgrade } => {
+                let held = own.slots[slot as usize % SLOTS];
+                let most = world.tuning.upgrades.of(upgrade).most;
+                (
+                    upgrade.says(),
+                    fx::colors_of(held.spell),
+                    Some(["LMB", "RMB", "SPC"][slot as usize % SLOTS]),
+                    held.spell.name(),
+                    held.rank(upgrade),
+                    most,
+                )
+            }
+            Choice::Boon { boon } => (
+                boon.says(),
+                [HEART_GONE, HEART, BONE, BONE],
+                None,
+                "YOUR WIZARD",
+                own.boons[boon.index()],
+                world.tuning.upgrades.of_boon(boon).most,
+            ),
+        };
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);
         d.rect_outline(panel, glow[0]).tag("panel", index);
 
-        // The icon: an orb of the spell's glow, its core bright.
+        // The icon: an orb of the glow, its core bright.
         let icon = vec2(panel.center().x, panel.y + 11.0);
         d.circle(icon, 6.0, glow[1]).tag("card_icon", index);
         d.circle(icon, 3.0, glow[3]).tag("card_icon", index);
 
-        panel_line(d, panel, 21.0, upgrade.name(), BONE, index);
-        let [first, second] = upgrade.says();
-        panel_line(d, panel, 33.0, first, DIM, index);
-        panel_line(d, panel, 43.0, second, DIM, index);
+        panel_line(d, panel, 21.0, choice.name(), BONE, index);
+        panel_line(d, panel, 33.0, says[0], DIM, index);
+        panel_line(d, panel, 43.0, says[1], DIM, index);
         // The spell it goes on, in its glow, and that slot's button in the corner.
-        panel_line(d, panel, 55.0, held.spell.name(), glow[2], index);
-        d.text(
-            vec2(panel.x + 3.0, panel.y + 3.0),
-            BUTTONS[slot as usize % SLOTS],
-            DIM,
-        )
-        .tag("card_text", index);
+        panel_line(d, panel, 55.0, on, glow[2], index);
+        if let Some(key) = key {
+            d.text(vec2(panel.x + 3.0, panel.y + 3.0), key, DIM)
+                .tag("card_text", index);
+        }
 
         // A pip for each rank it may reach: those held, the one it gives, the rest.
-        let most = world.tuning.upgrades.of(upgrade).most as u32;
-        let rank = held.rank(upgrade) as u32;
+        let (most, rank) = (u32::from(most), u32::from(rank));
         let width = most as f32 * 7.0 - 2.0;
         let left = (panel.x + (panel.w - width) / 2.0).floor();
         for pip in 0..most {

@@ -4,7 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::picks::Card;
+use crate::picks::{BOONS, Boon, Card};
 use crate::spells::{SLOTS, Slot};
 use crate::{Event, Phase, SEATS, Spell, World, view};
 
@@ -36,6 +36,8 @@ pub struct Seat {
     /// wizard's: they stay while the seat is away, whoever comes back to it,
     /// and go back to the start only when the run does.
     pub slots: [Slot; SLOTS],
+    /// The ranks of each boon it holds, by [`Boon::index`].
+    pub boons: [u8; BOONS],
     /// The picks it has made this run. It owes the team's level less these.
     pub picked: u32,
     /// The card it was dealt and has not taken a panel of yet. It stays the
@@ -53,6 +55,7 @@ impl Default for Seat {
             played: false,
             watching: false,
             slots: Slot::START,
+            boons: [0; BOONS],
             picked: 0,
             card: None,
             latched: [false; SLOTS],
@@ -65,6 +68,13 @@ impl Seat {
     /// Its wizard is on the map.
     pub fn in_play(&self) -> bool {
         self.here && !self.watching
+    }
+
+    /// The hearts its wizard has when full: the tuning's, and its boons'.
+    pub fn hearts_most(&self, tuning: &crate::Tuning) -> u32 {
+        let each = tuning.upgrades.heart.each;
+        let more = (each * f32::from(self.boons[Boon::Heart.index()])).round() as u32;
+        tuning.wizard.hearts + more
     }
 }
 
@@ -152,7 +162,7 @@ pub fn bring_in(world: &mut World, seat: usize) {
     let cell = world.start_of(seat);
     let square = world.map.cell_rect(cell);
     let feet = vec2(square.center().x, square.bottom());
-    let hearts = world.tuning.wizard.hearts;
+    let hearts = world.seats[seat].hearts_most(&world.tuning);
     let slot = &mut world.seats[seat];
     slot.here = true;
     slot.played = true;
@@ -290,7 +300,7 @@ pub fn revive(world: &mut World, events: &mut Vec<Event>) {
         if wizard.revive >= tuning.revive_steps {
             wizard.down = false;
             wizard.revive = 0;
-            wizard.hearts = STAND_UP_HEARTS.min(tuning.hearts);
+            wizard.hearts = STAND_UP_HEARTS.min(tuning.hearts.max(1));
             wizard.guard = STAND_UP_GUARD;
             world.waves.revives += 1;
             events.push(Event::Revived { on: seat as u32 });
