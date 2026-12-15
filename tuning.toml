@@ -4,7 +4,8 @@ start = "farm"
 bg_color = "#202838"
 # The dark of dusk on the farm, what no light reaches.
 ambient = "#4a4466"
-light_max = "#ffffff"   # the most light over the ambient however many lights overlap: one full light, as Logger holds it
+light_max = "#ffffff"   # one full light over the ambient, past which overlapping lights stop adding in full
+light_room = "#606060"  # how much more past it overlaps may reach, eased: half of it a whole light past
 
 [wizard]
 # Pixels a second along an axis, and on each axis of a diagonal.

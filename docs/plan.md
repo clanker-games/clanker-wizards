@@ -12,9 +12,11 @@
 - Done: a most for the light (2026-12-15), as `clanker-logger` holds its
   light: the farm's light layer is `lights_max(ambient, light_max)`, so
   however many lights overlap a pixel gets one full light over the dusk at
-  most, and a crowd of spells no longer burns the ground white. A little
-  more light where lights overlap, past one full light, needs the engine:
-  A158, `lights_soft`, is proposed on the engine's branch `light-room`.
+  most, and a crowd of spells no longer burns the ground white.
+- Done: room past the most (2026-12-15), the engine's A158, merged into
+  engine main on Matthew's word: the layer is `lights_soft(ambient,
+  light_max, light_room)`, so lights that overlap past one full light get a
+  little brighter, eased into `light_room`, and no more.
 - Measured (2026-12-14, `tests/stress.rs`, release, this container, which
   varies by a third from run to run): a frame's pixels take about 3 to 5 ms
   with no spells, about 5 ms (8 ms at the 95th) with four wizards casting at
@@ -28,9 +30,7 @@
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
-  presets, never listened to. Under the most, the warm pool four wizards'
-  lights made together is gone: where they meet is no brighter than one
-  light.
+  presets, never listened to.
 
 ## Milestones
 

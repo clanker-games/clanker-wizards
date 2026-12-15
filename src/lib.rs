@@ -45,10 +45,13 @@ pub struct Tuning {
     pub bg_color: Color,
     /// The dark of dusk: what no light reaches.
     pub ambient: Color,
-    /// The most light a pixel gets over the ambient, however many lights fall on
-    /// it: about one full light, so where torches and spells overlap the ground
-    /// gets a little brighter and no more, as the engine's `lights_max` holds it.
+    /// The light over the ambient past which overlapping lights stop adding in
+    /// full: one full light, as the engine's `lights_max` holds it for Logger.
     pub light_max: Color,
+    /// How much more past `light_max` overlapping lights may reach: the engine's
+    /// `lights_soft` eases them into it, half of it a whole light past the most,
+    /// never all of it.
+    pub light_room: Color,
     pub wizard: WizardTuning,
     pub spells: SpellsTuning,
     pub zombie: ZombieTuning,

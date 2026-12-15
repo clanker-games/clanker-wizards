@@ -17,7 +17,7 @@ v0.3, dated today, and commits nothing. -->
 - A wizard who is down stands up when a friend stays beside them. If every wizard is down, the farm falls and starts again.
 - A friend who joins during a wave watches until it ends.
 - Every spell lights up the dusk: firebolts trail embers and smoke, frost orbs spin and show where they will land, and the nova bends the ground as its ring goes out.
-- However many spells cross, the light where they meet stays at one full light, so a crowd of spells no longer burns the farm white.
+- Where spells cross, their light gets a little brighter and no more, so a crowd of spells no longer burns the farm white.
 
 ## Interface
 
