@@ -1347,9 +1347,11 @@ seconds = 0.04
 level = 0.4
 
 # A walker crouches to lunge: a wet snarl rising in its throat, heard only by
-# the one it is coming for, so it is the tell to dash.
+# the one it is coming for, so it is the tell to dash. 30% louder than it was
+# first set, 3.8 dB, as the owner asked (2026-12-15), as loudness doubles
+# every 10 dB.
 [lunge]
-energy = -27.0
+energy = -23.2
 seed = 53
 vary = 1.0
 

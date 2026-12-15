@@ -38,6 +38,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The game now comes for Macs with Apple silicon, beside Windows, Linux and the browser. The first time, macOS refuses to open it: choose "Open Anyway" in System Settings, Privacy & Security. Installed by the launcher, it opens with no question.
 - The three choices stand across the middle of the screen in a breather, each with what it does, the spell it goes on and its ranks; click one to take it.
 - Click a new spell, then press the button of the slot to put it in (left button, right button or Space), or click that slot. The three slots show under the card with how many of their upgrades would stay.
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.

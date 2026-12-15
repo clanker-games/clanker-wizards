@@ -654,4 +654,5 @@ crypt and the way down to it, then the lich's wave and the dawn.
 ### M8: a release
 
 Sound for everything, release notes, the engine pinned at its newest main
-with Mac builds (A154), and a tag that ships.
+with Mac builds (A154), and a tag that ships. The Mac build is in the
+workflow from 2026-12-15, on engine efb4643, which has A154.
