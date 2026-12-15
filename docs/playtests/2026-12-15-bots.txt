@@ -244,3 +244,13 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     cancel. Three wizards did not beat the lich this time (two of five
     before), a matter of five seeds; not tuned.
 
+
+17. The 32 runs again at 370990a, after a slow that ran out stopped biting
+    harder than the next (a deep chill's share no longer sticks): none
+    stuck.
+    1 wizard:  fell in waves 7 to 13
+    2 wizards: fell in waves 9 to 14
+    3 wizards: one dawn, the rest fell in waves 13 to 15
+    4 wizards: seven dawns of eight (three at step 15), one fell to the lich
+    Read: four bots swing between three and seven dawns of eight with the
+    cards they draw; the rest as at step 15.
