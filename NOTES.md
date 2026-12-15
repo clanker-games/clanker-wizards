@@ -13,9 +13,13 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
-- The snarl of a walker crouching to lunge at you is much quieter.
-
 ## Fixes
+
+# v0.3 · 2026-12-15
+
+## Interface
+
+- The snarl of a walker crouching to lunge at you is much quieter.
 
 # v0.2 · 2026-12-15
 
