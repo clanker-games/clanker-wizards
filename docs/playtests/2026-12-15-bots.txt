@@ -383,3 +383,5 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     feet, and they lose few hearts that a heart more would keep. Nothing
     changed: Twin's weight (2) or its `each` is an owner call, and a play
     should say whether players feel the boons where bots do not.
+    And in `no_run_sticks` (120 whole runs, one to four bots, seeds 100 to
+    129): Power first reaches the dawn 29 times, Twin first 52.
