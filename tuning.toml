@@ -32,6 +32,13 @@ lone_stands = 0
 lone_reach = 32.0
 lone_push = 110.0
 
+[spells]
+# A bolt that meets a wall no steeper than this, in pixels into it for each
+# pixel along its face (0.25 is 14 degrees), slides along it instead of
+# bursting: a fan of Twin fired down a lane two cells wide would otherwise
+# burst on both sides of it.
+graze = 0.25
+
 [spells.firebolt]
 # Damage is in the points of a zombie's health.
 damage = 20

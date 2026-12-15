@@ -99,6 +99,11 @@ pub struct WizardTuning {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpellsTuning {
+    /// The steepest a bolt may meet a wall and slide along it rather than
+    /// burst, in pixels into the wall a pixel along its face: a bolt fired
+    /// down a lane goes down it. 0, no sliding, in a replay made before it.
+    #[serde(default)]
+    pub graze: f32,
     pub firebolt: FireboltTuning,
     pub frost: FrostTuning,
     pub nova: NovaTuning,

@@ -490,3 +490,52 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
         wizards::spells::MOST_ICE + wizards::spells::MOST_PATCHES
     );
 }
+
+/// Seat 0's wizard in the town with its middle at `feet`, casting slot 0
+/// once toward `way`: each of its bolts' steps in the air.
+fn bolts_in_town(slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
+    let tuning = Tuning {
+        start: "town".into(),
+        ..Tuning::default()
+    };
+    let mut world = World::new(1, tuning);
+    world.seats[0].slots[0] = slot;
+    let body = &mut world.seats[0].wizard.body;
+    body.x = (feet.x - body.w as f32 / 2.0).round() as i32;
+    body.y = (feet.y - body.h as f32 / 2.0).round() as i32;
+    let mut flown: std::collections::BTreeMap<u32, u32> = Default::default();
+    for step in 0..90 {
+        let camera = wizards::view::camera_of(&world, 0);
+        let ground = world.seats[0].wizard.center() + way * 60.0;
+        let at = ground + wizards::wizards::HAND - camera;
+        let mut held = inputs(Input::NONE);
+        held[0].pointer = Some((at.x.round() as i32, at.y.round() as i32));
+        held[0].mouse_left = step == 0;
+        run(&mut world, 1, held);
+        for bolt in world.bolts.iter().filter(|bolt| bolt.by == 0) {
+            flown.insert(bolt.id, bolt.age);
+        }
+    }
+    flown.into_values().collect()
+}
+
+#[test]
+fn a_fan_fired_down_a_lane_goes_down_it_and_a_wall_ahead_still_stops_it() {
+    let life = Tuning::default().spells.firebolt.life;
+    let mut twin = Slot::of(Spell::Firebolt);
+    twin.ranks[Upgrade::Twin.index()] = 2;
+    // The lane along the town's south wall is two cells wide, y 248 to 264:
+    // from its middle the fan's outer bolts meet its sides, and slide.
+    let down_lane = bolts_in_town(twin, vec2(24.0, 256.0), vec2(1.0, 0.0));
+    assert_eq!(down_lane.len(), 3, "{down_lane:?}");
+    assert!(
+        down_lane.iter().all(|&age| age == life - 1),
+        "{down_lane:?}"
+    );
+    // Up the lane by the west wall, too, from beside the wall.
+    let by_wall = bolts_in_town(twin, vec2(12.0, 200.0), vec2(0.0, -1.0));
+    assert!(by_wall.iter().all(|&age| age == life - 1), "{by_wall:?}");
+    // Fired at the south wall a little off square, they burst on it.
+    let at_wall = bolts_in_town(twin, vec2(240.0, 256.0), vec2(0.4, 1.0).normalized());
+    assert!(at_wall.iter().all(|&age| age < 10), "{at_wall:?}");
+}

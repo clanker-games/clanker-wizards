@@ -1127,18 +1127,21 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
 /// it has not struck. Then it jumps if it may, goes on if it pierces, or ends.
 /// Whether it is still in the air.
 fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
+    let before = bolt.pos;
     bolt.pos += bolt.vel * DT;
     bolt.age += 1;
+    let mut wall = in_wall(world, bolt.pos);
+    if wall && let Some(along) = graze(world, before, bolt.vel) {
+        bolt.vel = along;
+        bolt.pos = before + along * DT;
+        wall = in_wall(world, bolt.pos);
+    }
     let struck = (0..world.zombies.len()).find(|&index| {
         let zombie = &world.zombies[index];
         zombie.health > 0
             && zombie.body.center().distance(bolt.pos) < BOLT_REACH
             && !bolt.struck.contains(&zombie.id)
     });
-    let wall = match world.map.cell_at(bolt.pos) {
-        Some(cell) => world.map.is_solid(cell),
-        None => true,
-    };
     if struck.is_some() || wall {
         let tick = world.tick;
         let at = bolt.pos + HAND;
@@ -1210,6 +1213,34 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     }
     bolt.pierce -= 1;
     !wall && bolt.age < bolt.life
+}
+
+/// Whether a bolt at `pos` is in a wall, or off the map.
+fn in_wall(world: &World, pos: Vec2) -> bool {
+    world
+        .map
+        .cell_at(pos)
+        .is_none_or(|cell| world.map.is_solid(cell))
+}
+
+/// The way a bolt at `from` flying `vel` goes on when its step runs it into
+/// a wall's face no steeper than `graze`: along the face, as fast. None
+/// when it meets the wall steeper than that, or at a corner, and bursts.
+fn graze(world: &World, from: Vec2, vel: Vec2) -> Option<Vec2> {
+    let (speed, slope) = (vel.length(), world.tuning.spells.graze);
+    let step = vel * DT;
+    let across_x = in_wall(world, from + vec2(step.x, 0.0));
+    let across_y = in_wall(world, from + vec2(0.0, step.y));
+    match (across_x, across_y) {
+        // A face along x, met flying into it along y; or one along y.
+        (false, true) if vel.y.abs() <= vel.x.abs() * slope => {
+            Some(vec2(vel.x.signum() * speed, 0.0))
+        }
+        (true, false) if vel.x.abs() <= vel.y.abs() * slope => {
+            Some(vec2(0.0, vel.y.signum() * speed))
+        }
+        _ => None,
+    }
 }
 
 /// A ward takes a bite or a splash for seat `seat`'s wizard: one hit off it,

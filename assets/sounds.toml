@@ -6,6 +6,9 @@
 [firebolt]
 preset = "laser"
 seed = 3
+# Cast most of all: 7 dB under where the preset leaves it (-23.4), heard as
+# about 40% quieter (playtest, 2026-12-15).
+energy = -30.8
 
 # A frost orb is thrown, and bursts where it lands.
 [frost_throw]
