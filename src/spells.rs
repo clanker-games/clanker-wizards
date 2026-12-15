@@ -10,6 +10,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::picks::{self, UPGRADES};
 use crate::wizards::{CAST_SHOW, HAND};
 use crate::{Event, SEATS, SpellsTuning, World, zombies};
 
@@ -74,6 +75,20 @@ impl Spell {
         }
     }
 
+    /// Whether it does damage, which Power adds to.
+    pub fn hurts(self) -> bool {
+        true
+    }
+
+    /// Its name on a panel, twelve letters at most.
+    pub fn name(self) -> &'static str {
+        match self {
+            Spell::Firebolt => "FIREBOLT",
+            Spell::Frost => "FROST ORB",
+            Spell::Nova => "ARCANE NOVA",
+        }
+    }
+
     /// Its word in the bar of keys.
     pub fn word(self) -> &'static str {
         match self {
@@ -125,20 +140,28 @@ pub const SLOTS: usize = 3;
 /// The name of each slot's button in the bar of keys.
 pub const BUTTONS: [&str; SLOTS] = ["LMB", "RMB", "Space"];
 
-/// One slot of a seat: the spell its button casts.
+/// One slot of a seat: the spell its button casts, and the ranks of each
+/// upgrade it holds, by [`picks::Upgrade::index`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Slot {
     pub spell: Spell,
+    pub ranks: [u8; UPGRADES],
 }
 
 impl Slot {
+    /// A slot of `spell` with no ranks.
+    pub const fn of(spell: Spell) -> Slot {
+        Slot {
+            spell,
+            ranks: [0; UPGRADES],
+        }
+    }
+
     /// What a wizard starts a run with, one spell of each shape.
     pub const START: [Slot; SLOTS] = [
-        Slot {
-            spell: Spell::Firebolt,
-        },
-        Slot { spell: Spell::Frost },
-        Slot { spell: Spell::Nova },
+        Slot::of(Spell::Firebolt),
+        Slot::of(Spell::Frost),
+        Slot::of(Spell::Nova),
     ];
 }
 
@@ -282,26 +305,39 @@ pub const SMOKE: Emitter = Emitter {
 };
 
 /// Every wizard that is up casts the spell of each slot whose button it holds
-/// and whose wait is over, in the order of the seats.
+/// and whose wait is over, in the order of the seats. While its card is up a
+/// seat casts nothing, and a button held as the card goes is not read until
+/// it is let go.
 pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
         let slot = &world.seats[seat];
         if !slot.in_play() || slot.wizard.down {
             continue;
         }
+        if picks::card_up(world, seat) {
+            world.seats[seat].latched = std::array::from_fn(|button| holds(button, input));
+            continue;
+        }
         for index in 0..SLOTS {
+            if world.seats[seat].latched[index] {
+                if holds(index, input) {
+                    continue;
+                }
+                world.seats[seat].latched[index] = false;
+            }
             if !holds(index, input) || world.seats[seat].wizard.waits[index] > 0 {
                 continue;
             }
-            let spell = world.seats[seat].slots[index].spell;
-            if cast_one(world, seat, spell) {
+            let slot = world.seats[seat].slots[index];
+            let spell = slot.spell;
+            if cast_one(world, seat, slot) {
                 let tick = world.tick;
                 let hand = world.seats[seat].wizard.hand();
                 let seed = (seat * 3 + index) as u32;
                 world
                     .bursts
                     .push(Burst::new(spell.cast_sparks(), hand, tick, seed));
-                let wait = world.tuning.spells.wait_of(spell);
+                let wait = slot.wait_of(&world.tuning);
                 let wizard = &mut world.seats[seat].wizard;
                 wizard.cast_spell = spell;
                 wizard.waits[index] = wait;
@@ -315,17 +351,19 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     }
 }
 
-/// Casts `spell` for `seat`, or nothing when the air is full. What it puts in
-/// the air is given its numbers here, from the tuning as it is now.
-fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
+/// Casts the spell in `slot` for `seat`, or nothing when the air is full.
+/// What it puts in the air is given its numbers here, from the tuning as it
+/// is now and the slot's ranks.
+fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
     let wizard = world.seats[seat].wizard.clone();
     let by = seat as u32;
-    match spell {
+    let tuned = &world.tuning;
+    match slot.spell {
         Spell::Firebolt => {
             if world.bolts.len() >= MOST_BOLTS {
                 return false;
             }
-            let tuning = world.tuning.spells.firebolt.clone();
+            let tuning = tuned.spells.firebolt.clone();
             let aim = wizard.aim();
             world.bolts.push(Bolt {
                 id: world.ids.next_id(),
@@ -333,7 +371,7 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
                 pos: wizard.center() + aim * 3.0,
                 vel: aim * tuning.speed,
                 age: 0,
-                damage: tuning.damage,
+                damage: slot.damage(tuned, tuning.damage),
                 life: tuning.life,
             });
         }
@@ -345,7 +383,9 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
             let from = wizard.center();
             let at = wizard.aim_ground();
             let toward = at - from;
-            let tuning = world.tuning.spells.frost.clone();
+            let tuning = tuned.spells.frost.clone();
+            let damage = slot.damage(tuned, tuning.damage);
+            let reach = slot.reach(tuned, tuning.reach);
             let to = if toward.length() > tuning.range {
                 from + toward.normalized() * tuning.range
             } else {
@@ -358,26 +398,28 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
                 to,
                 age: 0,
                 flight: tuning.flight,
-                damage: tuning.damage,
-                reach: tuning.reach,
+                damage,
+                reach,
                 slow_steps: tuning.slow_steps,
             });
         }
         Spell::Nova => {
-            let tuning = world.tuning.spells.nova.clone();
+            let tuning = tuned.spells.nova.clone();
+            let damage = slot.damage(tuned, tuning.damage);
+            let reach = slot.reach(tuned, tuning.reach);
             let center = wizard.center();
             let tick = world.tick;
             world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
             world.blasts.push(Blast {
                 kind: BlastKind::Arcane,
                 pos: center,
-                reach: tuning.reach,
+                reach,
                 age: 0,
             });
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - center;
                 let distance = away.length();
-                if distance > tuning.reach {
+                if distance > reach {
                     continue;
                 }
                 let way = if distance > 0.0 {
@@ -386,7 +428,7 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
                     vec2(1.0, 0.0)
                 };
                 world.zombies[index].knock = way * tuning.push;
-                zombies::hurt(world, index, tuning.damage, by);
+                zombies::hurt(world, index, damage, by);
             }
         }
     }

@@ -56,3 +56,8 @@ preset = "bell"
 seed = 3
 pitch = 0.5
 stretch = 2.0
+
+# This seat took a panel off its card.
+[picked]
+preset = "powerup"
+seed = 6

@@ -6,9 +6,10 @@
 
 use engine::prelude::*;
 
+use crate::picks::{self, Choice, PANELS};
 use crate::spells::{BUTTONS, SLOTS};
 use crate::wizards::Wizard;
-use crate::{Phase, SEATS, World, fx};
+use crate::{Phase, SEATS, World, fx, waves};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -275,6 +276,9 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
         }
+        Phase::Breather if waves::held_for_a_pick(world) && waves.timer == 0 => {
+            format!("WAVE {} HELD  PICKING", waves.wave)
+        }
         Phase::Breather => format!("WAVE {} HELD  NEXT IN {}", waves.wave, seconds(waves.timer)),
         Phase::Fallen => format!("FALLEN AT WAVE {}", waves.wave),
     };
@@ -319,7 +323,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         for slot in 0..SLOTS {
             let spell = own.slots[slot].spell;
             let glow = fx::colors_of(spell)[1];
-            let wait = world.tuning.spells.wait_of(spell);
+            let wait = own.slots[slot].wait_of(&world.tuning);
             let at = vec2(4.0 + slot as f32 * 16.0, 154.0);
             let square = Rect::new(at.x, at.y, 12.0, 12.0);
             d.rect(square, INK).tag("slot", slot as u32);
@@ -347,6 +351,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             Phase::Wave if waves.in_phase < 100 => {
                 centered(d, 52.0, format!("WAVE {}", waves.wave), 2, BONE);
             }
+            Phase::Breather if picks::card_up(world, seat) => {}
             Phase::Breather if waves.in_phase < 100 => {
                 centered(d, 52.0, "HELD".to_string(), 2, BONE);
             }
@@ -363,6 +368,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
+    if picks::card_up(world, seat) {
+        card(world, seat, d);
+    }
+
     // Each button is named for the spell in its slot.
     let mut hints = vec![Hint::key("WASD", "walk")];
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
@@ -371,11 +380,94 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     BAR.draw(&BAR.fit(hints), d);
 }
 
-/// Crosshairs where the mouse is, in the seat's robe.
-pub fn cursor(seat: usize, pointer: Option<(i32, i32)>, d: &mut DrawList) {
+/// Text across the middle of `panel`, its top at `y` within it.
+fn panel_line(d: &mut DrawList, panel: Rect, y: f32, text: &str, color: Color, index: u32) {
+    let width = 8.0 * text.len() as f32;
+    let x = (panel.x + (panel.w - width) / 2.0).floor();
+    d.text(vec2(x, panel.y + y), text.to_string(), color)
+        .tag("card_text", index);
+}
+
+/// The seat's card: a word over it, and a panel for each choice, with its
+/// icon in its spell's glow, its name, what a rank does, the slot it goes in
+/// and its ranks as pips.
+fn card(world: &World, seat: usize, d: &mut DrawList) {
+    let own = &world.seats[seat];
+    let Some(card) = &own.card else {
+        return;
+    };
+    let owed = picks::owed(world, seat);
+    let title = if owed > 1 {
+        format!("PICK ONE  ({owed} TO PICK)")
+    } else {
+        "PICK ONE".to_string()
+    };
+    centered(d, 26.0, title, 1, BONE);
+    for (index, (choice, panel)) in card.choices.iter().zip(PANELS).enumerate() {
+        let index = index as u32;
+        let Choice::Upgrade { slot, upgrade } = *choice;
+        let held = own.slots[slot as usize % SLOTS];
+        let glow = fx::colors_of(held.spell);
+        d.rect(panel, INK.with_alpha(235)).tag("panel", index);
+        d.rect_outline(panel, glow[0]).tag("panel", index);
+
+        // The icon: an orb of the spell's glow, its core bright.
+        let icon = vec2(panel.center().x, panel.y + 11.0);
+        d.circle(icon, 6.0, glow[1]).tag("card_icon", index);
+        d.circle(icon, 3.0, glow[3]).tag("card_icon", index);
+
+        panel_line(d, panel, 21.0, upgrade.name(), BONE, index);
+        let [first, second] = upgrade.says();
+        panel_line(d, panel, 33.0, first, DIM, index);
+        panel_line(d, panel, 43.0, second, DIM, index);
+        // The spell it goes on, in its glow, and that slot's button in the corner.
+        panel_line(d, panel, 55.0, held.spell.name(), glow[2], index);
+        d.text(
+            vec2(panel.x + 3.0, panel.y + 3.0),
+            BUTTONS[slot as usize % SLOTS],
+            DIM,
+        )
+        .tag("card_text", index);
+
+        // A pip for each rank it may reach: those held, the one it gives, the rest.
+        let most = world.tuning.upgrades.of(upgrade).most as u32;
+        let rank = held.rank(upgrade) as u32;
+        let width = most as f32 * 7.0 - 2.0;
+        let left = (panel.x + (panel.w - width) / 2.0).floor();
+        for pip in 0..most {
+            let at = Rect::new(left + pip as f32 * 7.0, panel.y + 67.0, 5.0, 4.0);
+            let color = if pip < rank {
+                glow[2]
+            } else if pip == rank {
+                BONE
+            } else {
+                HEART_GONE
+            };
+            d.rect(at, color).tag("pip", index);
+        }
+    }
+}
+
+/// Crosshairs where the mouse is, in the seat's robe, and the panel of the
+/// seat's card under it lit, from the mouse as it is so the light never
+/// trails the hand.
+pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut DrawList) {
     let Some((x, y)) = pointer else {
         return;
     };
+    if picks::card_up(world, seat) {
+        let count = world.seats[seat]
+            .card
+            .as_ref()
+            .map_or(0, |card| card.choices.len());
+        if let Some(index) = picks::panel_at(pointer, count) {
+            let panel = PANELS[index];
+            d.rect_outline(panel, BONE).tag("panel_lit", index as u32);
+            let inner = Rect::new(panel.x + 1.0, panel.y + 1.0, panel.w - 2.0, panel.h - 2.0);
+            d.rect_outline(inner, BONE.with_alpha(140))
+                .tag("panel_lit", index as u32);
+        }
+    }
     let at = vec2(x as f32, y as f32);
     let color = ROBE_COLORS[seat.min(SEATS - 1)];
     for (from, to) in [

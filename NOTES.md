@@ -11,7 +11,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- After each wave held, every wizard picks one of three upgrades for a spell they hold: Power hits harder, Quick hands casts sooner, Reach widens a frost orb's or a nova's burst. The next wave waits for the last wizard to choose, up to thirty seconds.
+- The team's level is the waves it has held. If the farm falls, the upgrades go with it.
+
 ## Interface
+
+- The three choices stand across the middle of the screen in a breather, each with what it does, the spell it goes on and its ranks; click one to take it.
 
 ## Fixes
 

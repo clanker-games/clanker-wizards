@@ -5,8 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::spells::Slot;
-use crate::{Event, SEATS, WavesTuning, World, Zombie, wizards};
+use crate::{Event, SEATS, WavesTuning, World, Zombie, picks, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +38,8 @@ pub struct Waves {
     pub size: u32,
     /// Zombies that have come in so far this wave, which gate is next.
     pub came: u32,
+    /// The team's level: the waves held this run, which a fall takes.
+    pub level: u32,
     /// Counts over the whole game.
     pub held: u32,
     pub falls: u32,
@@ -58,6 +59,7 @@ impl Waves {
             next_in: 0,
             size: 0,
             came: 0,
+            level: 0,
             held: 0,
             falls: 0,
             downed: 0,
@@ -87,7 +89,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     match world.waves.phase {
         Phase::Lead | Phase::Breather => {
             world.waves.timer = world.waves.timer.saturating_sub(1);
-            if world.waves.timer == 0 && world.in_play().next().is_some() {
+            if world.waves.timer == 0 && world.in_play().next().is_some() && !held_for_a_pick(world)
+            {
                 start_wave(world, events);
             }
         }
@@ -112,6 +115,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
             if world.waves.to_come == 0 && world.zombies.is_empty() {
                 world.waves.held += 1;
+                world.waves.level += 1;
                 events.push(Event::WaveHeld {
                     wave: world.waves.wave,
                 });
@@ -126,6 +130,14 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
         }
     }
+}
+
+/// Whether the breather waits on: a wizard in play still owes a pick, and
+/// the breather has not lasted its most.
+pub fn held_for_a_pick(world: &World) -> bool {
+    world.waves.phase == Phase::Breather
+        && world.waves.in_phase < world.tuning.picks.hold
+        && picks::anyone_owes(world)
 }
 
 fn start_wave(world: &mut World, events: &mut Vec<Event>) {
@@ -175,15 +187,15 @@ fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
 }
 
 /// After a fall: the map is cleared, every seat has the spells a run starts
-/// with, those here stand at their start, and the run begins again from the
-/// lead-in.
+/// with and none of its picks, those here stand at their start, and the run
+/// begins again from the lead-in at level 0.
 fn start_over(world: &mut World) {
     world.zombies.clear();
     world.bolts.clear();
     world.orbs.clear();
     world.blasts.clear();
+    picks::forget(world);
     for seat in 0..SEATS {
-        world.seats[seat].slots = Slot::START;
         if world.seats[seat].here {
             wizards::bring_in(world, seat);
         }
@@ -191,6 +203,7 @@ fn start_over(world: &mut World) {
     let first = world.tuning.waves.first;
     let waves = &mut world.waves;
     waves.wave = 0;
+    waves.level = 0;
     waves.to_come = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);

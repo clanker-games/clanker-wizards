@@ -142,7 +142,10 @@ fn a_wizard_walks_into_a_gate_and_stops_at_the_map_s_edge() {
             "left" => body.x == bounds.x,
             _ => body.right() == bounds.right(),
         };
-        assert!(flush, "the wizard stopped short of the {edge} edge at {body:?}");
+        assert!(
+            flush,
+            "the wizard stopped short of the {edge} edge at {body:?}"
+        );
     }
 }
 
@@ -202,7 +205,7 @@ fn each_spell_hurts_a_zombie_in_its_way() {
 
 /// A seat's slots, from the spell on each button.
 fn slots(spells: [Spell; 3]) -> [Slot; 3] {
-    spells.map(|spell| Slot { spell })
+    spells.map(Slot::of)
 }
 
 /// The spells seat 0 cast, in the order of `events`.
@@ -539,7 +542,8 @@ fn a_wave_held_gives_a_breather_and_the_hearts_back_and_the_next_is_bigger() {
     assert_eq!(world.waves.phase, Phase::Breather);
     assert_eq!(world.seats[0].wizard.hearts, world.tuning.wizard.hearts);
 
-    let steps = world.tuning.waves.breather;
+    // Nobody takes a pick, so the breather holds to its most, then the wave comes.
+    let steps = world.tuning.picks.hold;
     let events = run(&mut world, steps, inputs(1, Input::NONE));
     let started = events.iter().find_map(|event| match *event {
         Event::WaveStarted { wave, zombies, .. } => Some((wave, zombies)),
@@ -634,8 +638,9 @@ fn a_new_seat_watches_a_wave_out_and_one_who_left_comes_straight_back() {
     assert!(events.contains(&Event::Left { seat: 1 }));
     assert!(!world.seats[1].in_play());
 
-    // During wave 2 it comes back, and plays at once.
-    let steps = world.tuning.waves.breather;
+    // During wave 2 it comes back, and plays at once. The breather holds to
+    // its most for the pick nobody takes.
+    let steps = world.tuning.picks.hold;
     run(&mut world, steps, inputs(1, Input::NONE));
     assert_eq!(world.waves.phase, Phase::Wave);
     let events = run(&mut world, 1, inputs(2, Input::NONE));

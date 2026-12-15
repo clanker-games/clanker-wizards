@@ -15,6 +15,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 pub mod fx;
+pub mod picks;
 pub mod scenarios;
 pub mod spells;
 pub mod view;
@@ -22,6 +23,7 @@ pub mod waves;
 pub mod wizards;
 pub mod zombies;
 
+pub use picks::{Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
@@ -56,6 +58,8 @@ pub struct Tuning {
     pub spells: SpellsTuning,
     pub zombie: ZombieTuning,
     pub waves: WavesTuning,
+    pub picks: PicksTuning,
+    pub upgrades: UpgradesTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -192,6 +196,8 @@ pub enum Event {
     Watching { seat: u32 },
     /// Seat `seat`'s player left, and its wizard is gone.
     Left { seat: u32 },
+    /// Seat `by` took `choice` off its card.
+    Picked { by: u32, choice: Choice },
 }
 
 /// The whole state of the game.
@@ -334,12 +340,14 @@ impl Game for World {
         self.bursts.retain(|burst| !burst.finished(tick));
 
         wizards::arrive_and_leave(self, &held, events);
+        picks::take(self, &held, events);
         wizards::step(self, &held);
         spells::cast(self, &held, events);
         spells::step(self, events);
         zombies::step(self, events);
         wizards::revive(self, events);
         waves::step(self, events);
+        picks::deal(self);
         self.prev = held;
     }
 
@@ -354,7 +362,7 @@ impl Game for World {
     }
 
     fn draw_cursor(&self, seat: u32, pointer: Option<(i32, i32)>, d: &mut DrawList) {
-        view::cursor(seat as usize, pointer, d);
+        view::cursor(self, seat as usize, pointer, d);
     }
 
     fn sound(event: &Event) -> Option<&'static str> {
@@ -378,6 +386,7 @@ impl Game for World {
             Event::WaveStarted { .. } => Some("wave_start"),
             Event::WaveHeld { .. } => Some("wave_held"),
             Event::Fallen { .. } => Some("fallen"),
+            Event::Picked { by, .. } if by == seat => Some("picked"),
             _ => None,
         }
     }
@@ -443,6 +452,32 @@ impl Game for World {
                 ));
             }
         }
+        for (index, seat) in self.seats.iter().enumerate() {
+            for slot in &seat.slots {
+                for upgrade in Upgrade::ALL {
+                    let most = self.tuning.upgrades.of(upgrade).most;
+                    if slot.rank(upgrade) > most {
+                        return Err(format!(
+                            "seat {index}'s {:?} has {} ranks of {upgrade:?}, more than {most}",
+                            slot.spell,
+                            slot.rank(upgrade)
+                        ));
+                    }
+                    if slot.rank(upgrade) > 0 && !upgrade.fits(slot.spell) {
+                        return Err(format!(
+                            "seat {index}'s {:?} holds {upgrade:?}, which does not fit it",
+                            slot.spell
+                        ));
+                    }
+                }
+            }
+            if seat.picked > self.waves.level {
+                return Err(format!(
+                    "seat {index} made {} picks at level {}",
+                    seat.picked, self.waves.level
+                ));
+            }
+        }
         if let Some(burst) = self.bursts.iter().find(|burst| burst.finished(self.tick)) {
             return Err(format!("a finished burst is kept: {burst:?}"));
         }
@@ -456,5 +491,6 @@ impl Game for World {
         goals.reach("a_wizard_down", self.waves.wizards_downed >= 1);
         goals.reach("a_revive", self.waves.revives >= 1);
         goals.reach("a_fall", self.waves.falls >= 1);
+        goals.reach("a_pick", self.seats.iter().any(|seat| seat.picked >= 1));
     }
 }

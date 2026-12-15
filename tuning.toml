@@ -64,3 +64,25 @@ first = 180
 fallen = 420
 # The most zombies on the farm at once.
 most = 320
+
+[picks]
+# The most steps a breather lasts while a wizard in play still owes a pick:
+# the breather's own ten seconds, held to thirty while someone chooses.
+hold = 1800
+
+# Each upgrade: what a rank adds as a share of the spell's own number, the
+# most ranks a slot may hold, and how often it is dealt against the others.
+[upgrades.power]
+each = 0.25
+most = 4
+weight = 3
+
+[upgrades.quick_hands]
+each = 0.125
+most = 4
+weight = 3
+
+[upgrades.reach]
+each = 0.2
+most = 3
+weight = 2

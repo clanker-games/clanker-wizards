@@ -4,6 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::picks::Card;
 use crate::spells::{SLOTS, Slot};
 use crate::{Event, Phase, SEATS, Spell, World, view};
 
@@ -35,6 +36,13 @@ pub struct Seat {
     /// wizard's: they stay while the seat is away, whoever comes back to it,
     /// and go back to the start only when the run does.
     pub slots: [Slot; SLOTS],
+    /// The picks it has made this run. It owes the team's level less these.
+    pub picked: u32,
+    /// The card it was dealt and has not taken a panel of yet. It stays the
+    /// seat's through a wave, to come back at the next breather the same.
+    pub card: Option<Card>,
+    /// Each slot's button, held when the card went: not read until let go.
+    pub latched: [bool; SLOTS],
     pub wizard: Wizard,
 }
 
@@ -45,6 +53,9 @@ impl Default for Seat {
             played: false,
             watching: false,
             slots: Slot::START,
+            picked: 0,
+            card: None,
+            latched: [false; SLOTS],
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }

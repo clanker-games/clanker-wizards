@@ -49,7 +49,18 @@
   changed in play: one script of 1,606 frames in the crowd gives the same
   82 events before and after. A slot holds no ranks yet: step 2 adds them
   with the first upgrades, where they first mean something.
-- Next: M2's step 2, the level, the picks owed and the card.
+- Done: M2's step 2, the level, the picks owed and the card (2026-12-15).
+  `src/picks.rs`: the team's level is the waves held this run; a seat owes
+  the level less the picks it made; in a breather each seat in play that
+  owes is dealt a card of up to three choices from the world's `Rng`, by
+  weight, none twice, each fitting its slot's spell and under its most. A
+  click on a panel (`PANELS`, read by the step and the view) takes it. The
+  card stays through a wave if left. The breather holds to `[picks] hold`
+  (30 s) while anyone owes. No cast while the card is up, nor from the press
+  that took it. A fall takes level, ranks and picks. Power, Quick hands and
+  Reach, in `[upgrades.*]`. `--set start=picks`. `tests/picks.rs`, 11
+  tests. Not yet played in a window.
+- Next: M2's step 3, the rest of the first upgrades and tougher waves.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -95,7 +106,7 @@ game that plays:
    and damage times ten. Nothing changes in play. Checks: M1's tests pass
    with the new numbers, and a wizard whose slots are set by a test casts
    what is in them.
-2. The level, the picks owed and the card, in a new `src/picks.rs`, with
+2. Done 2026-12-15. The level, the picks owed and the card, in a new `src/picks.rs`, with
    Power, Quick hands and Reach only. The panels' boxes are in one place,
    read by the step for the click and by the view for the picture. Checks: a
    wave held deals each seat in play three choices that differ and fit; a

@@ -3,10 +3,10 @@
 
 use engine::prelude::*;
 
-use crate::{Phase, World, Zombie, waves, wizards};
+use crate::{Phase, World, Zombie, picks, waves, wizards};
 
 /// Every start, the farm's own first.
-pub const STARTS: &[&str] = &["farm", "wave", "crowd", "breather", "storm"];
+pub const STARTS: &[&str] = &["farm", "wave", "crowd", "breather", "picks", "storm"];
 
 /// Sets `world`, new at the farm, to the start `name`.
 pub fn build(world: &mut World, name: &str) {
@@ -21,6 +21,22 @@ pub fn build(world: &mut World, name: &str) {
             world.waves.held = 1;
             world.waves.phase = Phase::Breather;
             world.waves.timer = world.tuning.waves.breather;
+        }
+        // Wave 2 held, every seat here dealt its card: the picks, for
+        // screenshots. Seat 1 is one pick behind, as a seat that missed one.
+        "picks" => {
+            for seat in 1..crate::SEATS {
+                wizards::bring_in(world, seat);
+            }
+            world.waves.wave = 2;
+            world.waves.held = 2;
+            world.waves.level = 2;
+            world.seats[0].picked = 1;
+            world.seats[2].picked = 1;
+            world.seats[3].picked = 1;
+            world.waves.phase = Phase::Breather;
+            world.waves.timer = world.tuning.waves.breather;
+            picks::deal(world);
         }
         // All four wizards in, wave 3 with a hundred zombies round them: the
         // stress test's start, with as many spells in the air as the rules let.
