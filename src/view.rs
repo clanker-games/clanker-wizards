@@ -502,10 +502,16 @@ pub fn gates(world: &World) -> Vec<Vec2> {
 /// first moments. Not before the way on opens, when no wave comes.
 pub fn warning(world: &World) -> bool {
     let waves = &world.waves;
+    // The lich's wave when none comes with it (`[zombie.cast] wave_share`).
+    let lich_alone = world.tuning.zombie.cast.wave_share < 0.01;
     match waves.phase {
         Phase::Lead => waves.timer <= WARN_BEFORE,
-        Phase::Breather => waves.timer <= WARN_BEFORE && !chapters::done(world),
-        Phase::Wave => waves.in_phase < WARN_INTO,
+        Phase::Breather => {
+            waves.timer <= WARN_BEFORE
+                && !chapters::done(world)
+                && !(lich_alone && crate::lich::due(world))
+        }
+        Phase::Wave => waves.in_phase < WARN_INTO && waves.size > 0,
         _ => false,
     }
 }

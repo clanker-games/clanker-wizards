@@ -323,16 +323,33 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
         assert_eq!(told, Some(world.waves.size), "the wave is told its size");
         world.waves.size
     };
-    let full = wizards::waves::size_of(&Tuning::default().waves, 15, 2);
+    let mut world = crypt_held(Tuning::default());
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let wizards = world.in_play().count() as u32;
+    let full = wizards::waves::size_of(&world.tuning.waves, world.waves.wave, wizards);
     assert_eq!(whole(1.0), full, "the whole wave as tuned");
     assert_eq!(whole(0.5), (full as f32 * 0.5).round() as u32);
-    // None comes with it but the lich and the dead it raises; and the wave
-    // still ends only when the lich is down.
+    // None comes with it but the lich: its wave goes on while it stands, and
+    // ends in the dawn when it is down.
     let mut tuning = Tuning::default();
     tuning.zombie.cast.wave_share = 0.0;
     let mut world = crypt_held(tuning);
-    run(&mut world, 300, inputs(2, Input::NONE));
+    run(&mut world, 120, inputs(2, Input::NONE));
     assert_eq!(world.waves.size, 0);
-    assert_eq!(world.waves.phase, Phase::Wave);
-    assert!(world.zombies.iter().all(|zombie| zombie.kind == Kind::Lich));
+    assert_eq!(
+        (world.waves.to_come, world.waves.came),
+        (0, 0),
+        "none but the lich"
+    );
+    assert_eq!(
+        world.waves.phase,
+        Phase::Wave,
+        "its wave goes on while it stands"
+    );
+    let index = lich_index(&world);
+    world.zombies[index].health = 1;
+    world.zombies[index].burn = 31;
+    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    assert!(events.contains(&Event::LichDown), "{events:?}");
+    assert_eq!(world.waves.phase, Phase::Dawn);
 }

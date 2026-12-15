@@ -18,7 +18,7 @@
 
 use engine::prelude::*;
 use wizards::picks::{PANELS, SLOT_BOXES};
-use wizards::view::camera_of;
+use wizards::view::{CANVAS_H, CANVAS_W, camera_of};
 use wizards::{Event, Phase, SEATS, Spell, Tuning, World};
 
 /// Steps a run may last before it is called: an hour of play.
@@ -70,6 +70,15 @@ fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
     (0..card.choices.len())
         .max_by_key(|&panel| (worth(&card.choices[panel]), std::cmp::Reverse(panel)))
         .unwrap_or(0)
+}
+
+/// A point on the screen as a player's pointer is: a canvas pixel, never
+/// off the canvas, as the window keeps the mouse.
+fn on_canvas(at: Vec2) -> (i32, i32) {
+    (
+        (at.x.round() as i32).clamp(0, CANVAS_W as i32 - 1),
+        (at.y.round() as i32).clamp(0, CANVAS_H as i32 - 1),
+    )
 }
 
 /// What the bot of `seat` holds this step.
@@ -242,7 +251,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     if let Some((_, far, at)) = target {
         let camera = camera_of(world, seat);
         let on = at - camera;
-        input.pointer = Some((on.x.round() as i32, on.y.round() as i32));
+        input.pointer = Some(on_canvas(on));
         let mut press = [far < 150.0, far < 120.0, danger < 40.0];
         for (slot, held) in press.iter_mut().enumerate() {
             match here.slots[slot].spell {
@@ -258,7 +267,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             .find(|&slot| here.slots[slot].spell == Spell::Blink && wizard.waits[slot] == 0);
         if let Some(slot) = blink.filter(|_| danger < 20.0 && away.length() > 0.05) {
             let to = me + away.normalized() * 64.0 + wizards::wizards::HAND - camera;
-            input.pointer = Some((to.x.round() as i32, to.y.round() as i32));
+            input.pointer = Some(on_canvas(to));
             press = [false; 3];
             press[slot] = true;
         }
@@ -794,7 +803,11 @@ fn whole_run() -> Script {
 /// changing the seed.
 #[test]
 fn a_whole_run_of_four_bots_reaches_the_dawn_with_every_step_checked() {
-    let run = engine::prelude::Run::<World>::new(1, Tuning::default(), whole_run());
+    let script = whole_run();
+    script
+        .check_input::<World>()
+        .expect("every input is one a player could give");
+    let run = engine::prelude::Run::<World>::new(1, Tuning::default(), script);
     let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
     assert!(frame.is_some(), "four bots did not reach the dawn");
 }

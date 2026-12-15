@@ -398,9 +398,10 @@ fn into_the_way(seat: u32, frame: u64) -> Input {
 #[test]
 fn four_wizards_going_on_through_the_way_end_on_the_world_sim_gives() {
     // The farm's way open, two wizards walking into it and two more coming
-    // in away from it: the team waits for them, then goes on to the town,
-    // its map loaded and all four brought to its starts, while every frame
-    // is stepped again across the move.
+    // in away from it and never walking to it: the team goes on to the town
+    // when the wait for stragglers runs out (about frame 311), its map loaded
+    // and all four brought to its starts, while every frame is stepped again
+    // across the move.
     let tuning = Tuning {
         start: "at_way".into(),
         ..Tuning::default()
@@ -440,7 +441,7 @@ fn four_wizards_going_on_through_the_way_end_on_the_world_sim_gives() {
 
 #[test]
 fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
-    // The lich falls in half a second, the dawn comes, and the run starts
+    // The lich falls half a second in, the dawn comes, and the run starts
     // again at the farm, its map loaded again and its first wave coming in,
     // with four wizards walking and casting through all of it.
     let mut tuning = Tuning {
@@ -479,6 +480,22 @@ fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
     );
     assert_eq!(state.chapter, 0, "the run started again at the farm");
     assert!(state.waves.won > 0, "{:?}", state.waves);
+    assert_eq!(state.waves.wave, 1, "the new run's first wave");
+    assert_eq!(state.waves.phase, wizards::Phase::Wave);
+    // The lich fell well inside the frames stepped again, not on the first.
+    let mut world = World::new(1, tuning.clone());
+    let mut fell = None;
+    for frame in 0..120 {
+        let mut events = Vec::new();
+        let inputs: Vec<Input> = (0..SEATS as u32).map(|seat| held(seat, frame)).collect();
+        world.step_players(&inputs, &mut events);
+        if events.contains(&wizards::Event::LichDown) {
+            fell = Some(frame);
+            break;
+        }
+    }
+    let fell = fell.expect("the lich fell");
+    assert!(fell >= 20, "the lich fell at frame {fell}");
     assert!(wizards::lich::lich(&state).is_none());
     assert_eq!(state.in_play().count(), 4);
 }

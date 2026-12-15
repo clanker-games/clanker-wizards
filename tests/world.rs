@@ -823,8 +823,13 @@ fn the_gates_a_wave_comes_by_are_marked_before_it_comes() {
     assert_eq!(marks(&world), (0..gates.len() as u32).collect::<Vec<_>>());
     // Into the wave a moment, then gone.
     world.waves.phase = Phase::Wave;
+    world.waves.size = 10;
     world.waves.in_phase = wizards::view::WARN_INTO - 1;
     assert_eq!(marks(&world).len(), gates.len());
+    // A wave with nobody in it (the lich's, at a share of none) marks nothing.
+    world.waves.size = 0;
+    assert!(marks(&world).is_empty());
+    world.waves.size = 10;
     world.waves.in_phase = wizards::view::WARN_INTO;
     assert!(marks(&world).is_empty());
 }

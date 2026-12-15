@@ -170,7 +170,9 @@ pub fn build(world: &mut World, name: &str) {
             let lich = world.zombies.iter_mut().find(|z| z.kind == Kind::Lich);
             let lich = lich.expect("the lich rose");
             lich.health = 1;
-            lich.burn = 31;
+            // Burning ticks every 30 steps of the burn left: from 60 the
+            // first tick, the one that downs it, is at step 30.
+            lich.burn = 60;
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }

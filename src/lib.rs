@@ -853,13 +853,19 @@ impl Game for World {
         place.quality("held", self.waves.held as i32);
         place.quality("downed", self.waves.downed as i32);
         place.quality("hearts", first.map_or(0, |wizard| wizard.hearts as i32));
-        place.at(feet.x as i32, feet.y as i32);
+        // Its dot on the search's picture: the map squeezed to the canvas.
+        let bounds = self.bounds();
+        let dot = vec2(
+            (feet.x - bounds.x) * view::CANVAS_W / bounds.w.max(1.0),
+            (feet.y - bounds.y) * view::CANVAS_H / bounds.h.max(1.0),
+        );
+        place.at(dot.x as i32, dot.y as i32);
     }
 
     /// What random buttons rarely do, for `sim search` and `sim fuzz`, as the
     /// first seat: with the card up, click one of its three panels and put
-    /// a new spell in the third slot; in a fight, aim at a zombie on the map
-    /// and cast at it for half a second, walking one way or none.
+    /// a new spell in the third slot; in a fight, aim at a zombie on its
+    /// screen and cast at it for half a second, walking one way or none.
     fn next_move(&self, rng: &mut Rng) -> Option<Move> {
         if !self.seats[0].in_play() {
             return None;
@@ -880,11 +886,18 @@ impl Game for World {
                 .then(press(at, false, false), 1);
             return Some(Move::new(script));
         }
-        if self.zombies.is_empty() {
+        // Only a zombie on the first seat's screen: a player's pointer is
+        // never off the canvas.
+        let camera = view::camera_of(self, 0);
+        let canvas = Rect::new(0.0, 0.0, view::CANVAS_W, view::CANVAS_H);
+        let seen: Vec<Vec2> = (self.zombies.iter())
+            .map(|zombie| zombie.body.center() - camera)
+            .filter(|on| canvas.contains(*on))
+            .collect();
+        if seen.is_empty() {
             return None;
         }
-        let zombie = &self.zombies[rng.index(self.zombies.len())];
-        let on = zombie.body.center() - view::camera_of(self, 0);
+        let on = seen[rng.index(seen.len())];
         let at = (on.x as i32, on.y as i32);
         let way = rng.index(5);
         let held = Input {
