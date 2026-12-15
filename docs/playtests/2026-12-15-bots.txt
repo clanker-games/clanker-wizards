@@ -304,3 +304,17 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     the 11 as built). Two get a bot into the crypt (wave 12 on) but not to
     the lich. If the owner wants a lone wizard to get one, it may want the
     stand-up to throw back what is near, as the blink's landing does.
+
+21. What holds two wizards back, at a94450e, `PICK=damage WIZARDS=2`, five
+    seeds (held; L or W and seconds when they met the lich):
+    as tuned:        12, 11, 13, 12, 14L17s; middle 12
+    PER_WIZARD=0.4:  15W89s, 14L52s, 12, 14L61s, 14L22s; middle 14
+    OFF=knight:      14L66s, 14L25s, 13, 12, 14L31s; middle 14
+    OFF=spitter:     14L31s, 11, 14L37s, 12, 15W106s; middle 14
+    LICH_WAVE 0.5 and 0.25: as tuned (they fall before the lich comes)
+    Read: two bots fall in the keep and the crypt (waves 11 to 13), a third
+    to a half of their hurts from bile; the lich's share does nothing for
+    them, as it comes later. Leaving out the knights or the spitters, or a
+    wave grown less for the second wizard, gets them to the lich three or
+    four times of five. Bots step out of bile worse than people; a play
+    with two wants to say before a change.

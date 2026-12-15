@@ -363,6 +363,10 @@
   them back, two down still fall (`tests/world.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
   12. An owner call, with what a stand-up should do to the crowd round it.
+- Measured (2026-12-15, playtest step 21): two bots fall in the keep or
+  the crypt (middle 12 waves), a third to a half of it to bile; without
+  knights, without spitters, or with `per_wizard` 0.4 they reach the lich
+  three or four runs of five. Nothing changed: a play with two first.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
