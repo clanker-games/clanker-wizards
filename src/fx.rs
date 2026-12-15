@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use engine::trig;
 
-use crate::spells::{BLAST_LIFE, BlastKind, Bolt, Glow, Orb, Patch, Spell};
+use crate::spells::{BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, Spell};
 use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
 use crate::{Kind, World, zombies};
@@ -22,6 +22,9 @@ pub const BILE: [Color; 3] = [
     Color::hex(0x9ec23a),
     Color::hex(0xe2f08a),
 ];
+
+/// A thunderhead's puffs: dark slate, and a lighter top.
+pub const CLOUD: [Color; 2] = [Color::hex(0x2a2f45), Color::hex(0x474e6b)];
 
 /// The glint off a knight's armor.
 pub const BONE_GLINT: Color = Color::hex(0xefe6cf);
@@ -140,6 +143,16 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 let pulse = [0.0, 2.0, 4.0, 2.0][((patch.age / 6) % 4) as usize];
                 (patch.reach * 1.6 + pulse, ARCANE[0])
             }
+            Spell::Thunder => {
+                // Dim under the cloud, bright for a moment as it strikes.
+                let since = tick.saturating_sub(patch.struck_at);
+                let flash = if patch.struck_at > 0 && since < 6 {
+                    18.0 - 3.0 * since as f32
+                } else {
+                    0.0
+                };
+                (patch.reach * 1.2 + flash, STORM[1])
+            }
             _ => {
                 let flicker = (wobble(tick / 4, patch.id) % 6) as f32;
                 (patch.reach * 2.0 + flicker, FIRE[1])
@@ -197,6 +210,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
     for patch in &world.patches {
         match patch.spell {
             Spell::Holy => holy_ground(d, patch),
+            Spell::Thunder => thunderhead(d, patch, tick),
             _ => fire_patch(d, patch, tick),
         }
     }
@@ -317,6 +331,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
     for orb in &world.orbs {
         if orb.spell == Spell::Pot {
             pot(d, orb, tick);
+            continue;
+        }
+        if orb.spell == Spell::Thunder {
+            storm_orb(d, orb, tick);
             continue;
         }
         let at = orb.pos();
@@ -619,6 +637,63 @@ fn pot(d: &mut DrawList, orb: &Orb, tick: u32) {
         .blend(Blend::Add)
         .tag("pot_ember", orb.id);
     }
+}
+
+/// A thunderhead in flight: a small dark puff with a spark that jumps in it.
+fn storm_orb(d: &mut DrawList, orb: &Orb, tick: u32) {
+    let at = orb.pos();
+    d.circle(at, 3.0, CLOUD[0]).tag("storm_orb", orb.id);
+    d.circle(at - vec2(1.0, 1.0), 2.0, CLOUD[1])
+        .tag("storm_orb", orb.id);
+    let jump = wobble(tick / 3, orb.id) % 4;
+    let (sin, cos) = trig::sin_cos(jump as f32 * 1.7);
+    d.rect(
+        Rect::centered(at + vec2(cos * 1.5, sin), 1.0, 1.0),
+        STORM[2],
+    )
+    .blend(Blend::Add)
+    .tag("storm_orb", orb.id);
+}
+
+/// A thunderhead's cloud: dark puffs that hang over the ground it strikes,
+/// a faint ring where it can reach, and its belly lit as it strikes.
+fn thunderhead(d: &mut DrawList, cloud: &Patch, tick: u32) {
+    let left = cloud.left().min(0.15) / 0.15;
+    let ground = cloud.pos;
+    let top = ground - vec2(0.0, CLOUD_HIGH);
+    let since = tick.saturating_sub(cloud.struck_at);
+    let lit = cloud.struck_at > 0 && since < 6;
+    let alpha = (60.0 * left) as u8;
+    d.stroke(
+        &ring(ground, cloud.reach, cloud.reach * 0.55, 28),
+        1.0,
+        STORM[0].with_alpha(alpha),
+    )
+    .closed()
+    .tag("storm_ring", cloud.id);
+    // Puffs drift a little each way as the cloud churns.
+    let puffs = [
+        (-7.0, 1.0, 4.5),
+        (0.0, -1.5, 6.0),
+        (7.0, 1.0, 4.5),
+        (-3.0, 2.5, 4.0),
+        (4.0, 2.5, 4.0),
+    ];
+    for (index, (x, y, r)) in puffs.into_iter().enumerate() {
+        let drift = ((wobble(tick / 20 + index as u32, cloud.id) % 3) as f32 - 1.0) * 0.5;
+        let r = r * left.max(0.3);
+        let at = top + vec2(x + drift, y);
+        d.circle(at, r, CLOUD[0]).tag("cloud", cloud.id);
+        d.circle(at - vec2(0.5, 1.0), r - 1.0, CLOUD[1])
+            .tag("cloud", cloud.id);
+    }
+    let belly = if lit { STORM[2] } else { STORM[0] };
+    d.rect(
+        Rect::centered(top + vec2(0.0, 5.0), 12.0 * left.max(0.3), 1.0),
+        belly.with_alpha(if lit { 230 } else { 120 }),
+    )
+    .blend(Blend::Add)
+    .tag("cloud_belly", cloud.id);
 }
 
 /// Fire on the ground where a pot burst: flames scattered over it that rise

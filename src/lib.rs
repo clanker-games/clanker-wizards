@@ -87,6 +87,23 @@ pub struct SpellsTuning {
     pub lance: LanceTuning,
     pub pot: PotTuning,
     pub holy: HolyTuning,
+    pub thunder: ThunderTuning,
+}
+
+/// The thunderhead: a lob whose landing hurts a little and leaves a cloud
+/// that strikes the nearest zombies under it every `strike_every` steps.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThunderTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub flight: u32,
+    pub wait: u32,
+    pub cloud_steps: u32,
+    pub strike_damage: u32,
+    pub strike_every: u32,
+    pub strikes: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -319,6 +336,10 @@ pub enum Event {
     Left {
         seat: u32,
     },
+    /// A thunderhead of seat `by`'s struck.
+    Strike {
+        by: u32,
+    },
     /// A knight's armor took a hit of seat `by`'s.
     Clink {
         by: u32,
@@ -522,9 +543,11 @@ impl Game for World {
                 Spell::Lance => "lance",
                 Spell::Pot => "pot_throw",
                 Spell::Holy => "holy",
+                Spell::Thunder => "thunder_throw",
             }),
             Event::Burst { by, spell } if by == seat => Some(match spell {
                 Spell::Pot => "pot_burst",
+                Spell::Thunder => "thunder_burst",
                 _ => "frost_burst",
             }),
             Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
@@ -536,6 +559,7 @@ impl Game for World {
             Event::Fallen { .. } => Some("fallen"),
             Event::Picked { by, .. } if by == seat => Some("picked"),
             Event::Clink { by } if by == seat => Some("clink"),
+            Event::Strike { by } if by == seat => Some("strike"),
             Event::Spat => Some("spit"),
             Event::Splat => Some("splat"),
             _ => None,

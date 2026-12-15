@@ -7,7 +7,7 @@
 use engine::prelude::*;
 
 use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
-use crate::spells::{BUTTONS, SLOTS};
+use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
 use crate::{Phase, SEATS, World, fx, waves};
 
@@ -140,6 +140,17 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         d.ellipse(bile.ground(), 2.0, 1.0, shadow)
             .blend(Blend::Darker)
             .tag("shadow", bile.id);
+    }
+    // A thunderhead's cloud darkens the ground it hangs over.
+    for cloud in world
+        .patches
+        .iter()
+        .filter(|patch| patch.spell == Spell::Thunder)
+    {
+        let size = (cloud.left().min(0.15) / 0.15).max(0.4);
+        d.ellipse(cloud.pos, 10.0 * size, 3.5 * size, shadow)
+            .blend(Blend::Darker)
+            .tag("shadow", cloud.id);
     }
 
     // The figures, the farther up the map first.

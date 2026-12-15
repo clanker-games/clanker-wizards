@@ -90,6 +90,21 @@ patch_steps = 300
 patch_every = 30
 push = 40.0
 
+# Thunderhead: lobbed, storm. A small burst where it lands, then a cloud
+# that hangs there and strikes the zombie nearest its middle every so many
+# steps. Lightning comes from above, so a knight's shield does not turn it.
+# Arc adds a strike to each.
+[spells.thunder]
+damage = 6
+reach = 22.0
+range = 110.0
+flight = 40
+wait = 300
+cloud_steps = 300
+strike_damage = 22
+strike_every = 30
+strikes = 1
+
 [zombie]
 health = 40
 speed = 22.0

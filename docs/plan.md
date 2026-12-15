@@ -132,8 +132,17 @@
   learned to step out of bile and shoot round a shield; their numbers are
   step 4 of `docs/playtests/2026-12-15-bots.txt` (one wizard 11 waves, two
   9, four 43). Not yet played in a window, and the sounds not listened to.
-- Next: the owner's pick of M3 (more spells) or M5 (the move between
-  chapters), and a play of the keep's kinds in a window: the bots say two
+- Done: M3's first spell, the thunderhead (2026-12-15). Lobbed, storm: a
+  small burst where it lands (6, reach 22) and a cloud 26 px over the ground
+  that, every 30 steps for 300, strikes the zombie that is up nearest its
+  middle for 22. Arc adds a strike each time. The strike comes from above,
+  so it gets under a knight's armor. The cloud is a `Patch` with `strikes`
+  and `struck_at`; `Event::Strike`; sounds `thunder_throw`,
+  `thunder_burst`, `strike`; `[spells.thunder]`; `--set
+  start=last_spells`. `tests/spells.rs` 12 tests. Not yet played in a
+  window, and not yet in the bots' balance runs.
+- Next: blink and ward, the last of M3; then the owner's pick of M5 (the
+  move between chapters), and a play of the keep's kinds in a window: the bots say two
   wizards fall too soon against one (the playtest file has the numbers and
   the levers).
 - Known to be wrong: a single-track `sim` script gives the other three
@@ -212,7 +221,7 @@ game that plays:
 ### M3: more spells and upgrades
 
 The rest of the design's spell list and upgrades. Each spell's glow, light and
-sound. A test per spell.
+sound. A test per spell. Thunderhead done 2026-12-15; blink and ward to come.
 
 ### M4: more zombies
 

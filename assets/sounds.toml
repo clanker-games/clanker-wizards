@@ -89,6 +89,24 @@ preset = "powerup"
 seed = 11
 pitch = 0.7
 
+# A thunderhead thrown, its cloud gathering where it lands, and each strike.
+[thunder_throw]
+preset = "jump"
+seed = 23
+pitch = 0.6
+
+[thunder_burst]
+preset = "explosion"
+seed = 19
+pitch = 0.5
+stretch = 1.4
+
+[strike]
+preset = "laser"
+seed = 27
+pitch = 0.5
+stretch = 0.7
+
 # A knight's armor takes a hit: the seat that hit it hears it ring.
 [clink]
 preset = "hit"

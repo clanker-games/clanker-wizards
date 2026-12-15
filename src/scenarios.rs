@@ -17,6 +17,7 @@ pub const STARTS: &[&str] = &[
     "new_spells",
     "horde",
     "keep",
+    "last_spells",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -90,6 +91,13 @@ pub fn build(world: &mut World, name: &str) {
                 3 => Kind::Knight,
                 _ => Kind::Walker,
             });
+        }
+        // The keep's crowd, with seat 0 holding the firebolt, the frost orb
+        // and the thunderhead on its third button: for screenshots of the
+        // spells M3 adds.
+        "last_spells" => {
+            build(world, "keep");
+            world.seats[0].slots[2] = crate::Slot::of(crate::Spell::Thunder);
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }

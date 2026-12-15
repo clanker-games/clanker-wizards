@@ -62,10 +62,12 @@ pub enum Spell {
     Pot,
     /// A blast, arcane: a ring on the ground that hurts the undead in it.
     Holy,
+    /// Lobbed, storm: a cloud where it lands that strikes what is under it.
+    Thunder,
 }
 
 impl Spell {
-    pub const ALL: [Spell; 7] = [
+    pub const ALL: [Spell; 8] = [
         Spell::Firebolt,
         Spell::Frost,
         Spell::Nova,
@@ -73,12 +75,13 @@ impl Spell {
         Spell::Lance,
         Spell::Pot,
         Spell::Holy,
+        Spell::Thunder,
     ];
 
     pub fn shape(self) -> Shape {
         match self {
             Spell::Firebolt | Spell::Spark | Spell::Lance => Shape::Fired,
-            Spell::Frost | Spell::Pot => Shape::Lobbed,
+            Spell::Frost | Spell::Pot | Spell::Thunder => Shape::Lobbed,
             Spell::Nova | Spell::Holy => Shape::Blast,
         }
     }
@@ -87,7 +90,7 @@ impl Spell {
         match self {
             Spell::Firebolt | Spell::Pot => Glow::Fire,
             Spell::Frost | Spell::Lance => Glow::Frost,
-            Spell::Spark => Glow::Storm,
+            Spell::Spark | Spell::Thunder => Glow::Storm,
             Spell::Nova | Spell::Holy => Glow::Arcane,
         }
     }
@@ -107,6 +110,7 @@ impl Spell {
             Spell::Lance => "ICE LANCE",
             Spell::Pot => "FIRE POT",
             Spell::Holy => "HOLY GROUND",
+            Spell::Thunder => "THUNDERHEAD",
         }
     }
 
@@ -120,6 +124,7 @@ impl Spell {
             Spell::Lance => ["GOES THROUGH", "AND SLOWS"],
             Spell::Pot => ["LEAVES A", "FIRE BEHIND"],
             Spell::Holy => ["A RING THAT", "HURTS INSIDE"],
+            Spell::Thunder => ["A CLOUD THAT", "ZAPS BELOW"],
         }
     }
 
@@ -133,6 +138,7 @@ impl Spell {
             Spell::Lance => "lance",
             Spell::Pot => "pot",
             Spell::Holy => "holy",
+            Spell::Thunder => "storm",
         }
     }
 
@@ -163,6 +169,7 @@ impl SpellsTuning {
             Spell::Lance => self.lance.wait,
             Spell::Pot => self.pot.wait,
             Spell::Holy => self.holy.wait,
+            Spell::Thunder => self.thunder.wait,
         }
     }
 }
@@ -333,6 +340,12 @@ pub struct Patch {
     pub burn: u32,
     /// The speed it throws a zombie outward at, in pixels a second.
     pub push: f32,
+    /// A thunderhead's: the zombies each strike reaches, the nearest first,
+    /// and the step it last struck, for show.
+    #[serde(default)]
+    pub strikes: u32,
+    #[serde(default)]
+    pub struck_at: u32,
 }
 
 impl Patch {
@@ -595,6 +608,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 every: tuning.patch_every.max(1),
                 burn,
                 push: 0.0,
+                strikes: 0,
+                struck_at: 0,
             };
             let lobbed = Lobbed {
                 spell: Spell::Pot,
@@ -606,6 +621,37 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 slow: 1.0,
                 burn,
                 leaves: Some(patch),
+            };
+            lob(world, seat, lobbed, count)
+        }
+        Spell::Thunder => {
+            let tuning = &spells.thunder;
+            let reach = slot.reach(tuned, tuning.reach);
+            let cloud = Patch {
+                id: 0,
+                by,
+                spell: Spell::Thunder,
+                pos: vec2(0.0, 0.0),
+                reach,
+                age: 0,
+                life: tuning.cloud_steps,
+                damage: slot.damage(tuned, tuning.strike_damage),
+                every: tuning.strike_every.max(1),
+                burn: 0,
+                push: 0.0,
+                strikes: tuning.strikes + slot.more(tuned, Upgrade::Arc),
+                struck_at: 0,
+            };
+            let lobbed = Lobbed {
+                spell: Spell::Thunder,
+                damage: slot.damage(tuned, tuning.damage),
+                reach,
+                range: tuning.range,
+                flight: tuning.flight,
+                slow_steps: 0,
+                slow: 1.0,
+                burn: 0,
+                leaves: Some(cloud),
             };
             lob(world, seat, lobbed, count)
         }
@@ -649,6 +695,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 every: tuning.patch_every.max(1),
                 burn: 0,
                 push: slot.grown(tuned, Upgrade::Force, tuning.push),
+                strikes: 0,
+                struck_at: 0,
             };
             let tick = world.tick;
             world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
@@ -784,6 +832,12 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     let mut patches = std::mem::take(&mut world.patches);
     patches.retain_mut(|patch| {
         patch.age += 1;
+        if patch.spell == Spell::Thunder {
+            if patch.age % patch.every == 0 {
+                strike(world, patch, events);
+            }
+            return patch.age < patch.life;
+        }
         if patch.age % patch.every == 1 % patch.every {
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - patch.pos;
@@ -883,6 +937,42 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     !wall && bolt.age < bolt.life
 }
 
+/// How high a thunderhead's cloud hangs over the ground it strikes.
+pub const CLOUD_HIGH: f32 = 26.0;
+
+/// A thunderhead strikes the zombies under it that are up, the nearest its
+/// middle first, as many as it has strikes. Lightning comes from above, so a
+/// knight's shield does not turn it.
+fn strike(world: &mut World, cloud: &mut Patch, events: &mut Vec<Event>) {
+    let mut under: Vec<(f32, usize)> = world
+        .zombies
+        .iter()
+        .enumerate()
+        .filter(|(_, zombie)| zombie.health > 0)
+        .map(|(index, zombie)| (zombie.body.center().distance(cloud.pos), index))
+        .filter(|(distance, _)| *distance <= cloud.reach)
+        .collect();
+    if under.is_empty() {
+        return;
+    }
+    under.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let tick = world.tick;
+    let top = cloud.pos - vec2(0.0, CLOUD_HIGH);
+    for &(_, index) in under.iter().take(cloud.strikes.max(1) as usize) {
+        let at = world.zombies[index].body.center();
+        zombies::hurt(world, index, cloud.damage, cloud.by);
+        world
+            .bursts
+            .push(Burst::new(STORM_SPARKS, at, tick, cloud.id));
+        world.blasts.push(Blast {
+            to: at - vec2(0.0, 4.0),
+            ..Blast::at(BlastKind::Storm, top, 0.0)
+        });
+    }
+    cloud.struck_at = tick;
+    events.push(Event::Strike { by: cloud.by });
+}
+
 /// An orb lands: it hurts, slows and sets burning all in its reach, and leaves
 /// its patch if it has one and the ground has room.
 fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
@@ -890,6 +980,7 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
     let tick = world.tick;
     let (sparks, kind) = match orb.spell.glow() {
         Glow::Fire => (FIRE_SPARKS, BlastKind::Pot),
+        Glow::Storm => (STORM_SPARKS, BlastKind::Frost),
         _ => (FROST_SPARKS, BlastKind::Frost),
     };
     world.bursts.push(Burst::new(sparks, at, tick, orb.id));

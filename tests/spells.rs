@@ -244,6 +244,8 @@ fn each_new_spell_is_drawn_in_its_glow() {
         (Spell::Pot, "pot", 4),
         (Spell::Pot, "flame", 50),
         (Spell::Holy, "holy_ring", 4),
+        (Spell::Thunder, "storm_orb", 4),
+        (Spell::Thunder, "cloud", 60),
     ] {
         let mut world = world_with(spell, Upgrade::Power, 0);
         cast_at(&mut world, vec2(60.0, 0.0));
@@ -252,4 +254,81 @@ fn each_new_spell_is_drawn_in_its_glow() {
         world.draw(&mut list);
         assert!(list.tagged(tag).count() > 0, "{spell:?}: no {tag}");
     }
+}
+
+/// A world for the thunderhead: zombies that stand still, and a cloud thrown
+/// at the ground 60 to the right.
+fn thunder_world(arc: u8) -> World {
+    let mut world = world_with(Spell::Thunder, Upgrade::Arc, arc);
+    world.tuning.zombie.speed = 0.0;
+    world
+}
+
+fn health(world: &World, id: u32) -> u32 {
+    zombie(world, id).health
+}
+
+#[test]
+fn a_thunderhead_strikes_the_zombie_nearest_its_middle() {
+    let mut world = thunder_world(0);
+    let near = zombie_near(&mut world, vec2(62.0, 0.0));
+    let far = zombie_near(&mut world, vec2(72.0, 6.0));
+    let out = zombie_near(&mut world, vec2(110.0, 0.0));
+    let thunder = world.tuning.spells.thunder.clone();
+    let full = world.tuning.zombie.health;
+    let mut events = cast_at(&mut world, vec2(60.0, 0.0));
+    events.extend(run(&mut world, thunder.flight + 2, inputs(Input::NONE)));
+    // The landing hurts both under the cloud a little.
+    assert_eq!(health(&world, near), full - thunder.damage);
+    assert_eq!(health(&world, far), full - thunder.damage);
+    events.extend(run(&mut world, thunder.strike_every, inputs(Input::NONE)));
+    assert_eq!(
+        health(&world, near),
+        full - thunder.damage - thunder.strike_damage
+    );
+    assert_eq!(health(&world, far), full - thunder.damage);
+    assert_eq!(health(&world, out), full);
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Strike { by: 0 }))
+    );
+}
+
+#[test]
+fn arc_gives_a_thunderhead_one_more_strike_each_time() {
+    let mut world = thunder_world(1);
+    let near = zombie_near(&mut world, vec2(62.0, 0.0));
+    let far = zombie_near(&mut world, vec2(72.0, 6.0));
+    let thunder = world.tuning.spells.thunder.clone();
+    cast_at(&mut world, vec2(60.0, 0.0));
+    run(
+        &mut world,
+        thunder.flight + 2 + thunder.strike_every,
+        inputs(Input::NONE),
+    );
+    let full = world.tuning.zombie.health;
+    assert!(full - health(&world, near) >= thunder.damage + thunder.strike_damage);
+    assert!(full - health(&world, far) >= thunder.damage + thunder.strike_damage);
+}
+
+#[test]
+fn a_thunderhead_strikes_through_a_knights_shield_and_then_clears() {
+    let mut world = thunder_world(0);
+    let id = zombie_near(&mut world, vec2(60.0, 0.0));
+    let index = world
+        .zombies
+        .iter()
+        .position(|zombie| zombie.id == id)
+        .unwrap();
+    world.zombies[index].kind = wizards::Kind::Knight;
+    let thunder = world.tuning.spells.thunder.clone();
+    cast_at(&mut world, vec2(60.0, 0.0));
+    run(&mut world, thunder.flight + 2, inputs(Input::NONE));
+    let before = health(&world, id);
+    run(&mut world, thunder.strike_every, inputs(Input::NONE));
+    assert_eq!(before - health(&world, id), thunder.strike_damage);
+    assert_eq!(world.patches.len(), 1);
+    run(&mut world, thunder.cloud_steps, inputs(Input::NONE));
+    assert!(world.patches.is_empty());
 }

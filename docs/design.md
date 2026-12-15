@@ -257,7 +257,8 @@ spell to fit: chain spark (fired, storm: jumps), ice lance (fired, frost:
 pierces from the start), fire pot (lobbed, fire: a patch that burns), holy
 ground (blast, arcane: a ring that stays). The fire pot and holy ground
 need one new thing in the world, a patch on the ground that lasts, held to a
-most as bolts and orbs are. Thunderhead, blink and ward are M3.
+most as bolts and orbs are. Thunderhead, blink and ward are M3; the
+thunderhead's cloud is a patch too, that strikes instead of burning.
 
 ## Zombies
 
