@@ -499,3 +499,87 @@ fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
     assert!(wizards::lich::lich(&state).is_none());
     assert_eq!(state.in_play().count(), 4);
 }
+
+/// The frame seat 1 leaves on in `leaving_down`, found by the test before
+/// the match: one where it lies down in a wave.
+static LEAVE_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
+/// Steps seat 1 is away for in `leaving_down`.
+const AWAY_FOR: u64 = 60;
+
+/// What player `seat` holds at frame `frame` in a crowd where seat 1 stands
+/// still and is bitten down, leaves while down and comes back down: seat 0
+/// plays as in the crowd, seats 2 and 3 never come.
+fn leaving_down(seat: u32, frame: u64) -> Input {
+    let leave = LEAVE_AT.load(std::sync::atomic::Ordering::Relaxed);
+    match seat {
+        0 => held(seat, frame),
+        1 if (leave..leave + AWAY_FOR).contains(&frame) => Input::AWAY,
+        1 => Input::NONE,
+        _ => Input::AWAY,
+    }
+}
+
+#[test]
+fn one_who_leaves_down_and_comes_back_down_ends_on_the_world_sim_gives() {
+    let mut tuning = crowded();
+    tuning.waves.base = 40;
+    // Find a frame where seat 1 lies down in the wave, and check that leaving
+    // there is leaving down, and that it comes back down.
+    let steps_to = |world: &mut World, from: u64, to: u64| {
+        let mut events = Vec::new();
+        for frame in from..to {
+            let inputs: Vec<Input> = (0..SEATS as u32).map(|s| leaving_down(s, frame)).collect();
+            world.step_players(&inputs, &mut events);
+        }
+    };
+    let mut found = None;
+    let mut world = World::new(1, tuning.clone());
+    for frame in 0..1200 {
+        steps_to(&mut world, frame, frame + 1);
+        if world.waves.phase == wizards::Phase::Wave && world.seats[1].wizard.down {
+            found = Some(frame + 3);
+            break;
+        }
+    }
+    let leave = found.expect("seat 1 goes down in the wave");
+    LEAVE_AT.store(leave, std::sync::atomic::Ordering::Relaxed);
+    let mut check = World::new(1, tuning.clone());
+    steps_to(&mut check, 0, leave + 1);
+    assert!(check.seats[1].left_down, "seat 1 left lying down");
+    steps_to(&mut check, leave + 1, leave + AWAY_FOR + 1);
+    assert_eq!(check.waves.phase, wizards::Phase::Wave);
+    assert!(
+        check.seats[1].in_play() && check.seats[1].wizard.down,
+        "seat 1 back, still down"
+    );
+
+    let end = leave + AWAY_FOR + 120;
+    let hub = PacketHub::new(SEATS as u32, 15, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, leaving_down));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+    }
+    println!(
+        "left down at frame {leave}, wave {} {:?}",
+        state.waves.wave, state.waves.phase
+    );
+}

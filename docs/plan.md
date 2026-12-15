@@ -368,7 +368,8 @@
   back standing and whole); a new chapter gives the stand-ups back, and
   two down still fall, so one coming back down beside a lone wizard lying
   down ends the run at once, as does coming back down with nobody else in
-  play while `lone_stands` is 0 or spent (`tests/world.rs`). The bots (playtest step
+  play while `lone_stands` is 0 or spent (`tests/world.rs`; under rollback on
+  four clients, `tests/rollback.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
   12. An owner call, with what a stand-up should do to the crowd round it:
   as tuned, in wave 3's crowd of 36 (`start=crowd`), the throw-back opens
