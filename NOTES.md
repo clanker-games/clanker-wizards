@@ -57,6 +57,7 @@ v0.3, dated today, and commits nothing. -->
 - A zombie thrown out through a gate in the hedge by a nova no longer stands outside the farm forever, leaving the wave unfinished.
 - A wizard can no longer walk out of the farm through a gate in the hedge and off the edge of the map.
 - Bolts fired along a wall now slide along it instead of bursting on it, so a Twin fan shot down a narrow lane in the town goes all the way down.
+- Spells fly over fences and the town's horse trough instead of bursting on them. They still stop you and the zombies.
 
 # v0.1 · 2026-12-15
 

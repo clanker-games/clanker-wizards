@@ -1692,12 +1692,19 @@ fn step_spikes(world: &mut World, spikes: &mut Spikes) {
     }
 }
 
-/// Whether a bolt at `pos` is in a wall, or off the map.
+/// The kinds of cell that stop a body but not a spell: low things a spell
+/// cast at the height of a wizard's hand goes over. A fence is drawn as a
+/// rail and a post in its cell, so a bolt drawn over one read as bursting on
+/// nothing when it stopped there (playtest, 2026-12-15).
+pub const LOW: [&str; 2] = ["fence", "trough"];
+
+/// Whether a spell at `pos` is in a wall, or off the map: a solid cell that
+/// is not one of the `LOW` things it goes over.
 fn in_wall(world: &World, pos: Vec2) -> bool {
-    world
-        .map
-        .cell_at(pos)
-        .is_none_or(|cell| world.map.is_solid(cell))
+    world.map.cell_at(pos).is_none_or(|cell| {
+        world.map.is_solid(cell)
+            && !world.map.kind(cell).is_some_and(|kind| LOW.contains(&kind))
+    })
 }
 
 /// The way a bolt at `from` flying `vel` goes on when its step runs it into

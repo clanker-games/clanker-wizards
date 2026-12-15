@@ -24,9 +24,10 @@
 # falls as it goes and comes back twice off the walls: the owner asked for "a
 # slight wind noise overlapping with it so it has more of a range and depth".
 # Cast most of all, so the quietest of the spells: 40% quieter than the first
-# sound was (playtest, 2026-12-15), then 40% quieter again (the same day).
+# sound was (playtest, 2026-12-15), then 40% quieter again, then 30% quieter
+# than that, 5.1 dB, as loudness halves every 10 dB (all the same day).
 [firebolt]
-energy = -36.6
+energy = -41.7
 vary = 1.0
 echo = [[0.11, 0.2, 900], [0.24, 0.1, 600]]
 

@@ -279,21 +279,22 @@ fn a_breath_runs_out_or_is_let_go_and_then_its_slot_waits() {
 #[test]
 fn fire_breath_does_not_go_through_a_wall() {
     let mut world = world_with(Spell::Breath, Upgrade::Power, 0);
-    // A solid cell of the farm with open ground either side of it, in a row.
+    // A stone wall of the farm, no more than two cells thick, with open
+    // ground either side of it in a row; a fence a spell goes over.
     let map = &world.map;
     let open = |col: u32, row: u32| !map.is_solid(Cell::new(col, row));
-    let (col, row) = (0..map.height())
-        .flat_map(|row| (2..map.width() - 2).map(move |col| (col, row)))
-        .find(|&(col, row)| {
-            map.is_solid(Cell::new(col, row))
-                && open(col - 1, row)
-                && open(col + 1, row)
-                && open(col - 2, row)
+    let wall = |col: u32, row: u32| map.kind(Cell::new(col, row)) == Some("wall");
+    let (col, row, past) = (0..map.height())
+        .flat_map(|row| (2..map.width() - 3).map(move |col| (col, row)))
+        .find_map(|(col, row)| {
+            let past = (col + 1..col + 3).find(|&past| open(past, row))?;
+            ((col..past).all(|cell| wall(cell, row)) && open(col - 1, row) && open(col - 2, row))
+                .then_some((col, row, past))
         })
-        .expect("a fence or a wall on open ground");
-    // The wizard on the cell left of it, a zombie on the cell right of it.
+        .expect("a stone wall on open ground");
+    // The wizard on the cell left of it, a zombie on the cell past it.
     let left = world.map.cell_rect(Cell::new(col - 1, row)).center();
-    let right = world.map.cell_rect(Cell::new(col + 1, row)).center();
+    let right = world.map.cell_rect(Cell::new(past, row)).center();
     let body = &mut world.seats[0].wizard.body;
     body.x = (left.x - body.w as f32 / 2.0).round() as i32;
     body.y = (left.y - body.h as f32 / 2.0).round() as i32;
@@ -303,6 +304,32 @@ fn fire_breath_does_not_go_through_a_wall() {
     hold(&mut world, 30, offset, true);
     assert!(wizards::spells::breathing(&world, 0));
     assert!(!hurt(&world, across), "the wall is in the way");
+}
+
+#[test]
+fn fire_breath_goes_over_a_fence() {
+    let mut world = world_with(Spell::Breath, Upgrade::Power, 0);
+    // The farm's fences: one with open ground either side of it in a row.
+    let map = &world.map;
+    let open = |col: u32, row: u32| !map.is_solid(Cell::new(col, row));
+    let (col, row) = (0..map.height())
+        .flat_map(|row| (2..map.width() - 2).map(move |col| (col, row)))
+        .find(|&(col, row)| {
+            map.kind(Cell::new(col, row)) == Some("fence")
+                && open(col - 1, row)
+                && open(col + 1, row)
+                && open(col - 2, row)
+        })
+        .expect("a fence on open ground");
+    let left = world.map.cell_rect(Cell::new(col - 1, row)).center();
+    let right = world.map.cell_rect(Cell::new(col + 1, row)).center();
+    let body = &mut world.seats[0].wizard.body;
+    body.x = (left.x - body.w as f32 / 2.0).round() as i32;
+    body.y = (left.y - body.h as f32 / 2.0).round() as i32;
+    let offset = right - world.seats[0].wizard.center();
+    let across = zombie_at(&mut world, offset, Kind::Walker);
+    hold(&mut world, 30, offset, true);
+    assert!(hurt(&world, across), "the breath goes over the fence");
 }
 
 #[test]

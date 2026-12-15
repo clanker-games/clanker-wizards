@@ -494,8 +494,13 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
 /// Seat 0's wizard in the town with its middle at `feet`, casting slot 0
 /// once toward `way`: each of its bolts' steps in the air.
 fn bolts_in_town(slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
+    bolts_in("town", slot, feet, way)
+}
+
+/// The same at the start `start`.
+fn bolts_in(start: &str, slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
     let tuning = Tuning {
-        start: "town".into(),
+        start: start.into(),
         ..Tuning::default()
     };
     let mut world = World::new(1, tuning);
@@ -538,4 +543,25 @@ fn a_fan_fired_down_a_lane_goes_down_it_and_a_wall_ahead_still_stops_it() {
     // Fired at the south wall a little off square, they burst on it.
     let at_wall = bolts_in_town(twin, vec2(240.0, 256.0), vec2(0.4, 1.0).normalized());
     assert!(at_wall.iter().all(|&age| age < 10), "{at_wall:?}");
+}
+
+#[test]
+fn a_bolt_goes_over_a_fence_and_a_stone_wall_still_stops_it() {
+    let life = Tuning::default().spells.firebolt.life;
+    // Beside the barn's north-east corner, in the row of the pen's north
+    // fence, x 376 to 448: fired east along it, the bolt flies over the
+    // fence's posts and rails, and bursts on the farm's east wall at x 472
+    // (the owner's playtest, frame 11700 of a run).
+    let feet = vec2(363.0, 45.0);
+    let east = bolts_in("farm", Slot::of(Spell::Firebolt), feet, vec2(1.0, 0.0));
+    assert_eq!(east.len(), 1, "{east:?}");
+    assert!(east[0] > 30 && east[0] < life - 1, "{east:?}");
+    // The fence still stops a wizard walking into it.
+    let mut world = World::new(1, Tuning::default());
+    let body = &mut world.seats[0].wizard.body;
+    body.x = (feet.x - body.w as f32 / 2.0).round() as i32;
+    body.y = (feet.y - body.h as f32 / 2.0).round() as i32;
+    run(&mut world, 60, inputs(Input { right: true, ..Input::NONE }));
+    let body = &world.seats[0].wizard.body;
+    assert_eq!(body.x + body.w, 376, "{body:?}");
 }
