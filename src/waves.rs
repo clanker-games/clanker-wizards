@@ -135,7 +135,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 } else if world.waves.phase == Phase::Breather && lich::due(world) {
                     start_last(world, events);
                 } else {
-                    start_wave(world, events);
+                    start_wave(world, 1.0, events);
                 }
             }
         }
@@ -203,16 +203,19 @@ pub fn held_for_a_pick(world: &World) -> bool {
 
 /// The run's last wave: a wave as any other, and the lich rises at its slab.
 pub fn start_last(world: &mut World, events: &mut Vec<Event>) {
-    start_wave(world, events);
+    let share = world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0);
+    start_wave(world, share, events);
     world.waves.last = true;
     lich::rise(world, events);
 }
 
-fn start_wave(world: &mut World, events: &mut Vec<Event>) {
+/// A wave starts, `share` of the size of a wave of its number.
+fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
     let wizards = world.in_play().count() as u32;
     let waves = &mut world.waves;
     waves.wave += 1;
-    waves.size = size_of(&world.tuning.waves, waves.wave, wizards);
+    let whole = size_of(&world.tuning.waves, waves.wave, wizards);
+    waves.size = (whole as f32 * share).round() as u32;
     waves.to_come = waves.size;
     waves.gap = gap_of(&world.tuning.waves, waves.wave, wizards);
     waves.came = 0;

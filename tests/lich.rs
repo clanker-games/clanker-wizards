@@ -307,3 +307,32 @@ fn a_hex_s_core_is_drawn_over_the_glow_with_a_dark_rim() {
     // A dark rim, a violet disc and a pale middle.
     assert_eq!(list.tagged("hex_core").count(), 3);
 }
+
+#[test]
+fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
+    let whole = |share: f32| {
+        let mut tuning = Tuning::default();
+        tuning.zombie.cast.wave_share = share;
+        let mut world = crypt_held(tuning);
+        let events = run(&mut world, 1, inputs(2, Input::NONE));
+        let told = events.iter().find_map(|event| match event {
+            Event::WaveStarted { zombies, .. } => Some(*zombies),
+            _ => None,
+        });
+        assert!(events.contains(&Event::LichRose));
+        assert_eq!(told, Some(world.waves.size), "the wave is told its size");
+        world.waves.size
+    };
+    let full = wizards::waves::size_of(&Tuning::default().waves, 15, 2);
+    assert_eq!(whole(1.0), full, "the whole wave as tuned");
+    assert_eq!(whole(0.5), (full as f32 * 0.5).round() as u32);
+    // None comes with it but the lich and the dead it raises; and the wave
+    // still ends only when the lich is down.
+    let mut tuning = Tuning::default();
+    tuning.zombie.cast.wave_share = 0.0;
+    let mut world = crypt_held(tuning);
+    run(&mut world, 300, inputs(2, Input::NONE));
+    assert_eq!(world.waves.size, 0);
+    assert_eq!(world.waves.phase, Phase::Wave);
+    assert!(world.zombies.iter().all(|zombie| zombie.kind == Kind::Lich));
+}

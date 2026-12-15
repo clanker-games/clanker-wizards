@@ -31,6 +31,14 @@ pub struct CastTuning {
     pub raise: u32,
     /// Steps of the dawn after it goes down, before the run starts again.
     pub dawn: u32,
+    /// The lich's wave as a share of a wave of its number, 1 for the whole:
+    /// the zombies that come in with it besides the dead it raises.
+    #[serde(default = "whole")]
+    pub wave_share: f32,
+}
+
+fn whole() -> f32 {
+    1.0
 }
 
 /// A hex the lich cast.

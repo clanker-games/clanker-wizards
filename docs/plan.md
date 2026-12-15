@@ -265,8 +265,12 @@
 - Measured (2026-12-15, playtest step 18): bots that choose for damage
   (`PICK=damage` in `tests/balance.rs`) hold 8, 12, 14 and 15 waves, about
   a wave more than random choosers for one or two wizards. Three wizards
-  lose the lich within half a minute of it rising whatever its health, so
-  if play agrees, its casting is the lever, not its health.
+  lose the lich within half a minute of it rising whatever its health.
+  Playtest step 19 found why: they are eaten by the crowd that comes with
+  it (the run's biggest wave), not hexed. `[zombie.cast] wave_share`, the
+  share of a whole wave that comes with the lich, is the lever: at 0.5
+  three bots beat it every time they met it (4 of 4), four 4 of 5. Left at 1 until
+  a play with three says.
 - Done: the gates a wave comes by are marked (2026-12-15): in the last five
   seconds before a wave and its first second and a half, a red ring pulses
   round each gate on the screen and a red arrow at the edge points to each

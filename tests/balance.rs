@@ -549,8 +549,10 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// The tuning with each kind named in `OFF` (such as `OFF=spitter,knight`)
 /// never coming in, to see what a kind does to the waves held, and
 /// `[waves] per_wizard` set by `PER_WIZARD` (such as `PER_WIZARD=0.4`), to see
-/// what a wave's growth with the team does, and `[zombie.lich] health` by
-/// `LICH_HEALTH`.
+/// what a wave's growth with the team does, `[zombie.lich] health` by
+/// `LICH_HEALTH`, and the lich's casting by `CAST_WAIT` (`[zombie.cast]
+/// wait`), `RAISE` (`raise`, the most dead raised at once) and
+/// `LICH_WAVE` (`wave_share`, the share of a whole wave that comes with it).
 fn tuned() -> Tuning {
     let mut tuning = Tuning::default();
     if let Ok(per) = std::env::var("PER_WIZARD") {
@@ -558,6 +560,15 @@ fn tuned() -> Tuning {
     }
     if let Ok(health) = std::env::var("LICH_HEALTH") {
         tuning.zombie.lich.health = health.parse().expect("LICH_HEALTH is a number");
+    }
+    if let Ok(wait) = std::env::var("CAST_WAIT") {
+        tuning.zombie.cast.wait = wait.parse().expect("CAST_WAIT is a number");
+    }
+    if let Ok(share) = std::env::var("LICH_WAVE") {
+        tuning.zombie.cast.wave_share = share.parse().expect("LICH_WAVE is a number");
+    }
+    if let Ok(raise) = std::env::var("RAISE") {
+        tuning.zombie.cast.raise = raise.parse().expect("RAISE is a number");
     }
     let off = std::env::var("OFF").unwrap_or_default();
     for name in off.split(',').filter(|name| !name.is_empty()) {

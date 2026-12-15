@@ -252,6 +252,9 @@ hex_life = 240
 raise_wait = 360
 raise = 4
 dawn = 720
+# The lich's wave as a share of a wave of its number (1 the whole wave): the
+# zombies that come in with it, besides the dead it raises.
+wave_share = 1.0
 
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).

@@ -272,3 +272,22 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     is not the lever, its casting (`[zombie.cast]`: the wait, the ring and
     the fan) or the dead it raises would be. Bots dodge worse than people,
     so this wants a play with three before any change.
+
+19. What the three lose the lich to, the same table (`PICK=damage`, five
+    seeds a size) with one knob at a time, at 2d375b9:
+    as tuned:    three wizards' runs that met the lich took 15 to 16 bites
+                 each and 1 to 3 hexes: they are eaten by the wave's crowd
+                 (172 zombies for three at wave 15), not hexed
+    CAST_WAIT:   100 (as tuned), 140, 180: once of five each
+    RAISE=0:     twice of five
+    LICH_WAVE:   the share of a whole wave that comes with the lich, a new
+                 knob, `[zombie.cast] wave_share`, 1 as tuned:
+                 0.5   three wizards beat it 4 of 4 that met it (51 to 94 s),
+                       four 4 of 5 (49 to 102 s; one
+                       fell to it in 13 s)
+                 0.25  three 4 of 4 (33 to 81 s), four 4 of 5 (34 to 89 s)
+                 two wizards never reach it, whatever the share.
+    Read: step 18's guess was wrong; the lever is the crowd that comes in
+    with the lich, the biggest wave of the run on top of the lich and the
+    dead it raises. Half a wave lets three bots win as often as four. Left at 1
+    for a play with three to say.
