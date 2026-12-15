@@ -295,10 +295,14 @@ weight = 1
 # The run's chapters: the waves each holds before the way on opens (0: it
 # never does), the steps the way waits on the team once one wizard stands in
 # it before it takes in the rest, and the lead-in of the next chapter. The
-# keep has no way on till the crypt (M7).
+# keep has no way on till the crypt (M7). Each chapter is darker than the one
+# before: the town's night and the keep's take the place of the farm's dusk
+# (`ambient`).
 [chapters]
 farm = 3
 town = 4
 keep = 0
+town_ambient = "#3a3a5c"
+keep_ambient = "#2e2a46"
 gather = 300
 lead = 300

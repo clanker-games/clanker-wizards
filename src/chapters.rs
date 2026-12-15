@@ -47,6 +47,10 @@ pub struct ChaptersTuning {
     pub keep: u32,
     pub gather: u32,
     pub lead: u32,
+    /// The dark of the town and of the keep, in place of the farm's dusk
+    /// (the tuning's `ambient`).
+    pub town_ambient: Color,
+    pub keep_ambient: Color,
 }
 
 impl ChaptersTuning {
@@ -57,6 +61,16 @@ impl ChaptersTuning {
             2 => self.keep,
             _ => 0,
         }
+    }
+}
+
+/// The light over the chapter the team is in where no lamp reaches: the
+/// farm's dusk, the town's night, the keep's darker night.
+pub fn ambient(world: &World) -> Color {
+    match world.chapter {
+        0 => world.tuning.ambient,
+        1 => world.tuning.chapters.town_ambient,
+        _ => world.tuning.chapters.keep_ambient,
     }
 }
 

@@ -196,13 +196,15 @@
   waves 9 and 10, so the keep's second wave on. `tests/chapters.rs` 11 tests
   (the town's way, the keep's two ways, and every chapter's gates and way
   reach its starts). Bots: one wizard 10, two 11, four 27 (step 8 of the
-  playtest file). Not yet played in a window; the keep's own light
-  (design.md: braziers, night) is the dusk of the farm still.
+  playtest file). Not yet played in a window. Each chapter is a little
+  darker than the last: `[chapters] town_ambient` and `keep_ambient` take
+  the place of the farm's dusk (a frame about 7% and 10% darker), kept
+  light enough to see the zombies by.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
 - Next: a play in a window of the run as it now goes, farm, town and keep,
-  of the keep's kinds and of M3's spells. Then each chapter's own light (the
-  town at night, the keep by braziers), and M7, the crypt and the lich. The
+  of the keep's kinds and of M3's spells. Then braziers for the keep's
+  yard, and M7, the crypt and the lich. The
   bots hold one wizard 10 waves, two 11 and four 27: the farm's three waves
   and the town's four are passed by most teams, and the keep is where runs
   end.

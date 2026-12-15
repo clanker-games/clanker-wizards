@@ -255,7 +255,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     // to `light_max` over the dusk, then only a little more, eased into
     // `light_room`, so a crowd of spells never burns the ground white.
     d.lights_soft(
-        world.tuning.ambient,
+        chapters::ambient(world),
         world.tuning.light_max,
         world.tuning.light_room,
     );
