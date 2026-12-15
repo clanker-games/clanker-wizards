@@ -367,6 +367,11 @@
   the crypt (middle 12 waves), a third to a half of it to bile; without
   knights, without spitters, or with `per_wizard` 0.4 they reach the lich
   three or four runs of five. Nothing changed: a play with two first.
+- Done (2026-12-15): a friend dropping in, to play or to watch, is heard
+  by everyone (`joined`, a light rising pickup) and one leaving too
+  (`left`, a low blip); never listened to. A test in `tests/world.rs` holds
+  every sound an event makes to `sounds.toml`, and every sound there to an
+  event that makes it.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

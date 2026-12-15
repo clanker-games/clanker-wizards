@@ -951,3 +951,81 @@ fn a_lone_stand_up_is_for_a_wizard_alone_and_off_as_built() {
     let events = run(&mut world, 3, inputs(2, Input::NONE));
     assert!(fell(&events), "{events:?}");
 }
+
+#[test]
+fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
+    use wizards::{Boon, Choice};
+    let events = [
+        Event::Cast {
+            by: 0,
+            spell: Spell::Firebolt,
+        },
+        Event::Pull { by: 0 },
+        Event::Burst {
+            by: 0,
+            spell: Spell::Frost,
+        },
+        Event::Burst {
+            by: 0,
+            spell: Spell::Nova,
+        },
+        Event::Burst {
+            by: 0,
+            spell: Spell::Pot,
+        },
+        Event::Burst {
+            by: 0,
+            spell: Spell::Thunder,
+        },
+        Event::ZombieDown { by: 0, zombie: 1 },
+        Event::Hurt { on: 0, hearts: 1 },
+        Event::Downed { on: 0 },
+        Event::Revived { on: 1 },
+        Event::WaveStarted {
+            wave: 1,
+            zombies: 8,
+            wizards: 1,
+        },
+        Event::WaveHeld { wave: 1 },
+        Event::Fallen { wave: 1 },
+        Event::Joined { seat: 1 },
+        Event::Watching { seat: 1 },
+        Event::Left { seat: 1 },
+        Event::WayOpen { chapter: 0 },
+        Event::WentOn { chapter: 1 },
+        Event::Warded { on: 0, by: 1 },
+        Event::Strike { by: 0 },
+        Event::Clink { by: 0 },
+        Event::Spat,
+        Event::Splat,
+        Event::LichRose,
+        Event::Hexed,
+        Event::Raised { dead: 2 },
+        Event::LichDown,
+        Event::Picked {
+            by: 0,
+            choice: Choice::Boon {
+                boon: Boon::SwiftFeet,
+            },
+            slot: None,
+        },
+    ];
+    let mut made: Vec<&str> = events
+        .iter()
+        .map(|event| World::sound_seat(event, 0).unwrap_or_else(|| panic!("{event:?} is silent")))
+        .collect();
+    made.extend(Spell::ALL.iter().map(|&spell| {
+        World::sound_seat(&Event::Cast { by: 0, spell }, 0).expect("each cast is heard")
+    }));
+    let text = std::fs::read_to_string("assets/sounds.toml").unwrap();
+    let named: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix('[')?.strip_suffix(']'))
+        .collect();
+    for sound in &made {
+        assert!(named.contains(sound), "{sound} is not in sounds.toml");
+    }
+    for sound in &named {
+        assert!(made.contains(sound), "nothing makes {sound}");
+    }
+}

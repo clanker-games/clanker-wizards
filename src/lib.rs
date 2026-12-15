@@ -637,8 +637,8 @@ impl Game for World {
         Self::sound_seat(event, 0)
     }
 
-    /// Each seat hears its own casts, hits and fall; everyone hears the waves
-    /// and a teammate stood up.
+    /// Each seat hears its own casts, hits and fall; everyone hears the waves,
+    /// a teammate stood up, and a friend dropping in or leaving.
     fn sound_seat(event: &Event, seat: u32) -> Option<&'static str> {
         match *event {
             Event::Cast { by, spell } if by == seat => Some(match spell {
@@ -679,6 +679,8 @@ impl Game for World {
             Event::Hexed => Some("hex"),
             Event::Raised { .. } => Some("raised"),
             Event::LichDown => Some("dawn"),
+            Event::Joined { .. } | Event::Watching { .. } => Some("joined"),
+            Event::Left { .. } => Some("left"),
             _ => None,
         }
     }
