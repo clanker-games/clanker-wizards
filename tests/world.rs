@@ -761,3 +761,29 @@ fn a_friend_down_off_the_screen_is_pointed_to_in_their_robe_s_color() {
     world.seats[0].wizard.body.x += far as i32;
     assert_eq!(arrows(&world), 0);
 }
+
+#[test]
+fn a_wizard_on_its_last_heart_sees_it_beat() {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let beats = |world: &World| {
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        list.tagged("last_heart").count()
+    };
+    let beat = wizards::view::BEAT_EVERY;
+    // On a beat's step: none at two hearts, a heart and the screen's red
+    // edge at one.
+    world.tick = beat * 10;
+    world.seats[0].wizard.hearts = 2;
+    assert_eq!(beats(&world), 0);
+    world.seats[0].wizard.hearts = 1;
+    assert_eq!(beats(&world), 1 + 4);
+    // Between beats, nothing.
+    world.tick = beat * 10 + wizards::view::BEAT_SHOWS;
+    assert_eq!(beats(&world), 0);
+    // Nor once down.
+    world.tick = beat * 10;
+    world.seats[0].wizard.down = true;
+    assert_eq!(beats(&world), 0);
+}

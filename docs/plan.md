@@ -257,6 +257,10 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: a last heart beats (2026-12-15): on its last heart a wizard's heart
+  grows and brightens for 8 steps of every 40, and the map's edge flushes a
+  faint red with it, only on that player's screen (`tests/world.rs`).
+  Screenshot `last-heart-beating.png`. How faint wants a play.
 - Done: a rollback test of every spell at once (2026-12-15,
   `tests/rollback.rs`): start `every_spell`, the storm's crowd with the
   four wizards holding all ten spells among them at full ranks (Burst, Rime

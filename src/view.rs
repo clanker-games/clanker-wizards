@@ -467,6 +467,33 @@ fn friend_arrows(world: &World, seat: usize, d: &mut DrawList) {
     }
 }
 
+/// Steps between two beats of a last heart, and how long a beat shows.
+pub const BEAT_EVERY: u32 = 40;
+pub const BEAT_SHOWS: u32 = 8;
+
+/// A wizard on its last heart: that heart beats, bigger and brighter, and
+/// the edge of the map's part of the screen flushes red with it, so the
+/// player feels it without looking up.
+fn last_heart(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
+    if own.wizard.down || own.wizard.hearts != 1 || world.tick % BEAT_EVERY >= BEAT_SHOWS {
+        return;
+    }
+    let max = own.hearts_most(&world.tuning);
+    let x = CANVAS_W - 4.0 - max as f32 * 6.0;
+    d.rect(Rect::new(x - 1.0, 2.0, 6.0, 7.0), Color::hex(0xff8a7a))
+        .tag("last_heart", 0);
+    let edge = HEART.with_alpha(110);
+    let screen = MAP_SCREEN;
+    for line in [
+        Rect::new(screen.x, screen.y, screen.w, 1.0),
+        Rect::new(screen.x, screen.bottom() - 1.0, screen.w, 1.0),
+        Rect::new(screen.x, screen.y, 1.0, screen.h),
+        Rect::new(screen.right() - 1.0, screen.y, 1.0, screen.h),
+    ] {
+        d.rect(line, edge).tag("last_heart", 1);
+    }
+}
+
 /// The part of the canvas between the bars, where the map shows.
 const MAP_SCREEN: Rect = Rect::new(0.0, 11.0, CANVAS_W, 158.0);
 
@@ -553,6 +580,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             d.rect(Rect::new(x, 3.0, 4.0, 5.0), color)
                 .tag("heart", heart);
         }
+        last_heart(world, own, d);
     }
     let mut x = CANVAS_W - 8.0 - max as f32 * 6.0;
     for (index, slot) in world.seats.iter().enumerate().rev() {

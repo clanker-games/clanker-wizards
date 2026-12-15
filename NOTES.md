@@ -38,6 +38,7 @@ v0.3, dated today, and commits nothing. -->
 - Small marks over each spell's square at the bottom left count its upgrades, so you can see it grow through a run.
 - The lich's hexes have a dark rim and a bright middle, so they stand out over fire and a crowd of spells.
 - When a friend is down somewhere off your screen, an arrow in their robe's color at the edge points the way to them.
+- On your last heart it beats at the top of the screen, and the edge of the screen flushes red with it.
 - When your wizard is hurt your view gives a small shake, a little longer when you go down.
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
 - The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button.
