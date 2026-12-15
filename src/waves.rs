@@ -68,9 +68,9 @@ pub struct Waves {
     /// Runs won, over the whole game.
     #[serde(default)]
     pub won: u32,
-    /// The stand-ups a wizard alone has had (or is lying down for) in this
-    /// chapter, and the steps the one alone has lain down for the one under
-    /// way (`[wizard] lone_stands`); 0 whenever anyone is up.
+    /// The stand-ups a wizard alone has had in this chapter, and the steps
+    /// the one alone has lain down for the one under way (`[wizard]
+    /// lone_stands`); that count is 0 whenever anyone is up or nobody is in.
     #[serde(default)]
     pub lone_stood: u32,
     #[serde(default)]
@@ -153,8 +153,9 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         }
         Phase::Wave => {
             let in_play = world.in_play().count();
-            if world.up().next().is_some() {
-                // A lone wizard's lie-down is over once anyone stands.
+            if in_play == 0 || world.up().next().is_some() {
+                // A lone wizard's lie-down starts over once anyone stands or
+                // nobody is left: it is never hurried by an old count.
                 world.waves.lone_down = 0;
             }
             if in_play > 0 && world.up().next().is_none() && !lone_stand(world, events) {
@@ -216,25 +217,19 @@ fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
     let [seat] = alone[..] else {
         return false;
     };
-    // A stand-up is spent as the lying down starts, so leaving and coming
-    // back while down does not keep it.
-    if world.waves.lone_down == 0 {
-        if world.waves.lone_stood >= tuning.lone_stands {
-            return false;
-        }
-        world.waves.lone_stood += 1;
+    if world.waves.lone_stood >= tuning.lone_stands {
+        return false;
     }
     world.waves.lone_down += 1;
     let steps = tuning.revive_steps.max(1);
     let wizard = &mut world.seats[seat].wizard;
-    // The bar over them fills as a friend's would.
-    wizard.revive = world.waves.lone_down.min(steps);
     if world.waves.lone_down >= steps {
         wizard.down = false;
         wizard.revive = 0;
         wizard.hearts = wizards::STAND_UP_HEARTS.min(tuning.hearts.max(1));
         wizard.guard = wizards::STAND_UP_GUARD;
         world.waves.lone_down = 0;
+        world.waves.lone_stood += 1;
         world.waves.revives += 1;
         events.push(Event::Revived { on: seat as u32 });
     }
@@ -334,6 +329,8 @@ fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
     for seat in 0..SEATS {
         let hearts = world.seats[seat].hearts_most(&world.tuning);
         let slot = &mut world.seats[seat];
+        // The wave it left lying down in is over.
+        slot.left_down = false;
         if !slot.in_play() {
             continue;
         }
@@ -360,6 +357,7 @@ fn start_over(world: &mut World) {
     world.blasts.clear();
     picks::forget(world);
     for seat in 0..SEATS {
+        world.seats[seat].left_down = false;
         if world.seats[seat].here {
             wizards::bring_in(world, seat);
         }

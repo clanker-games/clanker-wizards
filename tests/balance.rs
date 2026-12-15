@@ -368,11 +368,10 @@ struct Run {
     lich: u32,
 }
 
-/// Plays a run with `seats` bots from wave 1 to the first fall, or to the
-/// dawn when the lich goes down.
-/// `KIT=spark,pot,holy` (each a spell's name, lower case, without spaces)
-/// gives every bot those three spells for slots 1 to 3 once it is in, to see
-/// what a set of spells is worth when it is kept and ranked up.
+/// `KIT=chainspark,firepot,holyground` (each a spell's name, lower case,
+/// without spaces) gives every bot those three spells for slots 1 to 3 once
+/// it is in, to see what a set of spells is worth kept and ranked up (with
+/// `PICK=damage`, which takes a new spell last; other choosers swap them).
 fn hand_out_kit(world: &mut World, seats: usize) {
     let Ok(kit) = std::env::var("KIT") else {
         return;
@@ -392,6 +391,8 @@ fn hand_out_kit(world: &mut World, seats: usize) {
     }
 }
 
+/// Plays a run with `seats` bots from wave 1 to the first fall, or to the
+/// dawn when the lich goes down.
 fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut world = World::new(seed, tuning);
     let mut bots: Vec<Bot> = (0..SEATS)

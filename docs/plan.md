@@ -360,9 +360,10 @@
   stand-up: `[wizard] lone_stands` (0 as built), the times a chapter a
   wizard alone in play who goes down lies for a friend's stand-up time and
   stands with two hearts, the bar over them filling and "YOU WILL STAND
-  UP" under them; the stand-up is spent as the lying down starts, so a
-  friend coming and going or leaving and coming back does not hurry or
-  keep it; a new chapter gives them back, two down still fall
+  UP" under them; a friend coming and going starts the lying down over
+  rather than hurrying it, and a player who leaves while down and comes
+  back in the same wave is still down where they lay (true of any wizard
+  down, not only one alone); a new chapter gives them back, two down still fall
   (`tests/world.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
   12. An owner call, with what a stand-up should do to the crowd round it.

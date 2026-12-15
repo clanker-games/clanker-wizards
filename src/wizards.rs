@@ -53,6 +53,10 @@ pub struct Seat {
     /// The friends it stood up this run, for the same screens.
     #[serde(default)]
     pub stood_up: u32,
+    /// Its player left in a wave while its wizard was down: coming back in
+    /// that same wave, the wizard is still down where it lay.
+    #[serde(default)]
+    pub left_down: bool,
     pub wizard: Wizard,
 }
 
@@ -70,6 +74,7 @@ impl Default for Seat {
             took: None,
             downed: 0,
             stood_up: 0,
+            left_down: false,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -219,6 +224,7 @@ pub fn bring_in(world: &mut World, seat: usize) {
     slot.here = true;
     slot.played = true;
     slot.watching = false;
+    slot.left_down = false;
     slot.wizard = Wizard::new(feet, hearts);
 }
 
@@ -233,6 +239,7 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
         if input.away {
             if slot.here {
                 let slot = &mut world.seats[seat];
+                slot.left_down = in_wave && slot.in_play() && slot.wizard.down;
                 slot.here = false;
                 slot.watching = false;
                 events.push(Event::Left { seat: id });
@@ -245,6 +252,17 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 slot.here = true;
                 slot.watching = true;
                 events.push(Event::Watching { seat: id });
+            } else if in_wave && slot.left_down {
+                // Back in the wave it left lying down: still down, where it lay.
+                let slot = &mut world.seats[seat];
+                slot.here = true;
+                slot.watching = false;
+                slot.left_down = false;
+                slot.wizard.revive = 0;
+                events.push(Event::Joined {
+                    seat: id,
+                    heard: true,
+                });
             } else {
                 bring_in(world, seat);
                 let heard = world.tick > 1;

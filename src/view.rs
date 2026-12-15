@@ -301,7 +301,14 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         let top = wizard.feet() - vec2(6.0, 20.0);
         d.rect(Rect::new(top.x, top.y, 12.0, 3.0), INK)
             .tag("revive", index as u32);
-        let filled = 12.0 * wizard.revive as f32 / revive_steps as f32;
+        // A wizard alone lying down for a stand-up of their own fills it by
+        // the lie's count; else a friend beside them does.
+        let done = if world.waves.lone_down > 0 {
+            world.waves.lone_down
+        } else {
+            wizard.revive
+        };
+        let filled = 12.0 * done.min(revive_steps) as f32 / revive_steps as f32;
         if filled >= 1.0 {
             d.rect(Rect::new(top.x, top.y + 1.0, filled.floor(), 1.0), BONE)
                 .tag("revive", index as u32);
