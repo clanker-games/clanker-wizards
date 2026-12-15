@@ -254,3 +254,21 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     4 wizards: seven dawns of eight (three at step 15), one fell to the lich
     Read: four bots swing between three and seven dawns of eight with the
     cards they draw; the rest as at step 15.
+
+18. The table with the bots choosing as a player out to hit harder would
+    (`PICK=damage`: Power, then a spell's own upgrade or Quick hands, then
+    Twin, then the rest; a new spell last), five seeds a size, at 83df267:
+    with picks:  1 wizard 8, two 12, three 14, four 15 (random picks the
+                 same run: 7, 11, 14, 15)
+    the lich:    three wizards beat it once of five (in 93 s) and fell to it
+                 three times, each within 24 to 31 s of it rising; four beat
+                 it four times of five
+    no picks:    7, 6, 9, 9
+    With the lich's health cut by a quarter (`LICH_HEALTH=22.5`), three
+    wizards still beat it once of five and fell to it in the same 24 to
+    31 s.
+    Read: choosing well adds about a wave to one or two wizards and little
+    past that. Three wizards lose the lich quickly, not slowly: its health
+    is not the lever, its casting (`[zombie.cast]`: the wait, the ring and
+    the fan) or the dead it raises would be. Bots dodge worse than people,
+    so this wants a play with three before any change.

@@ -257,6 +257,11 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Measured (2026-12-15, playtest step 18): bots that choose for damage
+  (`PICK=damage` in `tests/balance.rs`) hold 8, 12, 14 and 15 waves, about
+  a wave more than random choosers for one or two wizards. Three wizards
+  lose the lich within half a minute of it rising whatever its health, so
+  if play agrees, its casting is the lever, not its health.
 - Done: the gates a wave comes by are marked (2026-12-15): in the last five
   seconds before a wave and its first second and a half, a red ring pulses
   round each gate on the screen and a red arrow at the edge points to each

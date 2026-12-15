@@ -9,7 +9,8 @@
 //! going in the slot with the fewest ranks. It plays worse than a person in
 //! some ways (it walks into fences) and better in others (it never misses a
 //! cast), so its numbers are for comparing tunings, not for what a player
-//! will reach. `DODGE=0` has the bots stand in a hex's way.
+//! will reach. `DODGE=0` has the bots stand in a hex's way, and `PICK=damage`
+//! has them choose as a player out to hit harder would, not at random.
 //!
 //! `cargo test --release --test balance -- --ignored --nocapture` prints a
 //! table; the one test that runs by default plays a short game and checks
@@ -45,6 +46,32 @@ impl Bot {
     }
 }
 
+/// The panel a bot takes. `PICK=damage` has it take what a player out to
+/// hit harder would, best first: Power, then a spell's own upgrade or Quick
+/// hands, then Twin, then the rest of the upgrades or a heart, then the
+/// other boons, and a new spell last. By default it takes one at random.
+fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
+    use wizards::picks::{Boon, Choice, Upgrade};
+    if std::env::var("PICK").as_deref() != Ok("damage") {
+        return bot.roll(card.choices.len() as u32) as usize;
+    }
+    let worth = |choice: &Choice| match *choice {
+        Choice::Upgrade { upgrade, .. } => match upgrade {
+            Upgrade::Power => 5,
+            Upgrade::QuickHands => 4,
+            upgrade if upgrade.own() => 4,
+            Upgrade::Twin => 3,
+            _ => 2,
+        },
+        Choice::Boon { boon: Boon::Heart } => 2,
+        Choice::Boon { .. } => 1,
+        Choice::Spell { .. } => 0,
+    };
+    (0..card.choices.len())
+        .max_by_key(|&panel| (worth(&card.choices[panel]), std::cmp::Reverse(panel)))
+        .unwrap_or(0)
+}
+
 /// What the bot of `seat` holds this step.
 fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     let here = &world.seats[seat];
@@ -73,7 +100,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             input.pointer = Some((at.x as i32, at.y as i32));
             input.mouse_left = pressing;
         } else {
-            let panel = bot.roll(card.choices.len() as u32) as usize;
+            let panel = choose(card, bot);
             let at = PANELS[panel].center();
             input.pointer = Some((at.x as i32, at.y as i32));
             input.mouse_left = pressing;
