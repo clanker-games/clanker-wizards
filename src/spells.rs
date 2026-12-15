@@ -346,6 +346,22 @@ impl Blast {
 /// The most patches on the ground; a cast past it leaves none.
 pub const MOST_PATCHES: usize = 12;
 
+/// The most patches of Rime's ice, kept apart from the rest so a team's ice
+/// never leaves a holy ground or a fire pot without room. A frost orb past it
+/// leaves none.
+pub const MOST_ICE: usize = 8;
+
+/// Whether the ground has room for one more patch of `spell`: ice is held to
+/// [`MOST_ICE`] and every other patch to [`MOST_PATCHES`] among themselves.
+pub fn room_for(world: &World, spell: Spell) -> bool {
+    let ice = |patch: &&Patch| patch.spell == Spell::Frost;
+    if spell == Spell::Frost {
+        world.patches.iter().filter(ice).count() < MOST_ICE
+    } else {
+        world.patches.iter().filter(|patch| !ice(patch)).count() < MOST_PATCHES
+    }
+}
+
 /// Ground that hurts for a while: the fire a pot leaves, or a holy ring. Every
 /// `every` steps from the first it hurts each zombie in reach, sets it
 /// burning, and throws it outward.
@@ -757,7 +773,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             let push = slot.grown(tuned, Upgrade::Force, tuning.push);
             let center = world.seats[seat].wizard.center();
             let pull = tuned.upgrades.pull.each * f32::from(slot.rank(Upgrade::Pull));
-            if pull > 0.0 && world.patches.len() < MOST_PATCHES {
+            if pull > 0.0 && room_for(world, Spell::Nova) {
                 // Pull: it draws in first, and throws when its patch ends.
                 let patch = Patch {
                     id: world.ids.next_id(),
@@ -860,7 +876,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             true
         }
         Spell::Holy => {
-            if world.patches.len() >= MOST_PATCHES {
+            if !room_for(world, Spell::Holy) {
                 return false;
             }
             let tuning = &spells.holy;
@@ -1287,7 +1303,7 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
         }
     }
     if let Some(patch) = &orb.leaves
-        && world.patches.len() < MOST_PATCHES
+        && room_for(world, patch.spell)
     {
         world.patches.push(Patch {
             id: world.ids.next_id(),

@@ -443,3 +443,38 @@ fn the_bar_names_every_button_that_casts_whatever_its_spell() {
         assert!(line.contains(button), "{line}");
     }
 }
+
+#[test]
+fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
+    let mut world = world_with(Spell::Frost, Upgrade::Rime, 2);
+    world.tuning.spells.frost.wait = 1;
+    world.tuning.spells.frost.rime_steps = 100_000;
+    world.seats[0].slots[0].ranks[Upgrade::Twin.index()] = 2;
+    let ground = world.seats[0].wizard.center() + vec2(40.0, 0.0) + wizards::wizards::HAND;
+    let at = ground - wizards::view::camera_of(&world, 0);
+    let mut held = inputs(Input::NONE);
+    held[0].pointer = Some((at.x as i32, at.y as i32));
+    held[0].mouse_left = true;
+    run(&mut world, 200, held);
+    let ice = |world: &World| {
+        world
+            .patches
+            .iter()
+            .filter(|patch| patch.spell == Spell::Frost)
+            .count()
+    };
+    assert_eq!(ice(&world), wizards::spells::MOST_ICE);
+    // The ice at its most, holy ground still has its room.
+    world.seats[0].slots[1] = Slot::of(Spell::Holy);
+    let mut held = inputs(Input::NONE);
+    held[0].mouse_right = true;
+    let events = run(&mut world, 1, held);
+    assert!(
+        events.contains(&Event::Cast {
+            by: 0,
+            spell: Spell::Holy
+        }),
+        "{events:?}"
+    );
+    assert_eq!(world.patches.len(), wizards::spells::MOST_ICE + 1);
+}

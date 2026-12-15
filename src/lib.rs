@@ -796,8 +796,16 @@ impl Game for World {
                 ));
             }
         }
-        if self.patches.len() > spells::MOST_PATCHES {
-            return Err(format!("{} patches on the ground", self.patches.len()));
+        let ice = self
+            .patches
+            .iter()
+            .filter(|patch| patch.spell == Spell::Frost);
+        let ice = ice.count();
+        if ice > spells::MOST_ICE || self.patches.len() - ice > spells::MOST_PATCHES {
+            return Err(format!(
+                "{} patches on the ground, {ice} of them ice",
+                self.patches.len()
+            ));
         }
         if let Some(burst) = self.bursts.iter().find(|burst| burst.finished(self.tick)) {
             return Err(format!("a finished burst is kept: {burst:?}"));
