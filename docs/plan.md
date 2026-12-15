@@ -24,6 +24,18 @@
   at once at the game's limits: 48 bolts, 16 orbs, 76 blasts, 2,100 sparks
   and 142 lights. A step is under 0.5 ms in all three. The sparks and their
   glow are the largest part, then the spells' lights.
+- Played (2026-12-14): the first live match, match 18, three players by
+  rollback in the hub, build cd91ee7 on engine efb4643, about four minutes
+  (14,550 frames). Its `match.txt`, from player 3's machine, is
+  `docs/playtests/2026-12-14-match18.txt`. Both others were reached
+  straight, not by relay, after the first second, at 28 ms and 69 ms round
+  trips, steady all match; whether all three were on separate networks
+  was not noted. No step waited for a player, no desync, nobody left. The
+  most frames stepped again at once was 8 of the 12 allowed, about 1.2
+  frames stepped again for each frame played; steps took under 1 ms of a
+  display frame but once, 4.6 ms at a pause; 6 frames were waited for
+  drift. Untried still: a big wave's step cost in a match, a player who
+  leaves and comes back, and a late joiner.
 - Decided (2026-12-14): the level design. The team falls back section by
   section, farm, town, keep, crypt, a gate shutting behind it each time, and
   from the keep on a section has two ways in (design.md, C). M5 builds it.
