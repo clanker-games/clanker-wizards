@@ -4,6 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::codex::Codex;
 use crate::picks::{BOONS, Boon, Card, Took};
 use crate::spells::{SLOTS, Slot};
 use crate::{Event, Phase, SEATS, Spell, World, view, zombies};
@@ -57,6 +58,9 @@ pub struct Seat {
     /// that same wave, the wizard is still down where it lay.
     #[serde(default)]
     pub left_down: bool,
+    /// Its codex: open on its picture or not, and the page it is on.
+    #[serde(default)]
+    pub codex: Codex,
     pub wizard: Wizard,
 }
 
@@ -75,6 +79,7 @@ impl Default for Seat {
             downed: 0,
             stood_up: 0,
             left_down: false,
+            codex: Codex::default(),
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -246,6 +251,8 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 slot.left_down = in_wave && slot.in_play() && slot.wizard.down;
                 slot.here = false;
                 slot.watching = false;
+                // Whoever takes the seat next opens the codex themselves.
+                slot.codex = Codex::default();
                 events.push(Event::Left { seat: id });
             }
             continue;
@@ -310,6 +317,9 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         let camera = view::camera_of(world, seat);
         let prev = world.prev[seat];
         let walk_share = world.seats[seat].walk_share(&world.tuning);
+        // One who reads the codex stands where it is, and its aim stays: the
+        // mouse is on the page.
+        let reading = crate::codex::open(world, seat);
         let wizard = &mut world.seats[seat].wizard;
         for wait in &mut wizard.waits {
             *wait = wait.saturating_sub(1);
@@ -325,7 +335,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             }
         }
         wizard.cast_show = wizard.cast_show.saturating_sub(1);
-        if let Some((x, y)) = input.pointer {
+        if let Some((x, y)) = input.pointer.filter(|_| !reading) {
             wizard.aim_at = camera + vec2(x as f32, y as f32);
         }
         let before = wizard.body;
@@ -344,7 +354,14 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
 
         // On a diagonal both axes move at one speed, so the pixel steps of x
         // and y line up only if their fractions do: line them up as it starts.
-        let (x, y) = (input.axis_x(), input.axis_y());
+        let (x, y) = if reading {
+            // With no fraction of a pixel kept, a diagonal held as the codex
+            // shuts starts with its axes in step, as one newly pressed does.
+            wizard.body.rem = Vec2::ZERO;
+            (0.0, 0.0)
+        } else {
+            (input.axis_x(), input.axis_y())
+        };
         let diagonal = x != 0.0 && y != 0.0;
         let was_diagonal = prev.axis_x() != 0.0 && prev.axis_y() != 0.0 && !prev.away;
         let speed = walk_share

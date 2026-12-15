@@ -583,3 +583,66 @@ fn one_who_leaves_down_and_comes_back_down_ends_on_the_world_sim_gives() {
         state.waves.wave, state.waves.phase
     );
 }
+
+/// What player `seat` holds at frame `frame` while it reads the codex on and
+/// off: all that `held` does, the walk's arrows turning the pages and the
+/// mouse's clicks landing on tabs and rows while it is open, with a press of
+/// start now and then, at a frame of its own.
+fn reading(seat: u32, frame: u64) -> Input {
+    Input {
+        start: (frame + u64::from(seat) * 23) % 70 < 3,
+        ..held(seat, frame)
+    }
+}
+
+#[test]
+fn four_wizards_reading_the_codex_end_on_the_world_sim_gives() {
+    // Each seat's codex is in the world, opened and shut by its own input,
+    // which the others guess wrong: a seat that reads stands and casts
+    // nothing, so a wrong guess of one press changes where its wizard is and
+    // what is in the air. The crowd bites, which shuts a codex too.
+    let tuning = crowded();
+    let end = 600;
+    let hub = PacketHub::new(SEATS as u32, 15, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, reading));
+    let mut opened = [false; SEATS];
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+            for (seat, was) in opened.iter_mut().enumerate() {
+                *was |= client.link.state().seats[seat].codex.open;
+            }
+        }
+    }
+    assert!(
+        clients.iter().all(|client| client.done(end)),
+        "the match did not end"
+    );
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+    }
+    // Every seat read, turned a page or chose a row, and the match went on.
+    assert_eq!(opened, [true; SEATS]);
+    assert!(
+        state
+            .seats
+            .iter()
+            .any(|seat| seat.codex.page != wizards::Page::Spells || seat.codex.row != 0),
+        "no seat turned a page"
+    );
+    assert_eq!(state.in_play().count(), 4);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+}

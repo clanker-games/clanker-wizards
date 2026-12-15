@@ -693,6 +693,8 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
 /// while; with none left it is down.
 pub fn wound(world: &mut World, seat: usize, knock: Vec2, events: &mut Vec<Event>) {
     let guard = world.tuning.wizard.guard;
+    // A hit shuts the codex of one who was reading, ward or no ward.
+    world.seats[seat].codex.open = false;
     // A ward takes it: no heart lost, nor thrown, and the guard as if bitten.
     if crate::spells::ward_takes(world, seat, events) {
         world.seats[seat].wizard.guard = guard;

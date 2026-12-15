@@ -434,6 +434,16 @@
   (`HOUSE_SOAK`) so a roof shows by the fire under it. `tests/town.rs`.
   The sprites are in `figures.sprites` and use no new palette key. Not yet
   seen in a window by the owner.
+- Done: the codex (2026-12-15, asked by the owner). Enter opens a seat's
+  own pages of every spell, upgrade, boon and kind of undead, with the
+  tuning's numbers as they are and what the seat holds marked; the reader's
+  wizard stands and casts nothing, a hit shuts it, and the match goes on.
+  `src/codex.rs`, design.md's "The codex". `tests/codex.rs` has its rules,
+  every page within its room for every seat of six starts, and a run with
+  it read checked twice and from a snapshot; `tests/rollback.rs` four
+  clients reading on and off against a crowd. Screenshots of each page
+  looked at. `sim fuzz` and `sim search` press start at random, so
+  `next_move` shuts an open codex. Not yet seen in a window by the owner.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

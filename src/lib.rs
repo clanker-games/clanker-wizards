@@ -9,12 +9,14 @@
 //! The systems, each a module with its types, its step and its draw:
 //! `wizards` the seats and their wizards, `spells` what is cast, `zombies` the
 //! undead, `waves` the run's waves and breathers, `view` the frame and the
-//! HUD, and `scenarios` the starts that tests and `sim` begin from.
+//! HUD, `codex` the pages a player reads of all of them, and `scenarios` the
+//! starts that tests and `sim` begin from.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 pub mod chapters;
+pub mod codex;
 pub mod fx;
 pub mod lich;
 pub mod picks;
@@ -26,6 +28,7 @@ pub mod wizards;
 pub mod zombies;
 
 pub use chapters::ChaptersTuning;
+pub use codex::{Codex, Page};
 pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, Patch, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
@@ -621,6 +624,7 @@ impl Game for World {
         self.bursts.retain(|burst| !burst.finished(tick));
 
         wizards::arrive_and_leave(self, &held, events);
+        codex::step(self, &held);
         picks::take(self, &held, events);
         wizards::step(self, &held);
         spells::cast(self, &held, events);
@@ -809,6 +813,17 @@ impl Game for World {
                     }
                 }
             }
+            if usize::from(seat.codex.row) >= seat.codex.page.rows() {
+                return Err(format!(
+                    "seat {index}'s codex is on row {} of {:?}, which has {}",
+                    seat.codex.row,
+                    seat.codex.page,
+                    seat.codex.page.rows()
+                ));
+            }
+            if seat.codex.open && !seat.here {
+                return Err(format!("seat {index} is away with its codex open"));
+            }
             if seat.picked > self.waves.level {
                 return Err(format!(
                     "seat {index} made {} picks at level {}",
@@ -885,10 +900,20 @@ impl Game for World {
     }
 
     /// What random buttons rarely do, for `sim search` and `sim fuzz`, as the
-    /// first seat: with the card up, click one of its three panels and put
-    /// a new spell in the third slot; in a fight, aim at a zombie on its
-    /// screen and cast at it for half a second, walking one way or none.
+    /// first seat: with the codex open, shut it, since random buttons open it
+    /// and a wizard who reads does nothing else; with the card up, click one
+    /// of its three panels and put a new spell in the third slot; in a fight,
+    /// aim at a zombie on its screen and cast at it for half a second, walking
+    /// one way or none.
     fn next_move(&self, rng: &mut Rng) -> Option<Move> {
+        if codex::open(self, 0) {
+            let start = Input {
+                start: true,
+                ..Input::NONE
+            };
+            let script = Script::new().then(Input::NONE, 1).then(start, 2);
+            return Some(Move::new(script));
+        }
         if !self.seats[0].in_play() {
             return None;
         }

@@ -9,7 +9,7 @@ use engine::prelude::*;
 use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
 use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
-use crate::{Phase, SEATS, World, chapters, fx, waves};
+use crate::{Phase, SEATS, World, chapters, codex, fx, waves};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -783,6 +783,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
+    // Under the arrows at the screen's edge, so none is hidden by it.
+    if codex_offered(world, own) {
+        codex_word(d);
+    }
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
 
@@ -857,12 +861,40 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         card(world, seat, d);
     }
 
+    // The codex lies over all of it but the bars, which say how to read it.
+    if codex::open(world, seat.min(SEATS - 1)) {
+        codex::draw(world, seat.min(SEATS - 1), d);
+        BAR.draw(&BAR.fit(codex::hints()), d);
+        return;
+    }
     // Each button is named for the spell in its slot.
     let mut hints = vec![Hint::key("WASD", "walk")];
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     BAR.draw(&BAR.fit(hints), d);
+}
+
+/// Whether the corner says how to open the codex: whenever no wave is on, and
+/// all the while for one who watches, the times there is a moment to read.
+/// Not while it is open, when the bar of keys says how to shut it.
+pub fn codex_offered(world: &World, own: &crate::wizards::Seat) -> bool {
+    own.here && !own.codex.open && (world.waves.phase != Phase::Wave || own.watching)
+}
+
+/// The codex's button and its name, in the corner over the bar of keys.
+fn codex_word(d: &mut DrawList) {
+    let key = buttons::START;
+    let word = "CODEX";
+    let keys = buttons::shown_len(key) as f32;
+    let width = 8.0 * (keys + 1.0 + word.len() as f32);
+    let x = CANVAS_W - 4.0 - width;
+    let band = Rect::new(x - 3.0, 157.0, width + 6.0, 11.0);
+    d.rect(band, INK.with_alpha(170)).tag("codex_word", 1);
+    d.text(vec2(x, 159.0), key, BAR.key_color)
+        .tag("codex_word", 0);
+    d.text(vec2(x + 8.0 * (keys + 1.0), 159.0), word, BONE)
+        .tag("codex_word", 0);
 }
 
 /// The ranks a slot holds, as pips over its square: six to a row of pips,
@@ -1079,7 +1111,11 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
     let Some((x, y)) = pointer else {
         return;
     };
-    if picks::card_up(world, seat) {
+    if codex::open(world, seat.min(SEATS - 1)) {
+        if let Some(under) = codex::lit(world, seat.min(SEATS - 1), pointer) {
+            d.rect_outline(under, BONE).tag("codex_lit", 0);
+        }
+    } else if picks::card_up(world, seat) {
         let count = world.seats[seat]
             .card
             .as_ref()

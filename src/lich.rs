@@ -124,7 +124,13 @@ pub fn rise(world: &mut World, events: &mut Vec<Event>) {
 /// The lich's health: a lich's in the wave on now, grown for each wizard
 /// past the first as a wave's size is (`[waves] per_wizard`).
 pub fn health_for(world: &World) -> u32 {
-    let one = waves::health_of(&world.tuning, world.waves.wave, Kind::Lich) as f32;
+    health_in(world, world.waves.wave)
+}
+
+/// The lich's health were it to rise in wave `wave`, for the wizards in play
+/// now.
+pub fn health_in(world: &World, wave: u32) -> u32 {
+    let one = waves::health_of(&world.tuning, wave, Kind::Lich) as f32;
     let wizards = world.in_play().count().max(1) as f32;
     (one * (1.0 + world.tuning.waves.per_wizard * (wizards - 1.0))).round() as u32
 }

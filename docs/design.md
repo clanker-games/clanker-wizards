@@ -262,6 +262,40 @@ most as bolts and orbs are. Thunderhead, blink and ward are M3; the
 thunderhead's cloud is a patch too, that strikes instead of burning, and
 a ward is held on the wizard it shields.
 
+## The codex
+
+Asked for by the owner 2026-12-15, who had not played far and wanted to look
+things up, and built that day: `src/codex.rs`.
+
+- Enter (`start`) opens it and shuts it. The Esc menu is the engine's and a
+  game adds nothing to it, so the codex is the game's own screen.
+- It is the seat's own, on its own picture: the match goes on for the
+  others, and for the reader, whose wizard stands where it is and casts
+  nothing. A hit on that wizard shuts it, so nobody reads through a bite. One
+  who watches a wave they came late to may read while they wait.
+- Four pages, a list on the left and what the chosen row says on the right:
+  the ten spells (shape, glow, what it does, its numbers, the upgrades that
+  fit), the twelve upgrades (what a rank adds, the most ranks, what it fits,
+  and the ranks of it in each of the seat's slots), the three boons, and the
+  undead, the lich among them (health in the wave it first comes in, speed
+  beside a wizard's, the wave it comes from, and what is its own).
+- A and D turn the page, W and S choose a row, and a click on a tab or a row
+  goes there. It opens again where it was shut.
+- What the seat holds is marked: a bar by the row, the slot's button by a
+  spell's name, the ranks by an upgrade's.
+- Every number is read from the tuning when the page is drawn, and what an
+  upgrade fits is worked from `Upgrade::fits`, so a page is never behind the
+  game. A spell's numbers are its own, before any upgrade.
+- Over a card it keeps the clicks: a pick is made with the codex shut, and
+  the breather holds for it as for any pick not made.
+- `ENTER CODEX` shows in the corner whenever no wave is on, and for one who
+  watches. In a wave the corner is clear.
+- Not built: a tree of skills beside the picks, which the owner asked about.
+  One kept between runs needs a save loaded into a match, which the engine
+  has not built, and would make friends unequal, against "every wizard levels
+  at the same rate"; one inside a run competes with the cards. An upgrade of
+  its own for each of the seven spells that have none is the nearer step.
+
 ## Zombies
 
 The undead are the only green in the palette. M1 has the walker; the runner
@@ -299,6 +333,8 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | Does a run end after the crypt, or go on endless | ends in the dawn when the lich is down (built); `crypt = 0` is endless |
 | Does friendly fire hurt | no |
 | Do picks show for the others to see | yes, as a line in the HUD |
+| Does the codex show the undead not met yet, the lich too | yes, all of them, from wave 1 |
+| Is there a tree of skills beside the picks | no; see "The codex" for why not yet |
 | How much of a wave comes with the lich | all of one (`[zombie.cast] wave_share` 1); at 0.5 three bots beat it (playtest step 19) |
 | Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |

@@ -529,7 +529,9 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         if !slot.in_play() || slot.wizard.down {
             continue;
         }
-        if picks::card_up(world, seat) {
+        // With its card up or its codex open a seat casts nothing, and a
+        // button held as either goes is not read until it is let go.
+        if picks::card_up(world, seat) || crate::codex::open(world, seat) {
             world.seats[seat].latched = std::array::from_fn(|button| holds(button, input));
             continue;
         }

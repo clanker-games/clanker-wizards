@@ -578,7 +578,8 @@ pub fn slot_box_at(pointer: Option<(i32, i32)>) -> Option<usize> {
 /// not read until they are let go, so the press that took it casts nothing.
 pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
-        if !card_up(world, seat) {
+        // The codex lies over the card: a click on it is the codex's.
+        if !card_up(world, seat) || crate::codex::open(world, seat) {
             continue;
         }
         let prev = world.prev[seat];
