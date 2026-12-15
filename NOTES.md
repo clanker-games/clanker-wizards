@@ -44,6 +44,7 @@ v0.3, dated today, and commits nothing. -->
 - When your wizard is hurt your view gives a small shake, a little longer when you go down.
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
 - The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button.
+- The town's houses look like houses: roofs of clay tile, thatch and slate with chimneys on their ridges, timbered fronts with doors and windows, a few of them lit by a candle inside, and a well and a horse trough in the square.
 
 ## Fixes
 

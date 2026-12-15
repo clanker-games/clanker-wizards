@@ -420,6 +420,20 @@
   sparks cost next to nothing now, the lights 2 to 4 ms, and about 5 ms is
   the frame with nothing cast. If a frame must come down, the lights are
   where to look (fewer, or smaller, when many overlap past `light_max`).
+- Done: the town's houses look like houses (2026-12-15, asked by the owner
+  after a play that reached the town, where they were blocks of the farm's
+  stone). A house is three kinds of cell in `town.map`, the far slope of
+  its roof, the near slope and its front, in clay tile, thatch or slate:
+  the slopes are autotiles in two versions, the near one's top edge the
+  ridge, and the front is daub between posts with a door and windows,
+  braces and chimneys scattered. The well and the trough are autotiles cut
+  for a block two cells by two. The map blocks the same cells as before, so
+  no route or bot changes. Ten windows are lit (the spawn `lit`): a candle's
+  gold in the glass on the glow layer and a small light with shadows on the
+  street under it, and torches and windows soak 20 pixels into a house
+  (`HOUSE_SOAK`) so a roof shows by the fire under it. `tests/town.rs`.
+  The sprites are in `figures.sprites` and use no new palette key. Not yet
+  seen in a window by the owner.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

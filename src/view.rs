@@ -66,6 +66,12 @@ pub const STORM: [Color; 4] = [
 
 pub const TORCH_LIGHT: Color = Color::hex(0xff9a3c);
 pub const BRAZIER_LIGHT: Color = Color::hex(0xff7a30);
+/// A candle behind a window: its light on the street, and its glass.
+pub const WINDOW_LIGHT: Color = Color::hex(0xe89a4a);
+pub const WINDOW_GLASS: Color = Color::hex(0xffc24a);
+/// How far a torch's light and a window's reach up a house, past the 8
+/// pixels a light soaks into a wall, so a roof shows by the fire under it.
+pub const HOUSE_SOAK: u32 = 20;
 pub const STAFF_LIGHT: Color = Color::hex(0x9a8cb8);
 pub const INK: Color = Color::hex(0x140f1f);
 pub const BONE: Color = Color::hex(0xefe6cf);
@@ -167,6 +173,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     let tick = world.tick;
     let torches: Vec<Cell> = world.map.spawns_of("torch").collect();
     let braziers: Vec<Cell> = world.map.spawns_of("brazier").collect();
+    let windows: Vec<Cell> = world.map.spawns_of("lit").collect();
     d.clear(world.tuning.bg_color);
     d.camera(camera_of(world, seat));
     d.tiles(&world.map).tag("farm", 0);
@@ -331,7 +338,21 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .bands(5)
             .dither()
             .shadows(&world.map)
+            .soak(HOUSE_SOAK)
             .tag("torch_light", index as u32);
+    }
+    // A lit window: its light falls out on the street under it, and back up
+    // the house's own front.
+    for (index, cell) in windows.iter().enumerate() {
+        let square = world.map.cell_rect(*cell);
+        let sill = vec2(square.center().x, square.bottom() + 1.0);
+        let flicker = [0.0, 1.0, 0.0, 2.0][((tick / 11 + index as u32 * 3) % 4) as usize];
+        d.light(sill, 26.0 + flicker, WINDOW_LIGHT)
+            .bands(4)
+            .dither()
+            .shadows(&world.map)
+            .soak(HOUSE_SOAK)
+            .tag("window_light", index as u32);
     }
     // A brazier throws a wider, redder light than a torch.
     for (index, cell) in braziers.iter().enumerate() {
@@ -368,6 +389,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     // The spells' glow, drawn bright over the dusk.
     d.layer();
     flames(world, &torches, &braziers, d);
+    lit_windows(world, &windows, d);
     fx::glow(d, world);
     d.end_layer().glow(3, 150).tag("glow", 0);
     fx::hex_cores(d, world);
@@ -402,7 +424,21 @@ fn flames(world: &World, torches: &[Cell], braziers: &[Cell], d: &mut DrawList) 
     }
 }
 
-/// Text in the middle of the canvas across, its top at `y`.
+/// The glass of each lit window, drawn bright over the dark as a flame is: a
+/// candle's gold in the pane, a bar across it, dimmer on a beat of its own.
+fn lit_windows(world: &World, windows: &[Cell], d: &mut DrawList) {
+    for (index, cell) in windows.iter().enumerate() {
+        let square = world.map.cell_rect(*cell);
+        let low = (world.tick / 11 + index as u32 * 3) % 4 == 3;
+        let glass = Rect::new(square.x + 2.0, square.y + 2.0, 4.0, 3.0);
+        let alpha = if low { 170 } else { 215 };
+        d.rect(glass, WINDOW_GLASS.with_alpha(alpha))
+            .tag("lit_window", index as u32);
+        d.rect(Rect::new(glass.x, glass.y + 1.0, glass.w, 1.0), FIRE[1])
+            .tag("lit_window", index as u32);
+    }
+}
+
 /// A gate in a cell of the wall: two timber doors with iron bands while it is
 /// shut; open, a warm threshold whose light pulses outward.
 fn gate(d: &mut DrawList, cell: Rect, open: bool, tick: u32) {
@@ -603,6 +639,7 @@ fn edge_arrow(on: Vec2, color: Color, tag: (&'static str, u32), d: &mut DrawList
     Some(edge - to * 8.0)
 }
 
+/// Text in the middle of the canvas across, its top at `y`.
 fn centered(d: &mut DrawList, y: f32, text: String, scale: u32, color: Color) {
     let width = 8.0 * scale as f32 * text.len() as f32;
     let x = ((CANVAS_W - width) / 2.0).floor();
