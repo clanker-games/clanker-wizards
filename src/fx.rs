@@ -597,8 +597,6 @@ pub fn glow(d: &mut DrawList, world: &World) {
     }
 }
 
-/// The nova's shockwave: the ground and figures under its ring bulge outward.
-/// Each nova is its own small layer, so it costs only the ground near its ring.
 /// Each hex's core, drawn over the bloom with a dark rim, so a hex reads
 /// even over burning ground and a crowd's sparks, where a halo alone is
 /// lost. Its halo and tail stay in the glow below.
@@ -617,6 +615,8 @@ pub fn hex_cores(d: &mut DrawList, world: &World) {
     }
 }
 
+/// The nova's shockwave: the ground and figures under its ring bulge outward.
+/// Each nova is its own small layer, so it costs only the ground near its ring.
 pub fn shockwaves(d: &mut DrawList, world: &World) {
     for (index, blast) in world.blasts.iter().enumerate() {
         if blast.kind != BlastKind::Arcane || blast.age >= 10 {

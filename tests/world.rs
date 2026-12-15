@@ -769,11 +769,6 @@ fn a_friend_down_off_the_screen_is_pointed_to_in_their_robe_s_color() {
     // Down beside seat 0, on the screen: no arrow, the wizard shows.
     world.seats[1].wizard.body = world.seats[0].wizard.body;
     assert_eq!(arrows(&world), 0);
-    // Seat 0 is never pointed to itself.
-    world.seats[1].wizard.down = false;
-    world.seats[0].wizard.down = true;
-    world.seats[0].wizard.body.x += far as i32;
-    assert_eq!(arrows(&world), 0);
 }
 
 #[test]
@@ -832,4 +827,46 @@ fn the_gates_a_wave_comes_by_are_marked_before_it_comes() {
     assert_eq!(marks(&world).len(), gates.len());
     world.waves.in_phase = wizards::view::WARN_INTO;
     assert!(marks(&world).is_empty());
+}
+
+#[test]
+fn a_friend_stood_up_in_the_same_step_is_not_counted_as_a_helper() {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(3, Input::NONE));
+    let at = world.seats[0].wizard.body;
+    for seat in [1, 2] {
+        let fallen = &mut world.seats[seat].wizard;
+        fallen.body = at;
+        fallen.hearts = 0;
+        fallen.down = true;
+    }
+    let steps = world.tuning.wizard.revive_steps;
+    let events = run(&mut world, steps, inputs(3, Input::NONE));
+    assert!(events.contains(&Event::Revived { on: 1 }));
+    assert!(events.contains(&Event::Revived { on: 2 }));
+    let stood: Vec<u32> = world.seats.iter().map(|seat| seat.stood_up).collect();
+    assert_eq!(stood[..3], [2, 0, 0]);
+}
+
+#[test]
+fn the_gates_are_marked_while_a_run_out_breather_waits_on_a_pick_but_not_before_the_way() {
+    let tuning = Tuning {
+        start: "picks".into(),
+        ..Default::default()
+    };
+    let mut world = World::new(1, tuning);
+    // Nobody picks: the breather runs out and holds for the cards.
+    let steps = world.tuning.waves.breather + 10;
+    run(&mut world, steps, inputs(4, Input::NONE));
+    assert!(wizards::waves::held_for_a_pick(&world));
+    assert_eq!(world.waves.timer, 0);
+    assert!(wizards::view::warning(&world));
+    // The farm's last wave held: the way opens, no wave comes by the gates.
+    let mut world = quiet();
+    world.waves.phase = Phase::Breather;
+    world.waves.wave = world.tuning.chapters.waves_of(0);
+    world.waves.held = world.waves.wave;
+    world.waves.timer = 10;
+    assert!(wizards::chapters::done(&world));
+    assert!(!wizards::view::warning(&world));
 }

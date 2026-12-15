@@ -497,12 +497,14 @@ pub fn gates(world: &World) -> Vec<Vec2> {
         .collect()
 }
 
-/// Whether the gates are marked now: the last seconds before a wave, and
-/// its first moments.
+/// Whether the gates are marked now: the last seconds before a wave, all
+/// the while a breather that has run out waits on a pick, and the wave's
+/// first moments. Not before the way on opens, when no wave comes.
 pub fn warning(world: &World) -> bool {
     let waves = &world.waves;
     match waves.phase {
-        Phase::Lead | Phase::Breather => waves.timer > 0 && waves.timer <= WARN_BEFORE,
+        Phase::Lead => waves.timer <= WARN_BEFORE,
+        Phase::Breather => waves.timer <= WARN_BEFORE && !chapters::done(world),
         Phase::Wave => waves.in_phase < WARN_INTO,
         _ => false,
     }
@@ -828,7 +830,7 @@ fn tallies(world: &World, y: f32, d: &mut DrawList) {
     // Each seat's count of zombies down, and of friends it stood up if any,
     // after a heart.
     let seats: Vec<(usize, String, Option<String>)> = (world.seats.iter().enumerate())
-        .filter(|(_, seat)| seat.in_play() || seat.downed > 0)
+        .filter(|(_, seat)| seat.in_play() || seat.downed > 0 || seat.stood_up > 0)
         .map(|(index, seat)| {
             let stood = (seat.stood_up > 0).then(|| seat.stood_up.to_string());
             (index, seat.downed.to_string(), stood)

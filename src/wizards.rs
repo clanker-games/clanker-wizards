@@ -389,6 +389,9 @@ pub fn revive(world: &mut World, events: &mut Vec<Event>) {
             }
         })
         .collect();
+    // Who was up before anyone stood up this step: a friend stood up beside
+    // another in the same step did not help it.
+    let was_up: Vec<usize> = world.up().map(|(seat, _)| seat).collect();
     for (seat, need) in needs.into_iter().enumerate() {
         let slot = &mut world.seats[seat];
         if !slot.in_play() || !slot.wizard.down {
@@ -412,7 +415,7 @@ pub fn revive(world: &mut World, events: &mut Vec<Event>) {
             let helpers: Vec<usize> = world
                 .up()
                 .filter(|(helper, friend)| {
-                    *helper != seat && friend.center().distance(at) <= tuning.revive_reach
+                    was_up.contains(helper) && friend.center().distance(at) <= tuning.revive_reach
                 })
                 .map(|(helper, _)| helper)
                 .collect();
