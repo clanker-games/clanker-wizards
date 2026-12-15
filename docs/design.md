@@ -123,6 +123,32 @@ shapes and one of the four glows:
 Upgrades are offered at a breather beside the new spells. "The picks and
 upgrades" below is how.
 
+### The sweeps
+
+Asked by the owner 2026-12-15 and built the same day: a fourth shape, the
+sweep, cast over the ground in front of the wizard toward the pointer with
+nothing that flies, so the upgrades for what flies (Twin, Pierce) do not fit
+it, and Reach makes it longer. Two spells of it:
+
+| Spell | Shape | Glow | What it does |
+|---|---|---|---|
+| Stone spikes | sweep | earth | a line of spikes breaks out of the ground toward the pointer, to its length or the first wall, its front running out over a fifth of a second; each zombie it comes up under is hurt and stunned, standing still and neither biting nor spitting |
+| Fire breath | sweep | fire | held: a cone of fire that hurts and sets burning all in it a few times a second, but not through a wall, for two seconds at most; let go or run out, its slot waits |
+
+- Earth is a fifth glow, a dull amber (AGENTS.md has its four colors), with
+  its own upgrade, Tremor: a stun a share longer a rank. While the spikes are
+  the only earth spell, the codex says Tremor fits them only.
+- A stun is new to the zombies: a brute or a bone knight shakes it off in
+  half the time, and the lich is never stunned, or a line of spikes would
+  hold the last wave's one foe still. Spikes come up from below, so a
+  knight's shield does not turn them; the breath comes from the wizard, so
+  it does, but not the burn after.
+- The breath is shown as puffs of flame born at the hand that fly out across
+  the cone, swell, rise and cool, so its edge is never a straight line. A
+  puff that would pass a wall is not drawn.
+- The bots hold as many waves with either in the third slot as with the
+  nova or holy ground (playtest step 24).
+
 ## The picks and upgrades
 
 Planned 2026-12-14, for M2 and M3, and read by the owner that day, who said
@@ -146,13 +172,14 @@ new spell has its upgrades the day it is added:
 |---|---|---|---|
 | Power | every spell that hurts | a quarter more damage | 4 |
 | Quick hands | every spell | an eighth less wait | 4 |
-| Reach | lobbed and blast | a bigger burst | 3 |
+| Reach | lobbed, blast and sweep | a bigger burst, a longer sweep | 3 |
 | Twin | fired and lobbed | one more bolt in a narrow fan, or one more orb beside the first | 2 |
 | Pierce | fired | goes through one more zombie | 3 |
 | Burning | fire | what it hurts burns for three seconds more | 3 |
 | Deep chill | frost | its slow is longer and slower | 3 |
 | Arc | storm | jumps to one more zombie | 3 |
 | Force | arcane | throws back harder and farther | 3 |
+| Tremor (built 2026-12-15) | earth | stuns three tenths longer | 3 |
 
 And the boons, which are the wizard's and in no slot:
 
@@ -353,3 +380,4 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
+| A fourth slot, an ultimate on a long wait or won by an objective | not yet: talked over 2026-12-15, for its own milestone once the sweeps are played. The one free button is `b` (X) |

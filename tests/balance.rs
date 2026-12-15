@@ -276,12 +276,22 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let on = at - camera;
         input.pointer = Some(on_canvas(on));
         let mut press = [far < 150.0, far < 120.0, danger < 40.0];
+        let spells = &world.tuning.spells;
         for (slot, held) in press.iter_mut().enumerate() {
             match here.slots[slot].spell {
                 // A ward is for when they come close; a blink only to get
                 // out of a crowd, done below.
                 Spell::Ward => *held = danger < 50.0,
                 Spell::Blink => *held = false,
+                // Spikes when what it aims at is in the line's reach; fire
+                // breath while one is in the fire's, aimed at the nearest.
+                Spell::Spikes => *held = far < spells.spikes.length * 0.9,
+                Spell::Breath => {
+                    *held = danger < spells.breath.range;
+                    if let Some((_, at)) = nearest.filter(|_| *held) {
+                        input.pointer = Some(on_canvas(at - camera));
+                    }
+                }
                 _ => {}
             }
         }

@@ -45,7 +45,7 @@ pub enum Upgrade {
     Power,
     /// An eighth less wait a rank.
     QuickHands,
-    /// A bigger burst, for lobbed spells and blasts.
+    /// A bigger burst, for lobbed spells and blasts, and a longer sweep.
     Reach,
     /// One more bolt in a narrow fan, or one more orb beside the first.
     Twin,
@@ -65,10 +65,12 @@ pub enum Upgrade {
     Rime,
     /// A nova's own: it pulls the zombies round in, then throws.
     Pull,
+    /// An earth spell stuns for longer.
+    Tremor,
 }
 
 impl Upgrade {
-    pub const ALL: [Upgrade; 12] = [
+    pub const ALL: [Upgrade; 13] = [
         Upgrade::Power,
         Upgrade::QuickHands,
         Upgrade::Reach,
@@ -81,6 +83,7 @@ impl Upgrade {
         Upgrade::Burst,
         Upgrade::Rime,
         Upgrade::Pull,
+        Upgrade::Tremor,
     ];
 
     /// Its place in a slot's ranks.
@@ -93,7 +96,7 @@ impl Upgrade {
         match self {
             Upgrade::Power => spell.hurts(),
             Upgrade::QuickHands => true,
-            Upgrade::Reach => matches!(spell.shape(), Shape::Lobbed | Shape::Blast),
+            Upgrade::Reach => matches!(spell.shape(), Shape::Lobbed | Shape::Blast | Shape::Sweep),
             Upgrade::Twin => matches!(spell.shape(), Shape::Fired | Shape::Lobbed),
             Upgrade::Pierce => spell.shape() == Shape::Fired,
             Upgrade::Burning => spell.glow() == Glow::Fire,
@@ -103,6 +106,7 @@ impl Upgrade {
             Upgrade::Burst => spell == Spell::Firebolt,
             Upgrade::Rime => spell == Spell::Frost,
             Upgrade::Pull => spell == Spell::Nova,
+            Upgrade::Tremor => spell.glow() == Glow::Earth,
         }
     }
 
@@ -127,6 +131,7 @@ impl Upgrade {
             Upgrade::Burst => "BURST",
             Upgrade::Rime => "RIME",
             Upgrade::Pull => "PULL",
+            Upgrade::Tremor => "TREMOR",
         }
     }
 
@@ -145,6 +150,7 @@ impl Upgrade {
             Upgrade::Burst => ["BURSTS WHERE", "IT STRIKES"],
             Upgrade::Rime => ["LEAVES ICE", "THAT SLOWS"],
             Upgrade::Pull => ["PULLS IN,", "THEN THROWS"],
+            Upgrade::Tremor => ["STUNS FOR", "LONGER"],
         }
     }
 }
@@ -247,7 +253,7 @@ impl Card {
 }
 
 /// The numbers of each upgrade, from `[upgrades.NAME]` of `tuning.toml`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UpgradeTuning {
     /// What one rank adds, as a share of the spell's own number.
@@ -284,6 +290,10 @@ pub struct UpgradesTuning {
     pub rime: UpgradeTuning,
     /// `each` is the share of the nova's reach a rank pulls in from beyond it.
     pub pull: UpgradeTuning,
+    /// `each` is the share a rank adds to an earth spell's stun. A replay
+    /// made before it has none, and is never dealt it.
+    #[serde(default)]
+    pub tremor: UpgradeTuning,
     /// `each` is the hearts a rank adds.
     pub heart: UpgradeTuning,
     /// `each` is the share a rank adds to the wizard's walk.
@@ -307,6 +317,7 @@ impl UpgradesTuning {
             Upgrade::Burst => &self.burst,
             Upgrade::Rime => &self.rime,
             Upgrade::Pull => &self.pull,
+            Upgrade::Tremor => &self.tremor,
         }
     }
 
@@ -324,6 +335,7 @@ impl UpgradesTuning {
             Upgrade::Burst => &mut self.burst,
             Upgrade::Rime => &mut self.rime,
             Upgrade::Pull => &mut self.pull,
+            Upgrade::Tremor => &mut self.tremor,
         }
     }
 

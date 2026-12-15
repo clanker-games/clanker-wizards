@@ -117,6 +117,46 @@ pub struct SpellsTuning {
     pub thunder: ThunderTuning,
     pub blink: BlinkTuning,
     pub ward: WardTuning,
+    /// The sweeps, which a replay made before them has none of: they are
+    /// nothing there, as no seat could hold them.
+    #[serde(default)]
+    pub spikes: SpikesTuning,
+    #[serde(default)]
+    pub breath: BreathTuning,
+}
+
+/// Stone spikes: they break out of the ground from the wizard toward the
+/// pointer, `length` long or to the first wall and `width` each side of the
+/// line, the front reaching the end in `rise` steps; they stand `life` steps
+/// in all. Each zombie they come up under is hurt and stunned for `stun`
+/// steps, a brute or a knight for `big` of that, and the lich not at all.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpikesTuning {
+    pub damage: u32,
+    pub length: f32,
+    pub width: f32,
+    pub rise: u32,
+    pub life: u32,
+    pub stun: u32,
+    pub big: f32,
+    pub wait: u32,
+}
+
+/// Fire breath: while its button is held, a puff every `every` steps hurts
+/// and sets burning each zombie in a cone `range` long and `spread` radians
+/// either side of the aim, that no wall stands in front of. It breathes for
+/// `steps` at most, and when it runs out or is let go its slot waits `wait`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BreathTuning {
+    pub damage: u32,
+    pub range: f32,
+    pub spread: f32,
+    pub every: u32,
+    pub burn: u32,
+    pub steps: u32,
+    pub wait: u32,
 }
 
 /// Blink: the wizard leaps up to `range` toward the pointer, and is not
@@ -481,6 +521,9 @@ pub struct World {
     pub graves: Vec<Vec2>,
     /// Fire and holy rings on the ground.
     pub patches: Vec<Patch>,
+    /// Lines of stone spikes, rising and standing.
+    #[serde(default)]
+    pub spikes: Vec<spells::Spikes>,
     /// Flashes of light where a spell burst, for show.
     pub blasts: Vec<Blast>,
     /// Sparks for show, computed when drawn.
@@ -509,6 +552,7 @@ impl World {
             hexes: Vec::new(),
             graves: Vec::new(),
             patches: Vec::new(),
+            spikes: Vec::new(),
             blasts: Vec::new(),
             bursts: Vec::new(),
             ids: Ids::new(),
@@ -679,6 +723,8 @@ impl Game for World {
                 Spell::Thunder => "thunder_throw",
                 Spell::Blink => "blink",
                 Spell::Ward => "ward",
+                Spell::Spikes => "spikes",
+                Spell::Breath => "breath",
             }),
             Event::Pull { by } if by == seat => Some("pull"),
             Event::Burst { by, spell } if by == seat => Some(match spell {

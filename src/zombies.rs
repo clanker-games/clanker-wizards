@@ -292,6 +292,10 @@ pub struct Zombie {
     pub casts: u32,
     #[serde(default)]
     pub raise: u32,
+    /// Steps left of a stun: it stands where it is, and neither bites nor
+    /// spits, though a spell may still throw it.
+    #[serde(default)]
+    pub stun: u32,
 }
 
 impl Zombie {
@@ -326,6 +330,7 @@ impl Zombie {
             clink: 0,
             casts: 0,
             raise: 0,
+            stun: 0,
         }
     }
 
@@ -394,6 +399,19 @@ pub fn chill(zombie: &mut Zombie, steps: u32, share: f32) {
     }
     zombie.slow = zombie.slow.max(steps);
     zombie.slow_share = zombie.slow_share.min(share);
+}
+
+/// Stuns zombie `index` for `steps`, or longer if it is stunned longer
+/// already. A brute or a bone knight shakes it off in `big` of the steps, and
+/// the lich is never stunned.
+pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
+    let zombie = &mut world.zombies[index];
+    let steps = match zombie.kind {
+        Kind::Lich => 0,
+        Kind::Brute | Kind::Knight => (steps as f32 * big).round() as u32,
+        _ => steps,
+    };
+    zombie.stun = zombie.stun.max(steps);
 }
 
 /// Seat `by` sets zombie `index` burning for `steps`, or longer if it burns
@@ -499,6 +517,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.bite = zombie.bite.saturating_sub(1);
         zombie.slow = zombie.slow.saturating_sub(1);
         zombie.flash = zombie.flash.saturating_sub(1);
+        zombie.stun = zombie.stun.saturating_sub(1);
     }
 
     // A knight's armor that took a hit this step rings, once a step for each
@@ -628,6 +647,10 @@ fn walk(world: &mut World) {
     let bounds = world.bounds();
     for (zombie, want) in world.zombies.iter_mut().zip(wants) {
         zombie.vel += (want - zombie.vel) * TURN;
+        // A stunned zombie stands where it is.
+        if zombie.stun > 0 {
+            zombie.vel = Vec2::ZERO;
+        }
         // Spells do not throw the lich.
         if zombie.kind == Kind::Lich {
             zombie.knock = Vec2::ZERO;
@@ -663,7 +686,7 @@ pub fn speed_of(tuning: &crate::ZombieTuning, kind: Kind) -> f32 {
 fn bite(world: &mut World, events: &mut Vec<Event>) {
     let wait = world.tuning.zombie.bite_wait;
     for index in 0..world.zombies.len() {
-        if world.zombies[index].bite > 0 {
+        if world.zombies[index].bite > 0 || world.zombies[index].stun > 0 {
             continue;
         }
         let center = world.zombies[index].body.center();
@@ -728,7 +751,7 @@ fn spit(world: &mut World, events: &mut Vec<Event>) {
     let tuning = world.tuning.zombie.spit.clone();
     for index in 0..world.zombies.len() {
         let zombie = &mut world.zombies[index];
-        if zombie.kind != Kind::Spitter || zombie.health == 0 {
+        if zombie.kind != Kind::Spitter || zombie.health == 0 || zombie.stun > 0 {
             continue;
         }
         if zombie.spit > 0 {

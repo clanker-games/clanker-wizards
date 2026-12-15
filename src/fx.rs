@@ -5,8 +5,8 @@
 use engine::prelude::*;
 use engine::trig;
 
-use crate::spells::{BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, Spell};
-use crate::view::{ARCANE, FIRE, FROST, INK, STORM};
+use crate::spells::{BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, Spell, Spikes};
+use crate::view::{ARCANE, EARTH, FIRE, FROST, INK, STORM};
 use crate::wizards::HAND;
 use crate::{Kind, World, zombies};
 
@@ -51,6 +51,8 @@ pub fn glow_of(emitter: &Emitter) -> Option<[Color; 4]> {
         Some(ARCANE)
     } else if emitter.color == STORM[2] {
         Some(STORM)
+    } else if emitter.color == EARTH[2] {
+        Some(EARTH)
     } else {
         None
     }
@@ -63,6 +65,7 @@ pub fn colors_of(spell: Spell) -> [Color; 4] {
         Glow::Frost => FROST,
         Glow::Storm => STORM,
         Glow::Arcane => ARCANE,
+        Glow::Earth => EARTH,
     }
 }
 
@@ -139,6 +142,32 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 .bands(4)
                 .dither()
                 .tag("cast_light", index as u32);
+        }
+    }
+    // A breath lights the ground it burns, flickering.
+    for (seat, _) in world.in_play() {
+        let Some(breath) = breath_of(world, seat) else {
+            continue;
+        };
+        let flicker = (wobble(tick / 3, seat as u32) % 6) as f32;
+        let at = breath.hand + breath.way * (breath.range * 0.5);
+        d.light(at, breath.range * 0.9 + flicker, FIRE[1])
+            .bands(4)
+            .dither()
+            .shadows(&world.map)
+            .tag("breath_light", seat as u32);
+    }
+    // Spikes: a light that runs out with the front, and dies as they stand.
+    for spikes in &world.spikes {
+        let front = spikes.front_at(spikes.age);
+        let left = 1.0 - spikes.age as f32 / spikes.life.max(1) as f32;
+        let rising = spikes.age <= spikes.rise;
+        let radius = if rising { 22.0 } else { 14.0 * left };
+        if radius >= 2.0 {
+            d.light(spikes.at(front, 0.0), radius, EARTH[1])
+                .bands(3)
+                .dither()
+                .tag("spikes_light", spikes.id);
         }
     }
     for bolt in &world.bolts {
@@ -575,6 +604,32 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
     }
 
+    for spikes in &world.spikes {
+        crack(d, spikes);
+    }
+
+    for (seat, _) in world.in_play() {
+        if let Some(breath) = breath_of(world, seat) {
+            flames_of_breath(d, world, &breath, seat as u32, tick);
+        }
+    }
+
+    // Over the head of one that is stunned, three motes that turn round it.
+    for zombie in &world.zombies {
+        if zombie.stun == 0 {
+            continue;
+        }
+        let head = zombie.feet() - vec2(0.0, zombie.kind.height() as f32 + 2.0);
+        for mote in 0..3u32 {
+            let angle = tick as f32 * 0.2 + mote as f32 * std::f32::consts::TAU / 3.0;
+            let (sin, cos) = trig::sin_cos(angle);
+            let color = if sin > 0.0 { EARTH[3] } else { EARTH[1] };
+            d.rect(Rect::centered(head + vec2(cos * 3.5, sin * 1.5), 1.0, 1.0), color)
+                .blend(Blend::Add)
+                .tag("stunned", zombie.id);
+        }
+    }
+
     // Motes of frost on the heads of the slowed.
     for zombie in &world.zombies {
         if zombie.slow == 0 {
@@ -642,6 +697,125 @@ pub fn shockwaves(d: &mut DrawList, world: &World) {
             })
             .tag("shockwave", index as u32);
     }
+}
+
+/// A wizard's breath of fire as it is drawn: where from, which way, how far
+/// and how wide, and the steps it has breathed so far.
+pub struct BreathShown {
+    pub center: Vec2,
+    pub hand: Vec2,
+    pub way: Vec2,
+    pub range: f32,
+    pub spread: f32,
+    pub breathed: u32,
+}
+
+/// Seat `seat`'s breath of fire, if its wizard is breathing one.
+pub fn breath_of(world: &World, seat: usize) -> Option<BreathShown> {
+    let seated = &world.seats[seat];
+    if !seated.in_play() || seated.wizard.down {
+        return None;
+    }
+    let wizard = &seated.wizard;
+    let index = (0..crate::SLOTS)
+        .find(|&index| wizard.breath[index] > 0 && seated.slots[index].spell == Spell::Breath)?;
+    let tuning = &world.tuning.spells.breath;
+    Some(BreathShown {
+        center: wizard.center(),
+        hand: wizard.hand(),
+        way: wizard.aim(),
+        range: seated.slots[index].reach(&world.tuning, tuning.range),
+        spread: tuning.spread,
+        breathed: wizard.breath[index],
+    })
+}
+
+/// Steps a puff of a breath lasts, from the hand to the far end.
+pub const PUFF_LIFE: u32 = 14;
+
+/// A breath of fire: puffs born at the hand each step, a few at a time, that
+/// fly out across the cone, swell, rise and cool from the core to the ember.
+/// A puff that would pass a wall is not drawn, so the fire stops at it.
+fn flames_of_breath(d: &mut DrawList, world: &World, breath: &BreathShown, seat: u32, tick: u32) {
+    let side = vec2(-breath.way.y, breath.way.x);
+    let lead = breath
+        .breathed
+        .saturating_sub(world.tuning.spells.breath.every);
+    for born in 0..PUFF_LIFE.min(lead + 1) {
+        let t = born as f32 / PUFF_LIFE as f32;
+        let eased = 1.0 - (1.0 - t) * (1.0 - t);
+        for puff in 0..4u32 {
+            let roll = wobble(tick.wrapping_sub(born), seat * 4 + puff);
+            let turn = ((roll % 1001) as f32 / 500.0 - 1.0) * breath.spread * 0.9;
+            let dir = crate::spells::turned(breath.way, turn);
+            let far = 0.85 + ((roll >> 10) % 16) as f32 / 100.0;
+            let out = breath.range * eased * far;
+            if !crate::spells::clear(world, breath.center, breath.center + dir * out) {
+                continue;
+            }
+            let lick = ((wobble(tick, roll) % 3) as f32 - 1.0) * t * 1.5;
+            let at = breath.hand + dir * out + side * lick - vec2(0.0, 4.0 * t * t);
+            let left = 1.0 - t;
+            // Hot and small at the hand; wider, redder and fainter as it goes.
+            let alpha = (40.0 + 170.0 * left * left) as u8;
+            let color = cool(&FIRE, left * 0.95).with_alpha(alpha);
+            if t < 0.25 {
+                d.rect(Rect::centered(at, 1.0, 1.0), color)
+                    .blend(Blend::Add)
+                    .tag("breath", seat);
+            } else {
+                d.circle(at, 0.5 + 2.0 * t, color)
+                    .blend(Blend::Add)
+                    .tag("breath", seat);
+            }
+        }
+    }
+}
+
+/// Where a line of spikes split the ground: a jagged seam glowing amber along
+/// its middle as far as the front, dimming as they stand, and a bright point
+/// at the front while it runs.
+fn crack(d: &mut DrawList, spikes: &Spikes) {
+    let front = spikes.front_at(spikes.age);
+    let left = 1.0 - spikes.age as f32 / spikes.life.max(1) as f32;
+    let alpha = (40.0 + 140.0 * left) as u8;
+    let ground = vec2(0.0, SPIKE_GROUND);
+    let mut last = spikes.at(0.0, 0.0) + ground;
+    for step in 1..=(front / 4.0) as u32 {
+        let jag = (wobble(step, spikes.id) % 3) as f32 - 1.0;
+        let next = spikes.at(step as f32 * 4.0, jag) + ground;
+        d.line(last, next, EARTH[1].with_alpha(alpha))
+            .blend(Blend::Add)
+            .tag("crack", spikes.id);
+        last = next;
+    }
+    if spikes.age <= spikes.rise {
+        d.circle(spikes.at(front, 0.0) + ground, 2.0, EARTH[2])
+            .blend(Blend::Add)
+            .tag("crack", spikes.id);
+    }
+}
+
+/// How far under a line's middle, which runs at the height of the bodies it
+/// strikes, the ground its spikes stand on is.
+pub const SPIKE_GROUND: f32 = 2.0;
+
+/// The frame of the spike `along` a line, or none while it is still under
+/// the ground: it breaks out over two frames as the front passes it, stands,
+/// and crumbles at the end of the line's life.
+pub fn spike_frame(spikes: &Spikes, along: f32) -> Option<u32> {
+    let share = (along / spikes.length.max(1.0)).min(1.0);
+    let up = (share * spikes.rise as f32).ceil() as u32;
+    let since = spikes.age.checked_sub(up)?;
+    Some(if spikes.age + 10 >= spikes.life {
+        3
+    } else if since < 2 {
+        0
+    } else if since < 4 {
+        1
+    } else {
+        2
+    })
 }
 
 /// A firebolt: a flickering head and a tail that cools behind it, with embers

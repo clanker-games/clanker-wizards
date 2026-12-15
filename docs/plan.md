@@ -405,6 +405,13 @@
   With two bots (`WIZARDS=2`, ten runs) Twin first held 147 waves and
   won once, against 120 and none for damage picks alone, so it carries
   a pair furthest too.
+- Measured (2026-12-15, playtest step 24): the sweeps in the nova's slot,
+  `KIT=firebolt,frostorb,X PICK=damage WIZARDS=1,2`, five seeds a size.
+  Middle waves held by one and two bots: the nova 9 and 12, fire breath 10
+  and 12, stone spikes 11 and 14, holy ground 11 and 14; with no picks 7
+  and 9, 7 and 9, 9 and 9, 8 and 10. Both are as strong as what they stand
+  beside: the spikes about holy ground, the breath about the nova, its
+  short reach the cost of its burn. Not changed until a play says.
 - Soaked (2026-12-15): `no_run_sticks` with `RUNS=40`, 160 whole runs of
   one to four bots, none stuck (37 to the dawn); `sim fuzz` 40 runs of a
   minute from each of farm, town, keep_in, crypt_in, lich and picks, no
@@ -466,8 +473,25 @@
   fifth of a second, to about the presets' own, the file's head says which
   moved; `sim run --mix` over `crowd` and `every_spell` reads as it did
   (0.35 s and 1.85 s of 15 limited, against 0.30 and 1.90), `zombie_down`
-  still the most. `tests/world.rs` keeps sfxr's presets out. Not yet heard
-  by the owner: `out/sound-old/NAME.wav` against `out/sound/NAME.wav`.
+  still the most. `tests/world.rs` keeps sfxr's presets out. Heard
+  by the owner the same day: "those are all much better". What the work
+  wanted of the engine and did not have is `docs/for-the-engine-sound.md`: a
+  loudness beside the energy, a layer's share of a sound, presets for things
+  that are not struck, and a way to try versions from a game's folder.
+- Done: the sweeps (2026-12-15, asked by the owner). A fourth shape, cast
+  over the ground in front of the wizard, and its two spells: stone spikes,
+  an earth line that breaks out toward the pointer to its length or a wall
+  and stuns what it comes up under (brutes and knights half as long, the
+  lich never), and fire breath, a held cone that burns, runs out after two
+  seconds, and puts its slot to wait when let go. Earth is a fifth glow with
+  its own upgrade, Tremor; Reach makes a sweep longer. A stunned zombie
+  stands, and neither bites nor spits. Each has its sprite or puffs, light,
+  sound, codex page with a show, and the HUD's square shows the breath
+  left. `tests/sweeps.rs` has their rules; `--set start=sweeps` is the keep
+  with seat 0 holding both and the nova, and `every_spell` holds all twelve.
+  The bots cast both (step 24 below). Seen in screenshots, not yet in a
+  window by the owner. The ultimate talked over the same day is not built:
+  design.md's open questions have it.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
@@ -561,7 +585,8 @@ game that plays:
 The rest of the design's spell list and upgrades. Each spell's glow, light and
 sound. A test per spell. Thunderhead, blink and ward done 2026-12-15; the boons
 Swift feet and Steady hands done 2026-12-15, and the three starting spells' own
-upgrades (Burst, Rime, Pull) too; more upgrades if play asks.
+upgrades (Burst, Rime, Pull) too; the sweeps, stone spikes and fire breath,
+with the earth glow and Tremor, done 2026-12-15; more upgrades if play asks.
 
 ### M4: more zombies
 

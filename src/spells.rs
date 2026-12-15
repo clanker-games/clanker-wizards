@@ -28,13 +28,20 @@ pub const ORB_ARC: f32 = 18.0;
 pub const BLAST_LIFE: u32 = 14;
 
 /// How a spell is cast: fired from the wizard toward the pointer, lobbed to
-/// land where the pointer was, or a blast around the wizard that is not aimed.
+/// land where the pointer was, a blast around the wizard that is not aimed,
+/// or a sweep over the ground in front of the wizard, toward the pointer,
+/// with nothing that flies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Shape {
     Fired,
     Lobbed,
     Blast,
+    Sweep,
+}
+
+impl Shape {
+    pub const ALL: [Shape; 4] = [Shape::Fired, Shape::Lobbed, Shape::Blast, Shape::Sweep];
 }
 
 /// The color a spell burns with, and what its upgrades go by.
@@ -45,6 +52,11 @@ pub enum Glow {
     Frost,
     Storm,
     Arcane,
+    Earth,
+}
+
+impl Glow {
+    pub const ALL: [Glow; 5] = [Glow::Fire, Glow::Frost, Glow::Storm, Glow::Arcane, Glow::Earth];
 }
 
 /// A spell. Which button casts it is the slot it is in, not the spell.
@@ -70,10 +82,16 @@ pub enum Spell {
     /// A blast, frost: a shield on the wizard and the teammates near that
     /// takes the next bite and shatters, chilling what bit.
     Ward,
+    /// A sweep, earth: spikes of stone break out of the ground in a line
+    /// toward the pointer, hurting and stunning what they come up under.
+    Spikes,
+    /// A sweep, fire: held, a cone of flame from the wizard's hand that
+    /// burns all in it, until its breath runs out or it is let go.
+    Breath,
 }
 
 impl Spell {
-    pub const ALL: [Spell; 10] = [
+    pub const ALL: [Spell; 12] = [
         Spell::Firebolt,
         Spell::Frost,
         Spell::Nova,
@@ -84,6 +102,8 @@ impl Spell {
         Spell::Thunder,
         Spell::Blink,
         Spell::Ward,
+        Spell::Spikes,
+        Spell::Breath,
     ];
 
     pub fn shape(self) -> Shape {
@@ -91,15 +111,17 @@ impl Spell {
             Spell::Firebolt | Spell::Spark | Spell::Lance => Shape::Fired,
             Spell::Frost | Spell::Pot | Spell::Thunder => Shape::Lobbed,
             Spell::Nova | Spell::Holy | Spell::Blink | Spell::Ward => Shape::Blast,
+            Spell::Spikes | Spell::Breath => Shape::Sweep,
         }
     }
 
     pub fn glow(self) -> Glow {
         match self {
-            Spell::Firebolt | Spell::Pot => Glow::Fire,
+            Spell::Firebolt | Spell::Pot | Spell::Breath => Glow::Fire,
             Spell::Frost | Spell::Lance | Spell::Ward => Glow::Frost,
             Spell::Spark | Spell::Thunder => Glow::Storm,
             Spell::Nova | Spell::Holy | Spell::Blink => Glow::Arcane,
+            Spell::Spikes => Glow::Earth,
         }
     }
 
@@ -121,6 +143,8 @@ impl Spell {
             Spell::Thunder => "THUNDERHEAD",
             Spell::Blink => "BLINK",
             Spell::Ward => "WARD",
+            Spell::Spikes => "STONE SPIKES",
+            Spell::Breath => "FIRE BREATH",
         }
     }
 
@@ -137,6 +161,8 @@ impl Spell {
             Spell::Thunder => ["A CLOUD THAT", "ZAPS BELOW"],
             Spell::Blink => ["LEAP AND", "BURST THERE"],
             Spell::Ward => ["SHIELDS YOU", "AND FRIENDS"],
+            Spell::Spikes => ["SPIKES THAT", "STUN A LINE"],
+            Spell::Breath => ["HOLD FOR A", "CONE OF FIRE"],
         }
     }
 
@@ -153,6 +179,8 @@ impl Spell {
             Spell::Thunder => "storm",
             Spell::Blink => "blink",
             Spell::Ward => "ward",
+            Spell::Spikes => "spikes",
+            Spell::Breath => "breath",
         }
     }
 
@@ -162,6 +190,7 @@ impl Spell {
             Shape::Fired => (6, 10),
             Shape::Lobbed => (6, 12),
             Shape::Blast => (10, 12),
+            Shape::Sweep => (4, 8),
         };
         Emitter {
             count,
@@ -186,6 +215,8 @@ impl SpellsTuning {
             Spell::Thunder => self.thunder.wait,
             Spell::Blink => self.blink.wait,
             Spell::Ward => self.ward.wait,
+            Spell::Spikes => self.spikes.wait,
+            Spell::Breath => self.breath.wait,
         }
     }
 }
@@ -430,6 +461,94 @@ impl Patch {
     }
 }
 
+/// The most lines of stone spikes standing at once; a cast past it casts
+/// nothing.
+pub const MOST_SPIKES: usize = 16;
+
+/// The pixels between two of a line's spikes along it, and how far ahead of a
+/// wall its last stops.
+pub const SPIKE_STEP: f32 = 5.0;
+
+/// Stone spikes: a line of them breaking out of the ground from `from` the
+/// way `way`, `length` long and `width` each side of its middle. Their front
+/// runs out to the end in `rise` steps, and every zombie it has passed under
+/// is hurt and stunned once. They stand till `life`, for show, and crumble.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spikes {
+    pub id: u32,
+    pub by: u32,
+    pub from: Vec2,
+    pub way: Vec2,
+    pub length: f32,
+    pub width: f32,
+    pub age: u32,
+    pub rise: u32,
+    pub life: u32,
+    /// What it was cast with: the hurt it does, the steps it stuns, and the
+    /// share of them a brute or a knight is stunned for.
+    pub damage: u32,
+    pub stun: u32,
+    pub big: f32,
+    /// The zombies it has struck.
+    pub struck: Vec<u32>,
+}
+
+impl Spikes {
+    /// How far out its front is after `age` steps.
+    pub fn front_at(&self, age: u32) -> f32 {
+        self.length * (age as f32 / self.rise.max(1) as f32).min(1.0)
+    }
+
+    /// Each spike of the line: how far along it is, and how far across, the
+    /// same every time for the same line. Two rows, staggered, each spike a
+    /// little off its row.
+    pub fn each(&self) -> impl Iterator<Item = (f32, f32)> + '_ {
+        let count = (self.length / SPIKE_STEP * 2.0) as u32;
+        (0..count).map(move |index| {
+            let along = SPIKE_STEP * 0.5 * (index + 1) as f32;
+            let row = if index % 2 == 0 { -0.5 } else { 0.5 };
+            let jag = (crate::fx::wobble(index, self.id) % 5) as f32 - 2.0;
+            (along, self.width * row + jag)
+        })
+    }
+
+    /// Where a spike `along` the line and `across` it stands on the ground.
+    pub fn at(&self, along: f32, across: f32) -> Vec2 {
+        let side = vec2(-self.way.y, self.way.x);
+        self.from + self.way * along + side * across
+    }
+}
+
+/// Whether `at` is in a breath from `center` the way `way`, `range` long and
+/// as wide as the angle whose cosine is `cos` either side: one at the
+/// wizard's feet is, whichever way it aims.
+pub fn in_breath(center: Vec2, way: Vec2, range: f32, cos: f32, at: Vec2) -> bool {
+    let to = at - center;
+    let distance = to.length();
+    distance <= range && (distance < 4.0 || way.dot(to * (1.0 / distance)) >= cos)
+}
+
+/// Whether nothing solid stands between `from` and `to`, looked at every few
+/// pixels: a breath does not go through a wall.
+pub fn clear(world: &World, from: Vec2, to: Vec2) -> bool {
+    let way = to - from;
+    let looks = (way.length() / 3.0).ceil().max(1.0) as u32;
+    (1..looks).all(|look| !in_wall(world, from + way * (look as f32 / looks as f32)))
+}
+
+/// The dust where a spike breaks out of the ground, drawn on it.
+pub const SPIKE_DUST: Emitter = Emitter {
+    count: 3,
+    life: 18,
+    speed: 18.0,
+    angle: -std::f32::consts::FRAC_PI_2,
+    spread: 2.4,
+    gravity: 30.0,
+    size: 1.0,
+    color: Color::hex(0x636381),
+    fade: true,
+};
+
 /// The sparks of each spell.
 pub const FIRE_SPARKS: Emitter = Emitter {
     count: 10,
@@ -525,6 +644,7 @@ pub const SMOKE: Emitter = Emitter {
 /// it is let go.
 pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
+        end_breaths(world, seat, input);
         let slot = &world.seats[seat];
         if !slot.in_play() || slot.wizard.down {
             continue;
@@ -556,10 +676,22 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                     .bursts
                     .push(Burst::new(spell.cast_sparks(), hand, tick, seed));
                 let wait = slot.wait_of(&world.tuning);
+                let breath = world.tuning.spells.breath.clone();
                 let wizard = &mut world.seats[seat].wizard;
                 wizard.cast_spell = spell;
                 wizard.waits[index] = wait;
                 wizard.cast_show = CAST_SHOW;
+                // A breath puffs again while it is held, till it runs out.
+                if spell == Spell::Breath {
+                    let every = breath.every.max(1);
+                    let breathed = wizard.breath[index] + every;
+                    if breathed < breath.steps {
+                        wizard.breath[index] = breathed;
+                        wizard.waits[index] = every;
+                    } else {
+                        wizard.breath[index] = 0;
+                    }
+                }
                 // A nova that pulls is heard drawing in now, and its throw
                 // when the pull ends.
                 if spell == Spell::Nova && world.patches.len() > patches {
@@ -573,6 +705,34 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             }
         }
     }
+}
+
+/// A breath ends when its button is let go or its wizard may not cast, and
+/// its slot waits its whole wait from then, as it does when it runs out.
+fn end_breaths(world: &mut World, seat: usize, input: &Input) {
+    let seated = &world.seats[seat];
+    let may = seated.in_play()
+        && !seated.wizard.down
+        && !picks::card_up(world, seat)
+        && !crate::codex::open(world, seat);
+    for index in 0..SLOTS {
+        let slot = world.seats[seat].slots[index];
+        if world.seats[seat].wizard.breath[index] == 0
+            || (may && holds(index, input) && slot.spell == Spell::Breath)
+        {
+            continue;
+        }
+        let wait = slot.wait_of(&world.tuning);
+        let wizard = &mut world.seats[seat].wizard;
+        wizard.breath[index] = 0;
+        wizard.waits[index] = wait;
+    }
+}
+
+/// Whether seat `seat`'s wizard is breathing fire now, from any slot.
+pub fn breathing(world: &World, seat: usize) -> bool {
+    let seated = &world.seats[seat];
+    seated.in_play() && !seated.wizard.down && seated.wizard.breath.iter().any(|b| *b > 0)
 }
 
 /// What a fired spell is cast with, before Twin fans it out.
@@ -877,6 +1037,68 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 .push(Blast::at(BlastKind::Frost, center, reach));
             true
         }
+        Spell::Spikes => {
+            if world.spikes.len() >= MOST_SPIKES {
+                return false;
+            }
+            let tuning = &spells.spikes;
+            let reach = slot.reach(tuned, tuning.length);
+            let stun = slot.grown(tuned, Upgrade::Tremor, tuning.stun as f32).round() as u32;
+            let (damage, width, rise, life, big) = (
+                slot.damage(tuned, tuning.damage),
+                tuning.width,
+                tuning.rise.max(1),
+                tuning.life,
+                tuning.big,
+            );
+            let wizard = &world.seats[seat].wizard;
+            let way = wizard.aim();
+            let from = wizard.center();
+            // From the wizard's feet as far as its reach or the first wall.
+            let mut length = 0.0;
+            while length < reach && !in_wall(world, from + way * (length + SPIKE_STEP)) {
+                length += SPIKE_STEP;
+            }
+            let spikes = Spikes {
+                id: world.ids.next_id(),
+                by,
+                from,
+                way,
+                length,
+                width,
+                age: 0,
+                rise,
+                life: life.max(rise + 1),
+                damage,
+                stun,
+                big,
+                struck: Vec::new(),
+            };
+            world.spikes.push(spikes);
+            true
+        }
+        Spell::Breath => {
+            let tuning = &spells.breath;
+            let range = slot.reach(tuned, tuning.range);
+            let damage = slot.damage(tuned, tuning.damage);
+            let burn = tuning.burn + slot.more(tuned, Upgrade::Burning);
+            let (_, cos) = engine::trig::sin_cos(tuning.spread);
+            let wizard = &world.seats[seat].wizard;
+            let (center, way) = (wizard.center(), wizard.aim());
+            for index in 0..world.zombies.len() {
+                let at = world.zombies[index].body.center();
+                if world.zombies[index].health == 0 || !in_breath(center, way, range, cos, at) {
+                    continue;
+                }
+                if !clear(world, center, at) {
+                    continue;
+                }
+                zombies::burn(world, index, burn, by);
+                // It comes from the wizard: a knight's shield turns it.
+                zombies::hit(world, index, damage, by, center);
+            }
+            true
+        }
         Spell::Holy => {
             if !room_for(world, Spell::Holy) {
                 return false;
@@ -1119,6 +1341,13 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     });
     world.patches = patches;
 
+    let mut spikes = std::mem::take(&mut world.spikes);
+    spikes.retain_mut(|spikes| {
+        step_spikes(world, spikes);
+        spikes.age < spikes.life
+    });
+    world.spikes = spikes;
+
     world.blasts.retain_mut(|blast| {
         blast.age += 1;
         blast.age < BLAST_LIFE
@@ -1215,6 +1444,46 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     }
     bolt.pierce -= 1;
     !wall && bolt.age < bolt.life
+}
+
+/// One step of a line of spikes: its front runs on, dust rises where each
+/// spike breaks out, and every zombie the risen line stands under that it has
+/// not struck is hurt and stunned. It comes up from below, so a knight's
+/// shield does not turn it.
+fn step_spikes(world: &mut World, spikes: &mut Spikes) {
+    spikes.age += 1;
+    if spikes.age > spikes.rise {
+        return;
+    }
+    let (before, front) = (spikes.front_at(spikes.age - 1), spikes.front_at(spikes.age));
+    let tick = world.tick;
+    let risen: Vec<Vec2> = spikes
+        .each()
+        .filter(|(along, _)| *along > before && *along <= front)
+        .map(|(along, across)| spikes.at(along, across))
+        .collect();
+    for (index, at) in risen.into_iter().enumerate() {
+        if index % 2 == 0 {
+            let seed = spikes.id.wrapping_add(spikes.age * 8 + index as u32);
+            world.bursts.push(Burst::new(SPIKE_DUST, at, tick, seed));
+        }
+    }
+    for index in 0..world.zombies.len() {
+        let zombie = &world.zombies[index];
+        if zombie.health == 0 || spikes.struck.contains(&zombie.id) {
+            continue;
+        }
+        let to = zombie.body.center() - spikes.from;
+        let along = to.dot(spikes.way);
+        let across = (to - spikes.way * along).length();
+        let side = spikes.width + zombie.kind.width() as f32 / 2.0;
+        if along < -4.0 || along > front + 2.0 || across > side {
+            continue;
+        }
+        spikes.struck.push(zombie.id);
+        zombies::stun(world, index, spikes.stun, spikes.big);
+        zombies::hurt(world, index, spikes.damage, spikes.by);
+    }
 }
 
 /// Whether a bolt at `pos` is in a wall, or off the map.

@@ -162,6 +162,39 @@ slow_steps = 90
 slow = 0.5
 wait = 480
 
+# Stone spikes: a sweep, earth. Spikes break out of the ground in a line from
+# the wizard toward the pointer, `length` long or to the first wall and
+# `width` each side of its middle, the front reaching the end in `rise`
+# steps. Each zombie they come up under is hurt and stunned for `stun` steps:
+# it stands, and neither bites nor spits. A brute or a bone knight shakes it
+# off in `big` of that, and the lich is never stunned. They come up from
+# below, so a knight's shield does not turn them. Reach makes the line
+# longer; Tremor stuns longer.
+[spells.spikes]
+damage = 25
+length = 64.0
+width = 8.0
+rise = 12
+life = 48
+stun = 75
+big = 0.5
+wait = 150
+
+# Fire breath: a sweep, fire. While its button is held, a puff every `every`
+# steps hurts and sets burning each zombie in a cone `range` long and
+# `spread` radians either side of the aim, but not through a wall. It
+# breathes for `steps` at most; when it runs out or is let go, the slot waits
+# `wait`. A knight's shield turns it, but not the burn after. Reach makes the
+# cone longer.
+[spells.breath]
+damage = 4
+range = 40.0
+spread = 0.45
+every = 6
+burn = 45
+steps = 120
+wait = 90
+
 [zombie]
 health = 40
 speed = 22.0
@@ -352,6 +385,12 @@ weight = 2
 
 [upgrades.force]
 each = 0.35
+most = 3
+weight = 2
+
+# Each rank: an earth spell stuns for a share longer.
+[upgrades.tremor]
+each = 0.3
 most = 3
 weight = 2
 

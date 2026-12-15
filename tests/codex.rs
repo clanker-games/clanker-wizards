@@ -624,7 +624,7 @@ fn what_an_upgrade_fits_is_said_as_its_rule_has_it() {
     let says = |upgrade: Upgrade| codex::fits_says(upgrade);
     assert_eq!(says(Upgrade::Power), "EVERY SPELL");
     assert_eq!(says(Upgrade::QuickHands), "EVERY SPELL");
-    assert_eq!(says(Upgrade::Reach), "LOBBED AND BLAST SPELLS");
+    assert_eq!(says(Upgrade::Reach), "LOBBED, BLAST AND SWEEP SPELLS");
     assert_eq!(says(Upgrade::Twin), "FIRED AND LOBBED SPELLS");
     assert_eq!(says(Upgrade::Pierce), "FIRED SPELLS");
     assert_eq!(says(Upgrade::Burning), "FIRE SPELLS");
@@ -634,6 +634,9 @@ fn what_an_upgrade_fits_is_said_as_its_rule_has_it() {
     assert_eq!(says(Upgrade::Burst), "FIREBOLT ONLY");
     assert_eq!(says(Upgrade::Rime), "FROST ORB ONLY");
     assert_eq!(says(Upgrade::Pull), "ARCANE NOVA ONLY");
+    // The one earth spell so far: the rule is by glow, which it says once a
+    // second earth spell comes.
+    assert_eq!(says(Upgrade::Tremor), "STONE SPIKES ONLY");
     // A spell's page lists the upgrades that fit it, and no other.
     let world = quiet();
     for (row, spell) in Spell::ALL.into_iter().enumerate() {

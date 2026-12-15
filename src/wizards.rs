@@ -144,6 +144,10 @@ pub struct Wizard {
     /// Steps its player's view shakes yet, from a hurt.
     #[serde(default)]
     pub shake: u32,
+    /// Steps each slot has breathed fire this breath, 0 for one that is not
+    /// breathing: the breath ends at `[spells.breath] steps`.
+    #[serde(default)]
+    pub breath: [u32; SLOTS],
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -180,6 +184,7 @@ impl Wizard {
             cast_spell: Spell::Firebolt,
             ward: None,
             shake: 0,
+            breath: [0; SLOTS],
         }
     }
 

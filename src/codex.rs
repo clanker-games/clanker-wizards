@@ -376,6 +376,30 @@ pub fn show_of(spell: Spell) -> Show {
             bites: true,
             ..in_the_middle
         },
+        Spell::Spikes => Show {
+            zombies: &[
+                (54.0, 32.0),
+                (62.0, 26.0),
+                (68.0, 37.0),
+                (76.0, 31.0),
+                (132.0, 33.0),
+                (156.0, 27.0),
+            ],
+            steps: 240,
+            ..down_the_track
+        },
+        Spell::Breath => Show {
+            zombies: &[
+                (60.0, 32.0),
+                (68.0, 25.0),
+                (72.0, 39.0),
+                (96.0, 30.0),
+                (112.0, 36.0),
+            ],
+            cast_at: 30,
+            steps: 270,
+            ..down_the_track
+        },
     }
 }
 
@@ -582,6 +606,7 @@ pub fn shape_name(shape: Shape) -> &'static str {
         Shape::Fired => "FIRED",
         Shape::Lobbed => "LOBBED",
         Shape::Blast => "BLAST",
+        Shape::Sweep => "SWEEP",
     }
 }
 
@@ -591,6 +616,7 @@ pub fn glow_name(glow: Glow) -> &'static str {
         Glow::Frost => "FROST",
         Glow::Storm => "STORM",
         Glow::Arcane => "ARCANE",
+        Glow::Earth => "EARTH",
     }
 }
 
@@ -735,6 +761,27 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
                 slows(ward.slow, ward.slow_steps),
             ]
         }
+        Spell::Spikes => {
+            let spikes = &spells.spikes;
+            vec![
+                damage(spikes.damage),
+                wait,
+                format!("LINE {}", whole(spikes.length)),
+                format!("STUNS {}", seconds(spikes.stun)),
+                format!("BRUTES, KNIGHTS {}", percent(spikes.big)),
+                "THE LICH IS NOT STUNNED".to_string(),
+            ]
+        }
+        Spell::Breath => {
+            let breath = &spells.breath;
+            vec![
+                format!("DAMAGE {} EVERY {}", breath.damage, seconds(breath.every)),
+                wait,
+                reach(breath.range),
+                format!("BURNS {}", seconds(breath.burn)),
+                format!("BREATHES {} AT MOST", seconds(breath.steps)),
+            ]
+        }
     }
 }
 
@@ -757,6 +804,7 @@ pub fn upgrade_rank(tuning: &Tuning, upgrade: Upgrade) -> String {
             format!("ICE FOR {} A RANK", seconds(whole(steps)))
         }
         Upgrade::Pull => format!("PULLS {} FARTHER A RANK", percent(each)),
+        Upgrade::Tremor => format!("STUNS {} LONGER A RANK", percent(each)),
     }
 }
 
@@ -771,7 +819,7 @@ pub fn fits_says(upgrade: Upgrade) -> String {
     if let [only] = fitting[..] {
         return format!("{} ONLY", only.name());
     }
-    let shapes: Vec<Shape> = [Shape::Fired, Shape::Lobbed, Shape::Blast]
+    let shapes: Vec<Shape> = Shape::ALL
         .into_iter()
         .filter(|shape| fitting.iter().any(|spell| spell.shape() == *shape))
         .collect();
@@ -780,9 +828,9 @@ pub fn fits_says(upgrade: Upgrade) -> String {
         .all(|spell| fits(spell) == shapes.contains(&spell.shape()))
     {
         let names: Vec<&str> = shapes.into_iter().map(shape_name).collect();
-        return format!("{} SPELLS", names.join(" AND "));
+        return format!("{} SPELLS", listed(&names));
     }
-    let glows: Vec<Glow> = [Glow::Fire, Glow::Frost, Glow::Storm, Glow::Arcane]
+    let glows: Vec<Glow> = Glow::ALL
         .into_iter()
         .filter(|glow| fitting.iter().any(|spell| spell.glow() == *glow))
         .collect();
@@ -791,10 +839,19 @@ pub fn fits_says(upgrade: Upgrade) -> String {
         .all(|spell| fits(spell) == glows.contains(&spell.glow()))
     {
         let names: Vec<&str> = glows.into_iter().map(glow_name).collect();
-        return format!("{} SPELLS", names.join(" AND "));
+        return format!("{} SPELLS", listed(&names));
     }
     let names: Vec<&str> = fitting.into_iter().map(Spell::name).collect();
     names.join(", ")
+}
+
+/// Names as a list in words: `A`, `A AND B`, `A, B AND C`.
+fn listed(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [only] => only.to_string(),
+        [first @ .., last] => format!("{} AND {last}", first.join(", ")),
+    }
 }
 
 /// What one rank of a boon adds, from its `each`.

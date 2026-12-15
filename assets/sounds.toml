@@ -5,8 +5,8 @@
 # first pass was the engine's sfxr presets, which the owner heard as "a little
 # more retro space arcadey" than the game should be (playtest, 2026-12-15). A
 # spell is air, fire, ice and glass; a signal is a bell or a plucked string.
-# None is sfxr's voice. Not yet heard by the owner: `cargo sim sound` writes
-# each to `out/sound/NAME.wav`.
+# None is sfxr's voice. The owner heard them the same day: "those are all
+# much better". `cargo sim sound` writes each to `out/sound/NAME.wav`.
 #
 # The energies were not carried over from the presets, which were 0.03 to 0.4 s
 # of one oscillator: these are longer and lower, and the same energy is not
@@ -681,8 +681,8 @@ modes = [[1.0, 1.0, 0.06], [1.5, 0.5, 0.04]]
 seconds = 0.3
 level = 0.08
 
-# A ward cast: glass ringing as it closes round the wizard, its partials out
-# of tune so that they beat, and a breath of air rising with it.
+# A ward cast: glass ringing as it closes round the wizard, its partials a
+# little out of tune, and a breath of air rising with it.
 [ward]
 energy = -24.9
 seed = 31
@@ -747,6 +747,74 @@ q = 6.0
 decay = 0.004
 each = [0.15, 0.6]
 fade = 0.12
+
+# The sweeps: stone spikes, and a breath of fire.
+
+# Stone spikes break out of the ground: the earth splitting in a run of
+# cracks that goes away from the wizard, stone grinding up, and a low thump.
+[spikes]
+energy = -25.0
+seed = 51
+vary = 1.0
+
+[[spikes.layer]]            # the cracks running out
+kind = "grains"
+count = 12
+over = 0.22
+hz = [500, 1600]
+q = 2.0
+decay = 0.006
+each = [0.3, 0.9]
+fade = 0.1
+
+[[spikes.layer]]            # stone grinding up
+kind = "noise"
+filter = "band"
+hz = [250, 450]
+sweep = 0.2
+glide = "line"
+q = 1.2
+rise = 0.03
+decay = 0.08
+seconds = 0.4
+level = 0.8
+
+[[spikes.layer]]            # the thump
+kind = "thump"
+hz = [110, 55]
+decay = 0.07
+seconds = 0.4
+level = 0.12
+
+[[spikes.layer]]            # stone breaking
+preset = "crack"
+pitch = 0.6
+level = 0.25
+
+# A puff of a breath of fire, heard again with each puff while it is held,
+# each running into the next: the flame's soft roar, low, and a crackle in it.
+# Quiet, since it comes ten times a second.
+[breath]
+energy = -34.0
+seed = 53
+vary = 1.0
+
+[[breath.layer]]            # the roar
+kind = "noise"
+filter = "low"
+hz = [900, 500]
+sweep = 0.15
+rise = 0.03
+decay = 0.08
+seconds = 0.22
+
+[[breath.layer]]            # the crackle
+kind = "grains"
+count = 3
+over = 0.12
+hz = [1200, 3000]
+decay = 0.002
+each = [0.05, 0.15]
 
 # A knight's armor takes a hit, and the seat that hit it hears it: the blow,
 # and the plate ringing short and dull, steel that is worn on a body.

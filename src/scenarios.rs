@@ -19,6 +19,7 @@ pub const STARTS: &[&str] = &[
     "horde",
     "keep",
     "last_spells",
+    "sweeps",
     "way",
     "at_way",
     "town",
@@ -87,7 +88,7 @@ pub fn build(world: &mut World, name: &str) {
                 [Firebolt, Frost, Nova],
                 [Spark, Pot, Holy],
                 [Lance, Thunder, Blink],
-                [Ward, Firebolt, Nova],
+                [Ward, Spikes, Breath],
             ];
             for (seat, hand) in hands.iter().enumerate() {
                 world.seats[seat].slots = hand.map(crate::Slot::of);
@@ -138,6 +139,17 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Blink),
                 crate::Slot::of(crate::Spell::Ward),
                 crate::Slot::of(crate::Spell::Thunder),
+            ];
+        }
+        // The keep's crowd, with seat 0 holding stone spikes, fire breath and
+        // the nova: for screenshots of the sweeps, and of spikes stunning
+        // brutes' kin, the knights.
+        "sweeps" => {
+            build(world, "keep");
+            world.seats[0].slots = [
+                crate::Slot::of(crate::Spell::Spikes),
+                crate::Slot::of(crate::Spell::Breath),
+                crate::Slot::of(crate::Spell::Nova),
             ];
         }
         // Two wizards, the farm's waves held and the way to town open: for

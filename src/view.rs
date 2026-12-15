@@ -63,6 +63,14 @@ pub const STORM: [Color; 4] = [
     Color::hex(0xfff07a),
     Color::hex(0xfffbe0),
 ];
+/// Earth's: the glow in the cracks of ground that splits, a dull amber, away
+/// from fire's reds and the undead's green.
+pub const EARTH: [Color; 4] = [
+    Color::hex(0x6a3e1c),
+    Color::hex(0xb07a3a),
+    Color::hex(0xe0b26a),
+    Color::hex(0xfbe6b8),
+];
 
 pub const TORCH_LIGHT: Color = Color::hex(0xff9a3c);
 pub const BRAZIER_LIGHT: Color = Color::hex(0xff7a30);
@@ -155,6 +163,8 @@ enum Figure {
     Zombie(usize),
     Torch(usize),
     Brazier(usize),
+    /// A stone spike: where it stands, its frame, and which way it leans.
+    Spike(Vec2, u32, bool),
 }
 
 fn wizard_frame(wizard: &Wizard) -> u32 {
@@ -261,6 +271,18 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
         let y = world.map.cell_rect(*cell).bottom();
         figures.push((y, 50 + index as u32, Figure::Brazier(index)));
     }
+    for spikes in &world.spikes {
+        for (index, (along, across)) in spikes.each().enumerate() {
+            let Some(frame) = fx::spike_frame(spikes, along) else {
+                continue;
+            };
+            let at = spikes.at(along, across) + vec2(0.0, fx::SPIKE_GROUND);
+            let foot = vec2(at.x.round(), at.y.round());
+            let lean = fx::wobble(index as u32, spikes.id + 1).is_multiple_of(2);
+            let order = spikes.id.wrapping_mul(64).wrapping_add(index as u32);
+            figures.push((foot.y, order, Figure::Spike(foot, frame, lean)));
+        }
+    }
     figures.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     for (_, _, figure) in &figures {
         match *figure {
@@ -311,6 +333,12 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 d.sprite("brazier", foot)
                     .frame((tick / 7 + index as u32) % 2)
                     .tag("brazier", index as u32);
+            }
+            Figure::Spike(foot, frame, lean) => {
+                d.sprite("spike", foot)
+                    .frame(frame)
+                    .flip_x(lean)
+                    .tag("spike", frame);
             }
         }
     }
@@ -793,9 +821,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let at = vec2(4.0 + slot as f32 * 16.0, 154.0);
             let square = Rect::new(at.x, at.y, 12.0, 12.0);
             d.rect(square, INK).tag("slot", slot as u32);
-            let left = own.wizard.waits[slot] as f32 / wait.max(1) as f32;
+            // A breath of fire shows the breath it has left, draining.
+            let breathed = own.wizard.breath[slot];
+            let left = if breathed > 0 {
+                breathed as f32 / world.tuning.spells.breath.steps.max(1) as f32
+            } else {
+                own.wizard.waits[slot] as f32 / wait.max(1) as f32
+            };
             let ready = 10.0 * (1.0 - left);
-            let color = if own.wizard.waits[slot] == 0 {
+            let color = if own.wizard.waits[slot] == 0 || breathed > 0 {
                 glow
             } else {
                 DIM

@@ -430,6 +430,52 @@ outline ramp k
 .3..3..3.
 .3..3..3.
 
+# A stone spike of the spell, on a heap of the earth it broke out of, its
+# origin under its middle: breaking out, half up, standing, and crumbling.
+sprite spike
+origin 2 8
+shade topleft
+outline ramp k
+.....
+.....
+.....
+.....
+.....
+.....
+..3..
+.333.
+EEEEE
+
+.....
+.....
+.....
+..3..
+..3..
+.333.
+.333.
+3333.
+EEEEE
+
+..3..
+..3..
+..33.
+.333.
+.333.
+.333.
+3333.
+33333
+EEEEE
+
+.....
+.....
+.....
+.....
+.3...
+.33.3
+.333.
+3.333
+EEEEE
+
 # The stone of the walls, the farmhouse and the barn: fill, outer, across,
 # down and inner.
 sprite stone
