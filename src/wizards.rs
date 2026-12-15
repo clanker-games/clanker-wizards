@@ -233,11 +233,15 @@ pub fn bring_in(world: &mut World, seat: usize) {
 /// straight in, and the watchers come in when the wave ends.
 pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     let in_wave = world.waves.phase == Phase::Wave;
+    // Whether a wizard in play went or came: a lone wizard's lie-down is
+    // then another's, and starts over.
+    let mut team_changed = false;
     for (seat, input) in held.iter().enumerate() {
         let id = seat as u32;
         let slot = &world.seats[seat];
         if input.away {
             if slot.here {
+                team_changed |= slot.in_play();
                 let slot = &mut world.seats[seat];
                 slot.left_down = in_wave && slot.in_play() && slot.wizard.down;
                 slot.here = false;
@@ -259,22 +263,28 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 slot.watching = false;
                 slot.left_down = false;
                 slot.wizard.revive = 0;
+                team_changed = true;
                 events.push(Event::Joined {
                     seat: id,
                     heard: true,
                 });
             } else {
                 bring_in(world, seat);
+                team_changed = true;
                 let heard = world.tick > 1;
                 events.push(Event::Joined { seat: id, heard });
             }
         } else if slot.watching && !in_wave {
             bring_in(world, seat);
+            team_changed = true;
             events.push(Event::Joined {
                 seat: id,
                 heard: false,
             });
         }
+    }
+    if team_changed {
+        world.waves.lone_down = 0;
     }
 }
 

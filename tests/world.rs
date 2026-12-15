@@ -1110,13 +1110,101 @@ fn a_wizard_down_who_leaves_comes_back_down_in_the_same_wave() {
     let wizard = &world.seats[1].wizard;
     assert!(world.seats[1].in_play() && wizard.down, "still down");
     assert_eq!(wizard.center(), lay);
-    // Once the wave is over, it stands with the rest, and leaving then is
-    // no longer leaving down.
+    // Once the wave is over, it stands with the rest.
     world.zombies.clear();
     world.waves.to_come = 0;
     run(&mut world, 1, inputs(2, Input::NONE));
     assert!(!world.seats[1].wizard.down);
+}
+
+/// Two in a wave, seat 1 down and gone while seat 0 holds on, guarded.
+fn one_left_down() -> World {
+    let mut world = alone_and_bitten(0, 2);
+    world.seats[0].wizard.hearts = 5;
+    world.seats[0].wizard.guard = 100_000;
+    for _ in 0..30 {
+        let events = run(&mut world, 1, inputs(2, Input::NONE));
+        if events.contains(&Event::Downed { on: 1 }) {
+            break;
+        }
+    }
+    assert!(world.seats[1].wizard.down, "seat 1 went down");
+    let away = [Input::NONE, Input::AWAY, Input::AWAY, Input::AWAY];
+    run(&mut world, 1, away);
+    assert!(world.seats[1].left_down);
+    world
+}
+
+#[test]
+fn one_who_leaves_down_comes_back_whole_once_the_wave_is_held() {
+    let mut world = one_left_down();
+    let away = [Input::NONE, Input::AWAY, Input::AWAY, Input::AWAY];
+    world.zombies.clear();
+    world.waves.to_come = 0;
+    let events = run(&mut world, 1, away);
+    assert!(events.contains(&Event::WaveHeld { wave: 1 }), "{events:?}");
     assert!(!world.seats[1].left_down);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let seat = &world.seats[1];
+    assert!(seat.in_play() && !seat.wizard.down, "back standing");
+    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning));
+}
+
+#[test]
+fn one_who_leaves_down_comes_back_whole_after_a_fall() {
+    let mut world = one_left_down();
+    let away = [Input::NONE, Input::AWAY, Input::AWAY, Input::AWAY];
+    // Seat 0 falls too, alone: the run falls and starts over.
+    world.seats[0].wizard.guard = 0;
+    world.seats[0].wizard.hearts = 1;
+    let mut fallen = false;
+    for _ in 0..600 {
+        fallen |= fell(&run(&mut world, 1, away));
+        if fallen && world.waves.phase != Phase::Fallen {
+            break;
+        }
+    }
+    assert!(fallen, "the run fell");
+    assert!(!world.seats[1].left_down);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let seat = &world.seats[1];
+    assert!(seat.in_play() && !seat.wizard.down, "back standing");
+    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning));
+}
+
+#[test]
+fn a_lone_lie_down_is_not_handed_to_one_who_comes_back_as_another_goes() {
+    // Seat 1 left down; seat 0 then lies down alone, and its stand-up
+    // nears. In one step seat 0 goes and seat 1 comes back down: the one
+    // wizard in play is another, and its lying down starts at nothing.
+    let mut world = one_left_down();
+    world.tuning.wizard.lone_stands = 1;
+    world.seats[0].wizard.guard = 0;
+    world.seats[0].wizard.hearts = 1;
+    let away = [Input::NONE, Input::AWAY, Input::AWAY, Input::AWAY];
+    for _ in 0..600 {
+        run(&mut world, 1, away);
+        if world.seats[0].wizard.down {
+            break;
+        }
+    }
+    assert!(world.seats[0].wizard.down, "seat 0 lies down alone");
+    let steps = world.tuning.wizard.revive_steps;
+    run(&mut world, steps - 10, away);
+    assert!(
+        world.waves.lone_down > steps - 20,
+        "{}",
+        world.waves.lone_down
+    );
+    let swap = [Input::AWAY, Input::NONE, Input::AWAY, Input::AWAY];
+    run(&mut world, 1, swap);
+    assert!(world.seats[1].in_play() && world.seats[1].wizard.down);
+    assert!(world.waves.lone_down <= 1, "{}", world.waves.lone_down);
+    let events = run(&mut world, steps - 10, swap);
+    assert!(
+        !events.contains(&Event::Revived { on: 1 }),
+        "not hurried: {events:?}"
+    );
 }
 
 #[test]
