@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Enter opens the codex: every spell, upgrade, boon and kind of undead with its numbers, and what you hold marked. Your wizard stands still while you read, and a hit shuts it.
+- The codex shows each spell being cast: choose one and a wizard in your robe casts it at a few zombies, with the upgrades you hold on it.
 - After each wave held, every wizard picks one of three choices: a new spell, an upgrade for a spell they hold, or something for the wizard: a heart more, swifter feet or steadier hands. Power hits harder, Quick hands casts sooner, Reach widens a burst, Twin casts one more, Pierce goes through one more zombie, Burning sets them alight, Deep chill slows more for longer, Force throws harder. Swift feet makes you walk a tenth faster, and Steady hands stands a fallen friend up in half the time. The next wave waits for the last wizard to choose, up to thirty seconds, and each wave's zombies are a little tougher.
 - Once a starting spell has two upgrades it can get one of its own: Burst, a firebolt that bursts where it strikes and hurts what stands round it; Rime, a frost orb that leaves ice on the ground that slows anything walking on it; and Pull, a nova that drags in zombies from farther out before it throws them back.
 - The team's level is the waves it has held. If the farm falls, the upgrades go with it.

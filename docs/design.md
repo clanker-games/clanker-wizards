@@ -274,15 +274,29 @@ things up, and built that day: `src/codex.rs`.
   nothing. A hit on that wizard shuts it, so nobody reads through a bite. One
   who watches a wave they came late to may read while they wait.
 - Four pages, a list on the left and what the chosen row says on the right:
-  the ten spells (shape, glow, what it does, its numbers, the upgrades that
-  fit), the twelve upgrades (what a rank adds, the most ranks, what it fits,
+  the ten spells (a stage where it is cast, then what it does, its numbers
+  and the upgrades that fit), the twelve upgrades (what a rank adds, the most ranks, what it fits,
   and the ranks of it in each of the seat's slots), the three boons, and the
   undead, the lich among them (health in the wave it first comes in, speed
   beside a wizard's, the wave it comes from, and what is its own).
 - A and D turn the page, W and S choose a row, and a click on a tab or a row
   goes there. It opens again where it was shut.
-- What the seat holds is marked: a bar by the row, the slot's button by a
-  spell's name, the ranks by an upgrade's.
+- What the seat holds is marked: a bar by the row, the slot's button over a
+  spell's stage, the ranks by an upgrade's.
+- The stage (asked by the owner 2026-12-15, to see a spell fired): a window
+  of 200 by 56 at the top of a spell's page, where a wizard in the seat's
+  robe casts the chosen spell at a few walkers, round and round. A fired
+  spell goes down a track at those coming up it, a lobbed one onto a knot of
+  them, a blast is cast with them all round; the ward has a friend beside it
+  and a bite to break it. It is no film: `codex::stage` builds a small world
+  on the map `stage` and steps it with the game's own wizards, spells and
+  zombies, from its start to the step shown, every time it is drawn. So it
+  shows what the spell does with the tuning as it is and the ranks the seat
+  holds of it (two bolts with Twin), the match's world holds none of it but
+  the step the row was chosen on, and rollback has nothing more to step. It
+  costs the reader's frame 1 to 2 ms on the spells' page, where the match
+  under the pages is not drawn. The stage makes no sound. The room it takes
+  is why a spell's numbers stand two to a line and nothing scrolls.
 - Every number is read from the tuning when the page is drawn, and what an
   upgrade fits is worked from `Upgrade::fits`, so a page is never behind the
   game. A spell's numbers are its own, before any upgrade.

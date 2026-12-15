@@ -434,6 +434,16 @@
   (`HOUSE_SOAK`) so a roof shows by the fire under it. `tests/town.rs`.
   The sprites are in `figures.sprites` and use no new palette key. Not yet
   seen in a window by the owner.
+- Done: the codex's stage (2026-12-15, asked by the owner, to see a spell
+  fired). The spells' page shows the chosen spell cast at a few walkers in a
+  window over its lines, by the game's own steps on the map `stage`, with
+  the ranks the seat holds; design.md's "The codex" has how. `--set
+  start=codex` (or `cargo play --tuning` with it) opens a new run on the
+  codex with two minutes to read. `tests/codex.rs` checks every spell's show
+  (cast when it says, the dead hurt, no wizard hurt, all within the window),
+  and `cargo test --release --test stress codex_stage -- --ignored
+  --nocapture` prints a stage's cost: 1.0 to 2.0 ms at its show's end.
+  Seen in screenshots, not yet in a window by the owner.
 - Done: the codex (2026-12-15, asked by the owner). Enter opens a seat's
   own pages of every spell, upgrade, boon and kind of undead, with the
   tuning's numbers as they are and what the seat holds marked; the reader's

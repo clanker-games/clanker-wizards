@@ -490,6 +490,31 @@ pub struct World {
 }
 
 impl World {
+    /// A world on the map `map` with no seat in play and nothing on it: what
+    /// a run starts from, and the stage the codex shows a spell on.
+    pub fn on(map: &str, seed: u64, tuning: Tuning) -> World {
+        World {
+            rng: Rng::new(seed),
+            waves: Waves::new(&tuning.waves),
+            tuning,
+            tick: 0,
+            chapter: 0,
+            map: Map::load::<Self>(map),
+            seats: std::array::from_fn(|_| Seat::default()),
+            prev: [Input::NONE; SEATS],
+            zombies: Vec::new(),
+            bolts: Vec::new(),
+            orbs: Vec::new(),
+            biles: Vec::new(),
+            hexes: Vec::new(),
+            graves: Vec::new(),
+            patches: Vec::new(),
+            blasts: Vec::new(),
+            bursts: Vec::new(),
+            ids: Ids::new(),
+        }
+    }
+
     /// The seats whose wizard is in play: here and not watching.
     pub fn in_play(&self) -> impl Iterator<Item = (usize, &Seat)> {
         self.seats
@@ -569,6 +594,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/crypt.map"),
         },
         AssetFile {
+            name: "stage.map",
+            bytes: include_bytes!("../assets/stage.map"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
@@ -580,26 +609,7 @@ impl Game for World {
 
     fn new(seed: u64, tuning: Tuning) -> Self {
         let start = tuning.start.clone();
-        let mut world = World {
-            rng: Rng::new(seed),
-            waves: Waves::new(&tuning.waves),
-            tuning,
-            tick: 0,
-            chapter: 0,
-            map: Map::load::<Self>(FARM),
-            seats: std::array::from_fn(|_| Seat::default()),
-            prev: [Input::NONE; SEATS],
-            zombies: Vec::new(),
-            bolts: Vec::new(),
-            orbs: Vec::new(),
-            biles: Vec::new(),
-            hexes: Vec::new(),
-            graves: Vec::new(),
-            patches: Vec::new(),
-            blasts: Vec::new(),
-            bursts: Vec::new(),
-            ids: Ids::new(),
-        };
+        let mut world = World::on(FARM, seed, tuning);
         // The host's seat is in from frame 0, so the first frame shows a
         // wizard; any other seat comes in with its first input.
         wizards::bring_in(&mut world, 0);

@@ -170,12 +170,33 @@ fn wizard_frame(wizard: &Wizard) -> u32 {
 }
 
 pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
+    d.clear(world.tuning.bg_color);
+    // A seat that reads the codex sees its pages, and on the spells' page the
+    // stage through them; the match is under the pages, not drawn.
+    let reader = seat.min(SEATS - 1);
+    match codex::staged(world, reader) {
+        Some(stage) => scene(&stage, codex::stage_camera(), d),
+        None if codex::open(world, reader) => {}
+        None => scene(world, camera_of(world, seat), d),
+    }
+    d.camera(Vec2::ZERO);
+    if codex::open(world, reader) {
+        // The bars over and under the pages are the pages' ink, on any page.
+        let (top, bottom) = (codex::PANEL.y, codex::PANEL.bottom());
+        d.rect(Rect::new(0.0, 0.0, CANVAS_W, top), INK);
+        d.rect(Rect::new(0.0, bottom, CANVAS_W, CANVAS_H - bottom), INK);
+    }
+    hud(world, seat, d);
+}
+
+/// The world under the HUD, as seen with the canvas's top-left at `camera`
+/// on the map: the map, the shadows, the figures, the lights and the glow.
+pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
     let tick = world.tick;
     let torches: Vec<Cell> = world.map.spawns_of("torch").collect();
     let braziers: Vec<Cell> = world.map.spawns_of("brazier").collect();
     let windows: Vec<Cell> = world.map.spawns_of("lit").collect();
-    d.clear(world.tuning.bg_color);
-    d.camera(camera_of(world, seat));
+    d.camera(camera);
     d.tiles(&world.map).tag("farm", 0);
 
     // The way on: a shut gate in the wall till it opens, then a lit road;
@@ -394,9 +415,6 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     d.end_layer().glow(3, 150).tag("glow", 0);
     fx::hex_cores(d, world);
     fx::shockwaves(d, world);
-
-    d.camera(Vec2::ZERO);
-    hud(world, seat, d);
 }
 
 /// The flames of the torches and braziers, drawn bright over the dark as a
@@ -722,6 +740,14 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             .tag("teammate", index as u32);
     }
 
+    // The codex lies over all the rest but the bar of keys, which says how
+    // to read it.
+    if codex::open(world, seat.min(SEATS - 1)) {
+        codex::draw(world, seat.min(SEATS - 1), d);
+        BAR.draw(&BAR.fit(codex::hints()), d);
+        return;
+    }
+
     // The lich's health, under the top line while it stands.
     let mut below = 12.0;
     if let Some(lich) = crate::lich::lich(world) {
@@ -861,12 +887,6 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         card(world, seat, d);
     }
 
-    // The codex lies over all of it but the bars, which say how to read it.
-    if codex::open(world, seat.min(SEATS - 1)) {
-        codex::draw(world, seat.min(SEATS - 1), d);
-        BAR.draw(&BAR.fit(codex::hints()), d);
-        return;
-    }
     // Each button is named for the spell in its slot.
     let mut hints = vec![Hint::key("WASD", "walk")];
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {

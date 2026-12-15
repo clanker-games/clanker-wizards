@@ -1,11 +1,13 @@
 //! The codex: `start` opens and shuts it on a seat's own picture, the seat
 //! that reads stands and casts nothing while the match goes on, a hit shuts
 //! it, and its pages hold every spell, upgrade, boon and kind of undead with
-//! the tuning's numbers, each line within its room.
+//! the tuning's numbers, each line within its room. The spells' page has a
+//! stage, where the chosen spell is cast by the game's own steps.
 
 use engine::prelude::*;
-use wizards::codex::{self, BESIDE_COLS, DETAIL_COLS, DETAIL_ROWS, KINDS, Page};
+use wizards::codex::{self, BESIDE_COLS, DETAIL_COLS, KINDS, Page, STAGE};
 use wizards::picks::PANELS;
+use wizards::spells::Slot;
 use wizards::{Boon, Event, Kind, Phase, SEATS, Spell, Tuning, Upgrade, World, zombies};
 
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
@@ -421,11 +423,11 @@ fn every_spell_upgrade_boon_and_kind_has_its_row() {
         assert!(KINDS.contains(&kind), "{kind:?} has no row");
     }
     assert_eq!(names(Page::Undead).len(), KINDS.len());
-    // Each row's first line is its name.
+    // Each row's first line is its name, but a spell's, whose stage is first.
     for page in Page::ALL {
         for (row, name) in names(page).into_iter().enumerate() {
             assert!(
-                lines(&world, 0, page, row)[0].starts_with(name),
+                page == Page::Spells || lines(&world, 0, page, row)[0].starts_with(name),
                 "{page:?} {row}"
             );
             assert!(name.len() <= 12, "{name}");
@@ -441,10 +443,14 @@ fn every_page_fits_its_room_whatever_a_seat_holds() {
                 for row in 0..page.rows() {
                     let detail = codex::detail(&world, seat, page, row);
                     let at = format!("{} seat {seat} {page:?} {row}", world.tuning.start);
-                    assert!(detail.len() <= DETAIL_ROWS, "{at}: {} lines", detail.len());
+                    let rows = codex::detail_rows(page);
+                    assert!(detail.len() <= rows, "{at}: {} lines", detail.len());
+                    // The last line ends over the bar of keys.
+                    let bottom = codex::detail_at(page).y + codex::ROW_H * rows as f32;
+                    assert!(bottom <= codex::PANEL.bottom() + 1.0, "{page:?}: {bottom}");
                     for (index, line) in detail.iter().enumerate() {
-                        // The first two stand beside the orb or the figure.
-                        let beside = matches!(page, Page::Spells | Page::Undead) && index < 2;
+                        // The first two stand beside the figure.
+                        let beside = page == Page::Undead && index < 2;
                         let cols = if beside { BESIDE_COLS } else { DETAIL_COLS };
                         let text = line.text();
                         assert!(line.width() <= cols, "{at}: {text:?}");
@@ -496,11 +502,13 @@ fn the_pages_read_the_tuning_as_it_is() {
     let mut world = quiet();
     let row = |spell: Spell| Spell::ALL.iter().position(|s| *s == spell).unwrap();
     let firebolt = lines(&world, 0, Page::Spells, row(Spell::Firebolt));
-    assert!(firebolt.contains(&"DAMAGE 20".to_string()), "{firebolt:?}");
-    assert!(firebolt.contains(&"WAIT 0.3S".to_string()), "{firebolt:?}");
     assert!(
-        firebolt.contains(&"FIRED, FIRE".to_string()),
+        firebolt.contains(&"DAMAGE 20  WAIT 0.3S".to_string()),
         "{firebolt:?}"
+    );
+    assert_eq!(
+        codex::stage_caption(&world, 0, Spell::Firebolt).0,
+        "FIRED, FIRE"
     );
     let power = lines(&world, 0, Page::Upgrades, Upgrade::Power.index());
     assert!(
@@ -536,8 +544,10 @@ fn the_pages_read_the_tuning_as_it_is() {
     tuning.chapters.crypt = 5;
     world.set_tuning(tuning);
     let firebolt = lines(&world, 0, Page::Spells, row(Spell::Firebolt));
-    assert!(firebolt.contains(&"DAMAGE 77".to_string()), "{firebolt:?}");
-    assert!(firebolt.contains(&"WAIT 1.5S".to_string()), "{firebolt:?}");
+    assert!(
+        firebolt.contains(&"DAMAGE 77  WAIT 1.5S".to_string()),
+        "{firebolt:?}"
+    );
     let power = lines(&world, 0, Page::Upgrades, Upgrade::Power.index());
     assert!(
         power.contains(&"+50% DAMAGE A RANK".to_string()),
@@ -568,12 +578,12 @@ fn what_a_seat_holds_is_marked() {
     assert!(!codex::entry(&world, 0, Page::Spells, row(Spell::Spark)).2);
     assert!(!codex::entry(&world, 0, Page::Upgrades, Upgrade::Power.index()).2);
     assert!(!codex::entry(&world, 0, Page::Boons, Boon::Heart.index()).2);
-    let firebolt = lines(&world, 0, Page::Spells, row(Spell::Firebolt));
-    assert_eq!(firebolt[0], "FIREBOLT  ON LMB");
-    let nova = lines(&world, 0, Page::Spells, row(Spell::Nova));
-    assert_eq!(nova[0], "ARCANE NOVA  ON SPACE");
-    let spark = lines(&world, 0, Page::Spells, row(Spell::Spark));
-    assert_eq!(spark[0], "CHAIN SPARK");
+    // Over a spell's stage, the button the seat holds it on.
+    let on = |spell: Spell| codex::stage_caption(&world, 0, spell).1;
+    assert_eq!(on(Spell::Firebolt).as_deref(), Some("ON LMB"));
+    assert_eq!(on(Spell::Frost).as_deref(), Some("ON RMB"));
+    assert_eq!(on(Spell::Nova).as_deref(), Some("ON SPACE"));
+    assert_eq!(on(Spell::Spark), None);
     let power = lines(&world, 0, Page::Upgrades, Upgrade::Power.index());
     assert!(power.contains(&"LMB FIREBOLT 0/4".to_string()), "{power:?}");
     let arc = lines(&world, 0, Page::Upgrades, Upgrade::Arc.index());
@@ -628,9 +638,9 @@ fn what_an_upgrade_fits_is_said_as_its_rule_has_it() {
     let world = quiet();
     for (row, spell) in Spell::ALL.into_iter().enumerate() {
         let page = lines(&world, 0, Page::Spells, row);
-        let from = page.iter().position(|line| line == "UPGRADES THAT FIT");
-        let listed = page[from.expect("the heading") + 1..].join(" ");
-        let listed: Vec<&str> = listed.split(", ").collect();
+        let from = page.iter().position(|line| line.starts_with("FITS "));
+        let listed = page[from.expect("the heading")..].join(" ");
+        let listed: Vec<&str> = listed["FITS ".len()..].split(", ").collect();
         let fits: Vec<&str> = (Upgrade::ALL.into_iter())
             .filter(|upgrade| upgrade.fits(spell))
             .map(Upgrade::name)
@@ -710,4 +720,288 @@ fn a_run_with_the_codex_read_is_the_same_twice_and_from_a_snapshot() {
     let run = Run::<World>::new(3, tuning, script);
     check_determinism(&run).expect("the same run twice");
     check_restore(&run).expect("the same run from a snapshot");
+}
+
+#[test]
+fn the_start_codex_opens_on_the_codex_with_time_to_read() {
+    let tuning = Tuning {
+        start: "codex".into(),
+        ..Tuning::default()
+    };
+    let mut world = World::new(1, tuning);
+    assert!(world.seats[0].codex.open);
+    assert!(drawn(&world, 0).contains(&"codex"));
+    // A minute on, no wave has come to shut it.
+    run(&mut world, 3600, inputs(1, Input::NONE));
+    assert!(world.seats[0].codex.open);
+    assert_eq!(world.waves.phase, Phase::Lead);
+    assert!(world.zombies.is_empty());
+    // It shuts as any does, and the run is the farm's from wave 1.
+    press(&mut world, 0, 1, START);
+    assert!(!world.seats[0].codex.open);
+    assert_eq!(world.waves.wave, 0);
+}
+
+/// The stage of `spell` with no ranks, in seat 0's robe, `steps` steps in.
+fn stage_of(spell: Spell, steps: u32) -> World {
+    codex::stage(&Tuning::default(), 0, Slot::of(spell), steps)
+}
+
+/// The health the zombies of a stage have between them.
+fn health(stage: &World) -> u32 {
+    stage.zombies.iter().map(|zombie| zombie.health).sum()
+}
+
+#[test]
+fn every_spell_is_cast_on_its_stage_and_hurts_the_dead() {
+    for spell in Spell::ALL {
+        let show = codex::show_of(spell);
+        let before = stage_of(spell, 0);
+        assert_eq!(before.zombies.len(), show.zombies.len(), "{spell:?}");
+        assert!(before.zombies.len() >= 2, "{spell:?}");
+        assert_eq!(before.tick, 0);
+        // Nothing is cast before the step the show says, and it is cast then.
+        let wizard = |stage: &World| stage.seats[0].wizard.clone();
+        assert_eq!(wizard(&stage_of(spell, show.cast_at)).waits, [0; 3]);
+        let cast = stage_of(spell, show.cast_at + 1);
+        assert!(wizard(&cast).waits[0] > 0, "{spell:?} was not cast");
+        assert_eq!(wizard(&cast).cast_spell, spell);
+        // By its end the dead have been hurt, and no wizard has.
+        let end = stage_of(spell, show.steps);
+        assert_eq!(end.tick, show.steps);
+        assert!(
+            health(&end) < health(&before),
+            "{spell:?} hurt nothing in its show"
+        );
+        for seat in &end.seats {
+            assert!(
+                !seat.here || seat.wizard.hearts == before.tuning.wizard.hearts,
+                "{spell:?}: a wizard was hurt"
+            );
+        }
+        // It is a show of some seconds, and asking for more steps gives its end.
+        assert!((150..=360).contains(&show.steps), "{spell:?}");
+        assert_eq!(stage_of(spell, show.steps + 500), end);
+    }
+}
+
+#[test]
+fn a_stage_keeps_all_it_shows_within_its_window() {
+    let map = stage_of(Spell::Firebolt, 0).bounds();
+    assert_eq!((map.w, map.h), (STAGE.w, STAGE.h));
+    assert_eq!((map.x, map.y), (0.0, 0.0));
+    for spell in Spell::ALL {
+        let show = codex::show_of(spell);
+        for steps in (0..=show.steps).step_by(7) {
+            let stage = stage_of(spell, steps);
+            let at = format!("{spell:?} at step {steps}");
+            for seat in stage.seats.iter().filter(|seat| seat.here) {
+                let body = seat.wizard.body.rect();
+                assert!(map.contains(body.center()), "{at}: a wizard is off it");
+                // A wizard's head is under the words over the stage.
+                assert!(
+                    seat.wizard.feet().y >= 24.0,
+                    "{at}: a wizard under the words"
+                );
+            }
+            for zombie in &stage.zombies {
+                let center = zombie.body.rect().center();
+                assert!(map.contains(center), "{at}: a zombie is off it");
+            }
+            // What lands on the ground lands on the stage.
+            for patch in &stage.patches {
+                assert!(map.contains(patch.pos), "{at}: a patch is off it");
+            }
+        }
+    }
+}
+
+#[test]
+fn each_show_is_its_spell_s_own() {
+    // A bolt flies from the hand down the track.
+    let bolts = stage_of(Spell::Firebolt, 30);
+    assert!(!bolts.bolts.is_empty());
+    assert!(bolts.bolts.iter().all(|bolt| bolt.vel.x > 0.0));
+    // A lobbed spell is in the air, then on the ground.
+    assert!(!stage_of(Spell::Frost, 30).orbs.is_empty());
+    let fire = stage_of(Spell::Pot, 120);
+    assert!(!fire.patches.is_empty(), "the pot's fire burns on");
+    assert!(!stage_of(Spell::Thunder, 150).patches.is_empty());
+    assert!(!stage_of(Spell::Holy, 100).patches.is_empty());
+    // The lance goes through more than one in a line.
+    let lance = stage_of(Spell::Lance, 100);
+    let full = lance.tuning.zombie.health;
+    let hurt = |stage: &World| {
+        let all = codex::show_of(stage.seats[0].slots[0].spell).zombies.len();
+        let left = (stage.zombies.iter())
+            .filter(|zombie| zombie.health == full)
+            .count();
+        all - left
+    };
+    assert!(hurt(&lance) >= 2, "the lance hurt {}", hurt(&lance));
+    // The spark jumps to more than the one it hit.
+    let spark = stage_of(Spell::Spark, 60);
+    assert!(hurt(&spark) >= 2, "the spark hurt {}", hurt(&spark));
+    // The nova throws back those all round it.
+    assert!(hurt(&stage_of(Spell::Nova, 60)) >= 4);
+    // A blink leaps the wizard to the knot of them.
+    let show = codex::show_of(Spell::Blink);
+    let before = stage_of(Spell::Blink, show.cast_at).seats[0].wizard.feet();
+    let after = stage_of(Spell::Blink, show.cast_at + 1).seats[0]
+        .wizard
+        .feet();
+    assert!(after.x - before.x > 40.0, "{before:?} to {after:?}");
+    // A ward is on the caster and the friend beside it, and a bite breaks
+    // one without a heart lost.
+    let show = codex::show_of(Spell::Ward);
+    let warded = stage_of(Spell::Ward, show.cast_at + 1);
+    let here: Vec<_> = warded.seats.iter().filter(|seat| seat.here).collect();
+    assert_eq!(here.len(), 2);
+    assert!(here.iter().all(|seat| seat.wizard.ward.is_some()));
+    let broken = (show.cast_at..show.steps).any(|steps| {
+        let stage = stage_of(Spell::Ward, steps);
+        stage.seats[0].wizard.ward.is_none() && stage.seats[0].wizard.waits[0] > 0
+    });
+    assert!(broken, "no bite broke the ward");
+}
+
+#[test]
+fn the_stage_shows_the_ranks_a_seat_holds_in_the_seat_s_robe() {
+    let world = world_of("ranked");
+    let slot = codex::shown_slot(&world, 0, Spell::Firebolt);
+    assert!(slot.rank(Upgrade::Twin) > 0, "seat 0 holds twin firebolts");
+    // A spell the seat does not hold is shown with no rank.
+    assert_eq!(
+        codex::shown_slot(&world, 0, Spell::Spark),
+        Slot::of(Spell::Spark)
+    );
+    let bolts = |slot: Slot| {
+        let cast_at = codex::show_of(Spell::Firebolt).cast_at;
+        let stage = codex::stage(&world.tuning, 2, slot, cast_at + 1);
+        assert!(
+            stage.seats[2].here && !stage.seats[0].here,
+            "the seat's own"
+        );
+        stage.bolts.len()
+    };
+    assert_eq!(bolts(Slot::of(Spell::Firebolt)), 1);
+    assert!(bolts(slot) > 1, "twin fires more than one");
+    // The stage is the tuning's, as the page's numbers are.
+    let mut tuning = world.tuning.clone();
+    tuning.spells.firebolt.damage = 1;
+    let weak = codex::stage(&tuning, 0, Slot::of(Spell::Firebolt), 200);
+    assert!(health(&weak) > health(&stage_of(Spell::Firebolt, 200)));
+}
+
+#[test]
+fn the_show_starts_when_a_spell_is_chosen_and_goes_round() {
+    let mut world = quiet();
+    run(&mut world, 30, inputs(1, Input::NONE));
+    assert!(codex::staged(&world, 0).is_none(), "shut: no stage");
+    press(&mut world, 0, 1, START);
+    let opened = world.tick - 1;
+    assert_eq!(world.seats[0].codex.since, opened);
+    let stage = codex::staged(&world, 0).expect("a stage");
+    assert_eq!(stage.tick, 1);
+    assert_eq!(stage.seats[0].slots[0].spell, Spell::Firebolt);
+    // It is the stage of that many steps in, and the match's world is not it.
+    assert_eq!(stage, codex::stage(&world.tuning, 0, Slot::START[0], 1));
+    assert!(world.zombies.is_empty() && world.bolts.is_empty());
+    run(&mut world, 60, inputs(1, Input::NONE));
+    assert_eq!(codex::staged(&world, 0).unwrap().tick, 61);
+    // Another row starts its own show from the first step.
+    press(&mut world, 0, 1, DOWN);
+    let stage = codex::staged(&world, 0).unwrap();
+    assert_eq!(stage.seats[0].slots[0].spell, Spell::Frost);
+    assert_eq!(stage.tick, 1);
+    // At its end it starts again.
+    let steps = codex::show_of(Spell::Frost).steps;
+    run(&mut world, steps - 1, inputs(1, Input::NONE));
+    assert_eq!(codex::staged(&world, 0).unwrap().tick, 0);
+    run(&mut world, 5, inputs(1, Input::NONE));
+    assert_eq!(codex::staged(&world, 0).unwrap().tick, 5);
+    // No stage on the other pages, and a new show on coming back.
+    press(&mut world, 0, 1, RIGHT);
+    assert!(codex::staged(&world, 0).is_none());
+    press(&mut world, 0, 1, LEFT);
+    assert_eq!(codex::staged(&world, 0).unwrap().tick, 1);
+    // Another seat's stage is its own, in its own robe.
+    let mut world = quiet();
+    run(&mut world, 3, inputs(2, Input::NONE));
+    assert!(world.seats[1].here);
+    press(&mut world, 1, 2, START);
+    assert!(codex::staged(&world, 0).is_none());
+    let stage = codex::staged(&world, 1).unwrap();
+    assert!(stage.seats[1].here && !stage.seats[0].here);
+}
+
+#[test]
+fn the_stage_is_drawn_in_its_window_and_the_match_under_the_pages_is_not() {
+    let mut world = world_of("crowd");
+    run(&mut world, 5, inputs(1, Input::NONE));
+    let count =
+        |world: &World, kind: &str| (drawn(world, 0).iter()).filter(|tag| **tag == kind).count();
+    assert!(
+        count(&world, "zombie") > 10,
+        "the crowd, with the codex shut"
+    );
+    press(&mut world, 0, 1, START);
+    assert!(world.zombies.len() > 10);
+    // On the spells' page: the stage's wizard and its few zombies.
+    let show = codex::show_of(Spell::Firebolt);
+    assert_eq!(count(&world, "zombie"), show.zombies.len());
+    assert_eq!(count(&world, "wizard"), 1);
+    assert!(count(&world, "codex_stage") >= 2);
+    let words = texts(&world, 0);
+    assert!(words.contains(&"FIRED, FIRE".to_string()), "{words:?}");
+    assert!(words.contains(&"ON LMB".to_string()), "{words:?}");
+    // The panel is drawn round the window, never over it.
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let panels: Vec<Rect> = (list.tagged("codex"))
+        .filter_map(|command| match &command.op {
+            engine::Op::Rect { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert!(panels.len() >= 4);
+    let inside = Rect::new(STAGE.x + 1.0, STAGE.y + 1.0, STAGE.w - 2.0, STAGE.h - 2.0);
+    for panel in &panels {
+        assert!(!panel.overlaps(inside), "{panel:?} is over the stage");
+    }
+    // The spell's lines start under it.
+    assert!(codex::detail_at(Page::Spells).y >= STAGE.bottom());
+    // On another page there is no stage, and nothing of the match shows.
+    press(&mut world, 0, 1, RIGHT);
+    for kind in ["zombie", "wizard", "codex_stage"] {
+        assert_eq!(count(&world, kind), 0, "{kind}");
+    }
+    // Shut, the match is back.
+    press(&mut world, 0, 1, START);
+    assert!(count(&world, "zombie") > 10);
+    assert_eq!(count(&world, "codex_stage"), 0);
+}
+
+#[test]
+fn numbers_stand_two_to_a_line_where_two_fit() {
+    let numbers = |list: &[&str]| -> Vec<String> { list.iter().map(|s| s.to_string()).collect() };
+    assert_eq!(
+        codex::packed(&numbers(&["DAMAGE 20", "WAIT 0.3S"])),
+        ["DAMAGE 20  WAIT 0.3S"]
+    );
+    assert_eq!(
+        codex::packed(&numbers(&["A 1", "B 2", "C 3"])),
+        ["A 1  B 2", "C 3"]
+    );
+    let long = "SLOWS TO 45% FOR 2.0S";
+    assert_eq!(
+        codex::packed(&numbers(&["DAMAGE 20", long, "WAIT 1.0S"])),
+        ["DAMAGE 20", long, "WAIT 1.0S"]
+    );
+    // No number of a spell is too long for a line of its own.
+    for spell in Spell::ALL {
+        for number in codex::spell_numbers(&Tuning::default(), spell) {
+            assert!(number.len() <= DETAIL_COLS, "{spell:?}: {number}");
+        }
+    }
 }

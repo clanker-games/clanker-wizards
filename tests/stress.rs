@@ -222,3 +222,23 @@ fn what_a_storm_frame_costs() {
         casting,
     );
 }
+
+/// A reader's frame on the codex's page of spells works the chosen spell's
+/// stage from its start: the most that costs, for each spell, is its show's
+/// last step.
+#[test]
+#[ignore = "a measure, not a check: run it in release with --ignored --nocapture"]
+fn what_a_codex_stage_costs() {
+    let tuning = Tuning::default();
+    for spell in Spell::ALL {
+        let steps = wizards::codex::show_of(spell).steps;
+        let rounds = 200;
+        let began = Instant::now();
+        for _ in 0..rounds {
+            let stage = wizards::codex::stage(&tuning, 0, Slot::of(spell), steps);
+            std::hint::black_box(stage);
+        }
+        let each = began.elapsed().as_secs_f64() * 1000.0 / f64::from(rounds);
+        println!("{spell:?}: {steps} steps in {each:.3} ms");
+    }
+}

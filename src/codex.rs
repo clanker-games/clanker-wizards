@@ -11,13 +11,22 @@
 //! Every number is read from the tuning when the page is drawn, so a page is
 //! never behind `tuning.toml`. A spell's numbers are its own, before any
 //! upgrade: the ranks a seat holds are listed under them.
+//!
+//! The spells' page has a stage over its lines, where a wizard in the seat's
+//! robe casts the chosen spell at a few zombies, again and again. It is no
+//! film: the stage is a small world of its own on the map `stage`, stepped by
+//! the game's own wizards, spells and zombies from its start to the step
+//! shown each time it is drawn, so what it shows is what the spell does, with
+//! the ranks the seat holds of it, and the match's world holds none of it.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::picks::{Boon, Upgrade};
-use crate::spells::{BUTTONS, Glow, Shape, Spell};
+use crate::spells::{self, BUTTONS, Glow, Shape, Slot, Spell};
 use crate::view::{BONE, DIM, HEART_GONE, INK, LICH};
+use crate::wizards::{self, HAND, Wizard};
+use crate::zombies::{self, ZOMBIE_H, ZOMBIE_W, Zombie};
 use crate::{Kind, SEATS, Tuning, World, fx, lich, waves};
 
 /// A page of the codex.
@@ -78,6 +87,10 @@ pub struct Codex {
     pub open: bool,
     pub page: Page,
     pub row: u8,
+    /// The step it was opened on or its row last chosen: the stage shows a
+    /// spell from its start then.
+    #[serde(default)]
+    pub since: u32,
 }
 
 /// The part of the canvas the codex covers: all between the bars.
@@ -93,9 +106,33 @@ pub const DETAIL_AT: Vec2 = vec2(114.0, 28.0);
 pub const DETAIL_COLS: usize = 25;
 pub const DETAIL_ROWS: usize = 14;
 
-/// The columns of the first two lines, which a spell's orb or a zombie's
+/// The columns of the first two lines of the undead's page, which a zombie's
 /// figure stands beside.
 pub const BESIDE_COLS: usize = 21;
+
+/// The stage on the spells' page, where the chosen spell is cast: a window in
+/// the codex onto the map `stage`, which is as large. A spell's lines start
+/// under it, and there are fewer of them.
+pub const STAGE: Rect = Rect::new(114.0, 28.0, 200.0, 56.0);
+pub const STAGE_MAP: &str = "stage";
+pub const STAGE_DUSK: Color = Color::hex(0x8a84a6);
+pub const STAGE_ROWS: usize = 8;
+
+/// Where the chosen row's lines start on `page`.
+pub fn detail_at(page: Page) -> Vec2 {
+    match page {
+        Page::Spells => vec2(DETAIL_AT.x, STAGE.bottom() + 3.0),
+        _ => DETAIL_AT,
+    }
+}
+
+/// The most lines there is room for on `page`.
+pub fn detail_rows(page: Page) -> usize {
+    match page {
+        Page::Spells => STAGE_ROWS,
+        _ => DETAIL_ROWS,
+    }
+}
 
 /// The green of the undead's names.
 pub const UNDEAD: Color = Color::hex(0x9ac060);
@@ -146,6 +183,7 @@ pub fn open(world: &World, seat: usize) -> bool {
 /// and reads it while it is open. A press is a button down this step that was
 /// not the last.
 pub fn step(world: &mut World, held: &[Input; SEATS]) {
+    let tick = world.tick;
     for (seat, input) in held.iter().enumerate() {
         let prev = world.prev[seat];
         let slot = &mut world.seats[seat];
@@ -157,11 +195,13 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         let codex = &mut slot.codex;
         if pressed.start {
             codex.open = !codex.open;
+            codex.since = tick;
             continue;
         }
         if !codex.open {
             continue;
         }
+        let before = (codex.page, codex.row);
         let pages = Page::ALL.len();
         let turn = |codex: &mut Codex, page: Page| {
             if codex.page != page {
@@ -190,7 +230,276 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
                 codex.row = row as u8;
             }
         }
+        if (codex.page, codex.row) != before {
+            codex.since = tick;
+        }
     }
+}
+
+/// How a spell is shown on the stage: where the wizard stands and aims, the
+/// zombies that walk at it, a friend for a spell that reaches one, the step
+/// the wizard starts to hold the spell's button from, and the steps of the
+/// show before it starts again. Places are feet on the stage, in its pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Show {
+    pub wizard: (f32, f32),
+    pub aim: (f32, f32),
+    pub zombies: &'static [(f32, f32)],
+    pub friend: Option<(f32, f32)>,
+    pub cast_at: u32,
+    pub steps: u32,
+    /// Whether the zombies bite, once each: only where the bite is the show.
+    pub bites: bool,
+}
+
+/// How `spell` is shown: a fired spell down the track at zombies coming up
+/// it, a lobbed one onto a knot of them, a blast with them all round.
+pub fn show_of(spell: Spell) -> Show {
+    let down_the_track = Show {
+        wizard: (20.0, 32.0),
+        aim: (190.0, 32.0),
+        zombies: &[],
+        friend: None,
+        cast_at: 20,
+        steps: 210,
+        bites: false,
+    };
+    let in_the_middle = Show {
+        wizard: (100.0, 32.0),
+        aim: (150.0, 32.0),
+        ..down_the_track
+    };
+    match spell {
+        Spell::Firebolt => Show {
+            zombies: &[(112.0, 32.0), (140.0, 28.0), (168.0, 35.0), (190.0, 31.0)],
+            ..down_the_track
+        },
+        Spell::Spark => Show {
+            zombies: &[
+                (104.0, 32.0),
+                (126.0, 18.0),
+                (132.0, 46.0),
+                (158.0, 30.0),
+                (184.0, 38.0),
+            ],
+            ..down_the_track
+        },
+        Spell::Lance => Show {
+            zombies: &[
+                (96.0, 32.0),
+                (116.0, 32.0),
+                (136.0, 32.0),
+                (156.0, 32.0),
+                (180.0, 32.0),
+            ],
+            ..down_the_track
+        },
+        Spell::Frost => Show {
+            aim: (122.0, 32.0),
+            zombies: &[
+                (116.0, 28.0),
+                (124.0, 37.0),
+                (131.0, 27.0),
+                (160.0, 32.0),
+                (176.0, 25.0),
+                (190.0, 38.0),
+            ],
+            steps: 240,
+            ..down_the_track
+        },
+        Spell::Pot => Show {
+            aim: (118.0, 32.0),
+            zombies: &[
+                (114.0, 28.0),
+                (122.0, 37.0),
+                (130.0, 29.0),
+                (156.0, 32.0),
+                (172.0, 24.0),
+                (188.0, 38.0),
+            ],
+            steps: 300,
+            ..down_the_track
+        },
+        Spell::Thunder => Show {
+            aim: (124.0, 30.0),
+            zombies: &[
+                (118.0, 28.0),
+                (128.0, 36.0),
+                (140.0, 26.0),
+                (160.0, 34.0),
+                (178.0, 28.0),
+                (192.0, 36.0),
+            ],
+            steps: 330,
+            ..down_the_track
+        },
+        Spell::Nova => Show {
+            zombies: &[
+                (62.0, 32.0),
+                (138.0, 32.0),
+                (72.0, 12.0),
+                (128.0, 12.0),
+                (72.0, 52.0),
+                (128.0, 52.0),
+            ],
+            cast_at: 36,
+            steps: 170,
+            ..in_the_middle
+        },
+        Spell::Holy => Show {
+            zombies: &[
+                (48.0, 32.0),
+                (152.0, 32.0),
+                (60.0, 12.0),
+                (140.0, 12.0),
+                (60.0, 52.0),
+                (140.0, 52.0),
+            ],
+            cast_at: 15,
+            steps: 300,
+            ..in_the_middle
+        },
+        Spell::Blink => Show {
+            wizard: (36.0, 32.0),
+            aim: (100.0, 32.0),
+            zombies: &[(98.0, 26.0), (106.0, 36.0), (112.0, 28.0), (94.0, 38.0)],
+            cast_at: 40,
+            steps: 150,
+            ..down_the_track
+        },
+        Spell::Ward => Show {
+            wizard: (88.0, 32.0),
+            zombies: &[(56.0, 32.0), (146.0, 36.0)],
+            friend: Some((112.0, 36.0)),
+            cast_at: 10,
+            steps: 150,
+            bites: true,
+            ..in_the_middle
+        },
+    }
+}
+
+/// A wait no show lasts: a zombie on the stage that has bitten, or is not to
+/// bite, does not again.
+const NEVER: u32 = 1_000_000;
+
+/// The stage `steps` steps into the show of the spell in `slot`, cast by a
+/// wizard in seat `seat`'s robe with that slot's ranks. It is worked from its
+/// start every time, by the game's own steps of the wizards, the spells and
+/// the zombies, so it is the same for the same four things and keeps nothing.
+pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
+    let show = show_of(slot.spell);
+    let mut tuning = tuning.clone();
+    tuning.start = crate::FARM.to_string();
+    tuning.zombie.bite_wait = NEVER;
+    // An early dusk, lighter than the farm's, so the zombies show.
+    tuning.ambient = STAGE_DUSK;
+    let mut world = World::on(STAGE_MAP, 1, tuning);
+    let seat = seat.min(SEATS - 1);
+    let friend = (seat + 1) % SEATS;
+    let aim = vec2(show.aim.0, show.aim.1) + HAND;
+    let stand = |world: &mut World, seat: usize, feet: (f32, f32)| {
+        let hearts = world.tuning.wizard.hearts;
+        let seated = &mut world.seats[seat];
+        seated.here = true;
+        seated.played = true;
+        seated.wizard = Wizard::new(vec2(feet.0, feet.1), hearts);
+        seated.wizard.aim_at = aim;
+    };
+    stand(&mut world, seat, show.wizard);
+    // The spell is on the left button, whichever of the seat's it is on.
+    world.seats[seat].slots[0] = slot;
+    if let Some(feet) = show.friend {
+        stand(&mut world, friend, feet);
+    }
+    for &(x, y) in show.zombies {
+        let id = world.ids.next_id();
+        let health = world.tuning.zombie.health;
+        let mut zombie = Zombie::at(&world.map, Cell::new(0, 0), id, health, 0);
+        zombie.body.x = x as i32 - ZOMBIE_W / 2;
+        zombie.body.y = y as i32 - ZOMBIE_H;
+        if !show.bites {
+            zombie.bite = NEVER;
+        }
+        world.zombies.push(zombie);
+    }
+    let mut events = Vec::new();
+    for step in 0..steps.min(show.steps) {
+        let mut held = [Input::AWAY; SEATS];
+        held[seat] = Input {
+            mouse_left: step >= show.cast_at,
+            ..Input::NONE
+        };
+        if show.friend.is_some() {
+            held[friend] = Input::NONE;
+        }
+        world.tick += 1;
+        let tick = world.tick;
+        world.bursts.retain(|burst| !burst.finished(tick));
+        wizards::step(&mut world, &held);
+        spells::cast(&mut world, &held, &mut events);
+        spells::step(&mut world, &mut events);
+        zombies::step(&mut world, &mut events);
+        world.prev = held;
+        events.clear();
+    }
+    world
+}
+
+/// The slot the stage shows `spell` with for seat `seat`: the seat's own if
+/// it holds the spell, with its ranks, or the spell with none.
+pub fn shown_slot(world: &World, seat: usize, spell: Spell) -> Slot {
+    (world.seats[seat].slots.iter())
+        .find(|slot| slot.spell == spell)
+        .copied()
+        .unwrap_or(Slot::of(spell))
+}
+
+/// The stage of seat `seat`'s codex as it is now, while the codex is open on
+/// the spells' page: the chosen spell's show, as far in as the steps since
+/// the row was chosen, round and round.
+pub fn staged(world: &World, seat: usize) -> Option<World> {
+    let codex = world.seats[seat].codex;
+    if !open(world, seat) || codex.page != Page::Spells {
+        return None;
+    }
+    let spell = Spell::ALL[usize::from(codex.row).min(Spell::ALL.len() - 1)];
+    let steps = world.tick.wrapping_sub(codex.since) % show_of(spell).steps;
+    Some(stage(
+        &world.tuning,
+        seat,
+        shown_slot(world, seat, spell),
+        steps,
+    ))
+}
+
+/// Where the canvas's top-left is on the stage's map, for its top-left to
+/// lie on the stage's.
+pub fn stage_camera() -> Vec2 {
+    vec2(-STAGE.x, -STAGE.y)
+}
+
+/// The words over the stage: the spell's shape and glow, and the button the
+/// seat holds it on, if it holds it.
+pub fn stage_caption(world: &World, seat: usize, spell: Spell) -> (String, Option<String>) {
+    let kind = format!("{}, {}", shape_name(spell.shape()), glow_name(spell.glow()));
+    let held = (world.seats[seat].slots.iter()).position(|slot| slot.spell == spell);
+    (kind, held.map(|slot| format!("ON {}", button(slot))))
+}
+
+/// Numbers two to a line where two fit side by side.
+pub fn packed(numbers: &[String]) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for number in numbers {
+        match lines.last_mut() {
+            Some(last) if !last.contains("  ") && last.len() + 2 + number.len() <= DETAIL_COLS => {
+                last.push_str("  ");
+                last.push_str(number);
+            }
+            _ => lines.push(number.clone()),
+        }
+    }
+    lines
 }
 
 /// One line of what a row says: its words, each run of them in a color.
@@ -333,7 +642,8 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
     let spells = &tuning.spells;
     let damage = |damage: u32| format!("DAMAGE {damage}");
     let wait = format!("WAIT {}", seconds(spells.wait_of(spell)));
-    let lands = |reach: f32, range: f32| format!("REACH {}, RANGE {}", whole(reach), whole(range));
+    let reach = |reach: f32| format!("REACH {}", whole(reach));
+    let range = |range: f32| format!("RANGE {}", whole(range));
     let slows =
         |share: f32, steps: u32| format!("SLOWS TO {} FOR {}", percent(share), seconds(steps));
     match spell {
@@ -343,15 +653,12 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
             vec![
                 damage(frost.damage),
                 wait,
-                lands(frost.reach, frost.range),
+                reach(frost.reach),
+                range(frost.range),
                 slows(frost.slow, frost.slow_steps),
             ]
         }
-        Spell::Nova => vec![
-            damage(spells.nova.damage),
-            wait,
-            format!("REACH {}", whole(spells.nova.reach)),
-        ],
+        Spell::Nova => vec![damage(spells.nova.damage), wait, reach(spells.nova.reach)],
         Spell::Spark => vec![
             damage(spells.spark.damage),
             wait,
@@ -371,14 +678,15 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
             vec![
                 damage(pot.damage),
                 wait,
-                lands(pot.reach, pot.range),
-                format!("WHAT IT HURTS BURNS {}", seconds(pot.burn)),
+                reach(pot.reach),
+                range(pot.range),
+                format!("BURNS {}", seconds(pot.burn)),
+                format!("FIRE FOR {}", seconds(pot.patch_steps)),
                 format!(
-                    "ITS FIRE: {} EVERY {}",
+                    "FIRE HURTS {} EVERY {}",
                     pot.patch_damage,
                     seconds(pot.patch_every)
                 ),
-                format!("ITS FIRE LASTS {}", seconds(pot.patch_steps)),
             ]
         }
         Spell::Holy => {
@@ -386,7 +694,7 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
             vec![
                 format!("DAMAGE {} EVERY {}", holy.damage, seconds(holy.patch_every)),
                 wait,
-                format!("REACH {}", whole(holy.reach)),
+                reach(holy.reach),
                 format!("LASTS {}", seconds(holy.patch_steps)),
             ]
         }
@@ -395,7 +703,8 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
             vec![
                 damage(thunder.damage),
                 wait,
-                lands(thunder.reach, thunder.range),
+                reach(thunder.reach),
+                range(thunder.range),
                 format!(
                     "STRIKES {} EVERY {}",
                     thunder.strike_damage,
@@ -409,16 +718,18 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
             vec![
                 damage(blink.damage),
                 wait,
-                format!("REACH {}, LEAPS {}", whole(blink.reach), whole(blink.range)),
+                reach(blink.reach),
+                format!("LEAPS {}", whole(blink.range)),
                 format!("NO BITES FOR {}", seconds(blink.guard)),
             ]
         }
         Spell::Ward => {
             let ward = &spells.ward;
+            let hits = if ward.hits == 1 { "HIT" } else { "HITS" };
             vec![
-                format!("SHATTERS FOR {}", ward.damage),
+                format!("SHATTER {}", ward.damage),
                 wait,
-                format!("TAKES HITS: {}", ward.hits),
+                format!("BLOCKS {} {hits}", ward.hits),
                 format!("LASTS {}", seconds(ward.steps)),
                 format!("FRIENDS WITHIN {}", whole(ward.reach)),
                 slows(ward.slow, ward.slow_steps),
@@ -538,20 +849,13 @@ pub fn detail(world: &World, seat: usize, page: Page, row: usize) -> Vec<Line> {
 
 fn spell_lines(world: &World, seat: usize, spell: Spell) -> Vec<Line> {
     let tuning = &world.tuning;
-    let glow = fx::colors_of(spell);
     let held = (world.seats[seat].slots.iter()).position(|slot| slot.spell == spell);
-    let mut name = Line::of(spell.name(), glow[2]);
-    if let Some(slot) = held {
-        name = name.then(format!("  ON {}", button(slot)), BONE);
-    }
-    let kind = format!("{}, {}", shape_name(spell.shape()), glow_name(spell.glow()));
-    let mut lines = vec![name, Line::of(kind, SOFT)];
+    let mut lines = Vec::new();
     wrapped(&mut lines, &spell.says().join(" "), SOFT);
-    for number in spell_numbers(tuning, spell) {
-        lines.push(Line::of(number, BONE));
+    for numbers in packed(&spell_numbers(tuning, spell)) {
+        lines.push(Line::of(numbers, BONE));
     }
     // The upgrades that fit it, each with the ranks the seat holds of it.
-    lines.push(Line::of("UPGRADES THAT FIT", DIM));
     let fits: Vec<String> = Upgrade::ALL
         .into_iter()
         .filter(|upgrade| upgrade.fits(spell))
@@ -566,11 +870,19 @@ fn spell_lines(world: &World, seat: usize, spell: Spell) -> Vec<Line> {
             }
         })
         .collect();
-    for line in wrap(&fits.join(", "), DETAIL_COLS) {
-        lines.push(Line::of(line.replace('\u{1}', " "), BONE));
+    let fits = format!("{FITS} {}", fits.join(", "));
+    for (index, line) in wrap(&fits, DETAIL_COLS).into_iter().enumerate() {
+        let line = line.replace('\u{1}', " ");
+        lines.push(match line.strip_prefix(FITS) {
+            Some(rest) if index == 0 => Line::of(FITS, DIM).then(rest, BONE),
+            _ => Line::of(line, BONE),
+        });
     }
     lines
 }
+
+/// The word before the upgrades that fit a spell.
+const FITS: &str = "FITS";
 
 fn upgrade_lines(world: &World, seat: usize, upgrade: Upgrade) -> Vec<Line> {
     let tuning = &world.tuning;
@@ -699,7 +1011,25 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     let codex = world.seats[seat].codex;
     let page = codex.page;
     let chosen = usize::from(codex.row).min(page.rows() - 1);
-    d.rect(PANEL, INK).tag("codex", 0);
+    if page == Page::Spells {
+        // All of the panel but the stage, which the frame under it shows.
+        let (left, right) = (STAGE.x - PANEL.x, PANEL.right() - STAGE.right());
+        for part in [
+            Rect::new(PANEL.x, PANEL.y, PANEL.w, STAGE.y - PANEL.y),
+            Rect::new(PANEL.x, STAGE.y, left, STAGE.h),
+            Rect::new(STAGE.right(), STAGE.y, right, STAGE.h),
+            Rect::new(
+                PANEL.x,
+                STAGE.bottom(),
+                PANEL.w,
+                PANEL.bottom() - STAGE.bottom(),
+            ),
+        ] {
+            d.rect(part, INK).tag("codex", 0);
+        }
+    } else {
+        d.rect(PANEL, INK).tag("codex", 0);
+    }
     for tab in Page::ALL {
         let at = tab_rect(tab);
         let index = tab.index() as u32;
@@ -740,8 +1070,8 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     }
 
     for (index, line) in detail(world, seat, page, chosen).iter().enumerate() {
-        let mut x = DETAIL_AT.x;
-        let y = DETAIL_AT.y + ROW_H * index as f32;
+        let mut x = detail_at(page).x;
+        let y = detail_at(page).y + ROW_H * index as f32;
         for (text, color) in &line.parts {
             d.text(vec2(x, y), text.clone(), *color)
                 .tag("codex_line", index as u32);
@@ -749,14 +1079,26 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
-    // Beside the first lines: a spell's orb in its glow, as on a card, or the
-    // zombie itself, shambling.
+    // Over the stage, a spell's shape and glow and the button it is held on;
+    // beside the first lines of the undead's page, the zombie itself.
     match page {
         Page::Spells => {
-            let glow = fx::colors_of(Spell::ALL[chosen]);
-            let at = vec2(306.0, 35.0);
-            d.circle(at, 6.0, glow[1]).tag("codex_icon", 0);
-            d.circle(at, 3.0, glow[3]).tag("codex_icon", 0);
+            let spell = Spell::ALL[chosen];
+            let glow = fx::colors_of(spell);
+            let frame = Rect::new(STAGE.x - 1.0, STAGE.y - 1.0, STAGE.w + 2.0, STAGE.h + 2.0);
+            d.rect_outline(frame, glow[0]).tag("codex_stage", 0);
+            let (kind, held) = stage_caption(world, seat, spell);
+            let mut caption = |x: f32, text: String, color: Color| {
+                let at = vec2(x, STAGE.y + 2.0);
+                d.text(at + vec2(1.0, 1.0), text.clone(), INK)
+                    .tag("codex_stage", 1);
+                d.text(at, text, color).tag("codex_stage", 1);
+            };
+            caption(STAGE.x + 3.0, kind, glow[2]);
+            if let Some(held) = held {
+                let x = STAGE.right() - 3.0 - 8.0 * held.len() as f32;
+                caption(x, held, BONE);
+            }
         }
         Page::Undead => {
             // On a patch of dusk, which a figure shaded for the dark shows on.

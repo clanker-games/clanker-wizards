@@ -1,7 +1,8 @@
 # Where the game starts: "farm" is a run from wave 1. The others are moments
 # for tests and screenshots, in src/scenarios.rs; to play one in `cargo play`,
 # "town", "keep_in" and "crypt_in" are a chapter's start, "lich" its last
-# wave and "dawn" the run's end.
+# wave and "dawn" the run's end; "codex" is a new run with the codex open and
+# two minutes before wave 1.
 start = "farm"
 bg_color = "#202838"
 # The dark of dusk on the farm, what no light reaches.

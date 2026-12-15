@@ -26,13 +26,24 @@ pub const STARTS: &[&str] = &[
     "crypt_in",
     "lich",
     "dawn",
+    "codex",
 ];
+
+/// Steps before wave 1 in the start `codex`: two minutes to read in.
+pub const CODEX_LEAD: u32 = 60 * 120;
 
 /// Sets `world`, new at the farm, to the start `name`.
 pub fn build(world: &mut World, name: &str) {
     match name {
         // Wave 1 comes in on the first step.
         "wave" => world.waves.timer = 1,
+        // A new run with seat 0's codex open and two minutes before wave 1:
+        // to read it in `cargo play` with no bite to shut it, and for
+        // screenshots of its pages.
+        "codex" => {
+            world.waves.timer = CODEX_LEAD;
+            world.seats[0].codex.open = true;
+        }
         // Wave 3 on the map: a crowd all round the wizard, more to come.
         "crowd" => crowd(world, 36, 10),
         // Wave 1 held, the breather begun.
