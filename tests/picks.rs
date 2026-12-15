@@ -922,3 +922,142 @@ fn the_three_boons_are_dealt_each_to_its_most_and_no_further() {
     let could = picks::could_deal(&world, 0);
     assert!(could.is_empty(), "{could:?}");
 }
+
+#[test]
+fn a_spell_s_own_upgrade_is_dealt_only_once_its_slot_holds_two_ranks() {
+    let own = |ranks: u8| {
+        let mut world = quiet(18);
+        run(&mut world, 1, inputs(1, Input::NONE));
+        world.seats[0].slots[0].ranks[Upgrade::Power.index()] = ranks;
+        picks::could_deal(&world, 0)
+            .into_iter()
+            .filter_map(|(choice, _)| match choice {
+                Choice::Upgrade { upgrade, .. } if upgrade.own() => Some(upgrade),
+                _ => None,
+            })
+            .collect::<Vec<Upgrade>>()
+    };
+    assert_eq!(own(0), []);
+    assert_eq!(own(1), []);
+    // The firebolt's slot has two ranks: its burst is dealt, and the frost
+    // orb's rime and the nova's pull are not, their slots having none.
+    assert_eq!(own(2), [Upgrade::Burst]);
+    for (upgrade, spell) in [
+        (Upgrade::Burst, Spell::Firebolt),
+        (Upgrade::Rime, Spell::Frost),
+        (Upgrade::Pull, Spell::Nova),
+    ] {
+        let fits: Vec<Spell> = Spell::ALL
+            .into_iter()
+            .filter(|other| upgrade.fits(*other))
+            .collect();
+        assert_eq!(fits, [spell], "{upgrade:?}");
+    }
+}
+
+#[test]
+fn burst_hurts_what_stands_round_the_zombie_a_firebolt_strikes() {
+    for (rank, hurt) in [(0, 1), (2, 2)] {
+        let mut world = quiet(19);
+        with(&mut world, Spell::Firebolt, Upgrade::Burst, rank);
+        let first = zombie_near(&mut world, vec2(32.0, 0.0));
+        let beside = zombie_near(&mut world, vec2(32.0, 10.0));
+        let health = world.tuning.zombie.health;
+        let (a, b) = (world.zombies[first].id, world.zombies[beside].id);
+        cast_at(&mut world, vec2(100.0, 0.0));
+        run(&mut world, 20, inputs(1, Input::NONE));
+        let health_of = |id: u32| {
+            world
+                .zombies
+                .iter()
+                .find(|zombie| zombie.id == id)
+                .map_or(0, |zombie| zombie.health)
+        };
+        let hurt_now = [a, b].iter().filter(|id| health_of(**id) < health).count();
+        assert_eq!(hurt_now, hurt, "rank {rank}");
+        if rank == 2 {
+            // A rank is half the bolt's damage: two, all of it.
+            let damage = world.tuning.spells.firebolt.damage;
+            assert_eq!(health_of(b), health - damage);
+        }
+    }
+}
+
+#[test]
+fn rime_leaves_ice_that_slows_what_walks_onto_it_later() {
+    for rank in [0, 1] {
+        let mut world = quiet(20);
+        with(&mut world, Spell::Frost, Upgrade::Rime, rank);
+        cast_at(&mut world, vec2(40.0, 0.0));
+        let flight = world.tuning.spells.frost.flight;
+        run(&mut world, flight + 1, inputs(1, Input::NONE));
+        let ice: Vec<_> = world
+            .patches
+            .iter()
+            .filter(|patch| patch.spell == Spell::Frost)
+            .collect();
+        if rank == 0 {
+            assert!(ice.is_empty());
+            continue;
+        }
+        assert_eq!(ice.len(), 1);
+        assert_eq!(ice[0].life, world.tuning.spells.frost.rime_steps);
+        // A zombie put on the ice after it landed is slowed.
+        let at = ice[0].pos;
+        let index = zombie_near(&mut world, vec2(40.0, 0.0));
+        let center = world.zombies[index].body.center();
+        world.zombies[index].body.x += (at.x - center.x).round() as i32;
+        world.zombies[index].body.y += (at.y - center.y).round() as i32;
+        assert_eq!(world.zombies[index].slow, 0);
+        let (every, steps) = (
+            world.tuning.spells.frost.rime_every,
+            world.tuning.spells.frost.rime_steps,
+        );
+        run(&mut world, every, inputs(1, Input::NONE));
+        assert!(world.zombies[index].slow > 0, "slowed on the ice");
+        // And it melts.
+        run(&mut world, steps, inputs(1, Input::NONE));
+        assert!(
+            world
+                .patches
+                .iter()
+                .all(|patch| patch.spell != Spell::Frost)
+        );
+        // The ice shows.
+        let mut world2 = quiet(20);
+        with(&mut world2, Spell::Frost, Upgrade::Rime, 1);
+        cast_at(&mut world2, vec2(40.0, 0.0));
+        run(&mut world2, flight + 1, inputs(1, Input::NONE));
+        let mut list = DrawList::new();
+        world2.draw(&mut list);
+        assert!(list.tagged("ice_patch").count() > 0);
+    }
+}
+
+#[test]
+fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
+    let mut world = quiet(21);
+    with(&mut world, Spell::Nova, Upgrade::Pull, 2);
+    world.tuning.zombie.health = 1000;
+    let reach = world.tuning.spells.nova.reach;
+    // Beyond the nova's reach, within the pull's.
+    let index = zombie_near(&mut world, vec2(reach * 1.6, 0.0));
+    world.zombies[index].health = 1000;
+    world.tuning.zombie.speed = 0.0;
+    let wizard = world.seats[0].wizard.center();
+    let before = world.zombies[index].body.center().distance(wizard);
+    cast_at(&mut world, vec2(40.0, 0.0));
+    assert_eq!(world.zombies[index].health, 1000, "no throw yet");
+    let pulling = world.tuning.spells.nova.pull_steps;
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    assert!(list.tagged("pull_ring").count() > 0);
+    run(&mut world, pulling - 2, inputs(1, Input::NONE));
+    let pulled = world.zombies[index].body.center().distance(wizard);
+    assert!(pulled < before - 4.0, "pulled from {before} to {pulled}");
+    run(&mut world, 3, inputs(1, Input::NONE));
+    assert!(world.zombies[index].health < 1000, "thrown and hurt");
+    run(&mut world, 20, inputs(1, Input::NONE));
+    let thrown = world.zombies[index].body.center().distance(wizard);
+    assert!(thrown > pulled, "thrown out to {thrown}");
+}

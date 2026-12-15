@@ -256,6 +256,11 @@ pub struct Bolt {
     /// Steps what it hurts is slowed for, and the share of its speed it keeps.
     pub slow_steps: u32,
     pub slow: f32,
+    /// Burst's: the hurt it does round what it strikes, and how far.
+    #[serde(default)]
+    pub splash: u32,
+    #[serde(default)]
+    pub splash_reach: f32,
 }
 
 /// A lobbed spell, a frost orb or a fire pot, thrown from a wizard's hand to land on `to`; `from` is the
@@ -364,9 +369,45 @@ pub struct Patch {
     pub strikes: u32,
     #[serde(default)]
     pub struck_at: u32,
+    /// Rime's ice: the steps it slows what stands on it for, and the share of
+    /// its speed that keeps.
+    #[serde(default)]
+    pub slow_steps: u32,
+    #[serde(default)]
+    pub slow: f32,
+    /// A nova's Pull: the draw toward its middle, in pixels a second, and how
+    /// far out it reaches. At the end of its life it throws, as a nova does.
+    #[serde(default)]
+    pub pull: f32,
+    #[serde(default)]
+    pub pull_reach: f32,
 }
 
 impl Patch {
+    /// A patch of `spell` by seat `by` reaching `reach`, at the origin, that
+    /// does nothing yet: a cast fills in the rest.
+    pub fn new(spell: Spell, by: u32, reach: f32) -> Patch {
+        Patch {
+            id: 0,
+            by,
+            spell,
+            pos: Vec2::ZERO,
+            reach,
+            age: 0,
+            life: 1,
+            damage: 0,
+            every: 1,
+            burn: 0,
+            push: 0.0,
+            strikes: 0,
+            struck_at: 0,
+            slow_steps: 0,
+            slow: 1.0,
+            pull: 0.0,
+            pull_reach: 0.0,
+        }
+    }
+
     /// What is left of its life, 1 new and 0 gone.
     pub fn left(&self) -> f32 {
         1.0 - self.age as f32 / self.life.max(1) as f32
@@ -406,6 +447,14 @@ pub const NOVA_SPARKS: Emitter = Emitter {
     size: 1.0,
     color: Color::hex(0xe07bff),
     fade: true,
+};
+
+/// The few sparks off a nova that pulls before it throws.
+pub const NOVA_SPARKS_IN: Emitter = Emitter {
+    count: 14,
+    life: 12,
+    speed: 40.0,
+    ..NOVA_SPARKS
 };
 
 /// The small spray where an ice lance strikes.
@@ -514,6 +563,8 @@ struct Fired {
     jump_reach: f32,
     slow_steps: u32,
     slow: f32,
+    splash: u32,
+    splash_reach: f32,
 }
 
 /// What a lobbed spell is cast with, before Twin adds orbs beside it.
@@ -544,9 +595,11 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
     match slot.spell {
         Spell::Firebolt => {
             let tuning = &spells.firebolt;
+            let damage = slot.damage(tuned, tuning.damage);
+            let share = tuned.upgrades.burst.each * f32::from(slot.rank(Upgrade::Burst));
             let fired = Fired {
                 spell: Spell::Firebolt,
-                damage: slot.damage(tuned, tuning.damage),
+                damage,
                 speed: tuning.speed,
                 life: tuning.life,
                 fan: tuning.fan,
@@ -556,6 +609,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 jump_reach: 0.0,
                 slow_steps: 0,
                 slow: 1.0,
+                splash: (damage as f32 * share).round() as u32,
+                splash_reach: tuning.burst_reach,
             };
             fire(world, seat, fired, count)
         }
@@ -573,6 +628,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 jump_reach: tuning.jump_reach,
                 slow_steps: 0,
                 slow: 1.0,
+                splash: 0,
+                splash_reach: 0.0,
             };
             fire(world, seat, fired, count)
         }
@@ -591,22 +648,33 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 jump_reach: 0.0,
                 slow_steps,
                 slow,
+                splash: 0,
+                splash_reach: 0.0,
             };
             fire(world, seat, fired, count)
         }
         Spell::Frost => {
             let tuning = &spells.frost;
             let (slow_steps, slow) = chill(tuning.slow_steps, tuning.slow);
+            let reach = slot.reach(tuned, tuning.reach);
+            let rime = tuned.upgrades.rime.each * f32::from(slot.rank(Upgrade::Rime));
+            let ice = (rime > 0.0).then(|| Patch {
+                life: (tuning.rime_steps as f32 * rime).round().max(1.0) as u32,
+                every: tuning.rime_every.max(1),
+                slow_steps,
+                slow,
+                ..Patch::new(Spell::Frost, by, reach)
+            });
             let lobbed = Lobbed {
                 spell: Spell::Frost,
                 damage: slot.damage(tuned, tuning.damage),
-                reach: slot.reach(tuned, tuning.reach),
+                reach,
                 range: tuning.range,
                 flight: tuning.flight,
                 slow_steps,
                 slow,
                 burn: 0,
-                leaves: None,
+                leaves: ice,
             };
             lob(world, seat, lobbed, count)
         }
@@ -628,6 +696,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 push: 0.0,
                 strikes: 0,
                 struck_at: 0,
+                ..Patch::new(Spell::Pot, by, 0.0)
             };
             let lobbed = Lobbed {
                 spell: Spell::Pot,
@@ -659,6 +728,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 push: 0.0,
                 strikes: tuning.strikes + slot.more(tuned, Upgrade::Arc),
                 struck_at: 0,
+                ..Patch::new(Spell::Thunder, by, reach)
             };
             let lobbed = Lobbed {
                 spell: Spell::Thunder,
@@ -679,20 +749,28 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             let reach = slot.reach(tuned, tuning.reach);
             let push = slot.grown(tuned, Upgrade::Force, tuning.push);
             let center = world.seats[seat].wizard.center();
-            let tick = world.tick;
-            world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
-            world
-                .blasts
-                .push(Blast::at(BlastKind::Arcane, center, reach));
-            for index in 0..world.zombies.len() {
-                let away = world.zombies[index].body.center() - center;
-                let distance = away.length();
-                if distance > reach {
-                    continue;
-                }
-                world.zombies[index].knock = outward(away) * push;
-                zombies::hit(world, index, damage, by, center);
+            let pull = tuned.upgrades.pull.each * f32::from(slot.rank(Upgrade::Pull));
+            if pull > 0.0 && world.patches.len() < MOST_PATCHES {
+                // Pull: it draws in first, and throws when its patch ends.
+                let patch = Patch {
+                    id: world.ids.next_id(),
+                    pos: center,
+                    life: tuning.pull_steps.max(1),
+                    every: tuning.pull_steps.max(1),
+                    damage,
+                    push,
+                    pull: tuning.pull,
+                    pull_reach: reach * (1.0 + pull),
+                    ..Patch::new(Spell::Nova, by, reach)
+                };
+                let tick = world.tick;
+                world
+                    .bursts
+                    .push(Burst::new(NOVA_SPARKS_IN, center, tick, by));
+                world.patches.push(patch);
+                return true;
             }
+            nova_throw(world, center, reach, damage, push, by);
             true
         }
         Spell::Blink => {
@@ -794,6 +872,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 push: slot.grown(tuned, Upgrade::Force, tuning.push),
                 strikes: 0,
                 struck_at: 0,
+                ..Patch::new(Spell::Pot, by, 0.0)
             };
             let tick = world.tick;
             world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
@@ -803,6 +882,24 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             world.patches.push(patch);
             true
         }
+    }
+}
+
+/// A nova's throw from `center`: every zombie in `reach` is hurt by `damage`
+/// and thrown outward at `push`.
+fn nova_throw(world: &mut World, center: Vec2, reach: f32, damage: u32, push: f32, by: u32) {
+    let tick = world.tick;
+    world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
+    world
+        .blasts
+        .push(Blast::at(BlastKind::Arcane, center, reach));
+    for index in 0..world.zombies.len() {
+        let away = world.zombies[index].body.center() - center;
+        if away.length() > reach {
+            continue;
+        }
+        world.zombies[index].knock = outward(away) * push;
+        zombies::hit(world, index, damage, by, center);
     }
 }
 
@@ -846,6 +943,8 @@ fn fire(world: &mut World, seat: usize, fired: Fired, count: u32) -> bool {
             jump_reach: fired.jump_reach,
             slow_steps: fired.slow_steps,
             slow: fired.slow,
+            splash: fired.splash,
+            splash_reach: fired.splash_reach,
         });
     }
     true
@@ -935,6 +1034,22 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
             return patch.age < patch.life;
         }
+        if patch.spell == Spell::Nova {
+            for zombie in &mut world.zombies {
+                let away = zombie.body.center() - patch.pos;
+                let distance = away.length();
+                // Drawn in toward the edge of the throw, not onto the wizard.
+                if distance <= patch.pull_reach && distance > patch.reach * 0.5 {
+                    zombie.knock = outward(away) * -patch.pull;
+                }
+            }
+            if patch.age >= patch.life {
+                let (pos, reach, damage, push) = (patch.pos, patch.reach, patch.damage, patch.push);
+                nova_throw(world, pos, reach, damage, push, patch.by);
+                return false;
+            }
+            return true;
+        }
         if patch.age % patch.every == 1 % patch.every {
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - patch.pos;
@@ -944,10 +1059,17 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 if patch.burn > 0 {
                     zombies::burn(world, index, patch.burn, patch.by);
                 }
+                if patch.slow_steps > 0 {
+                    let zombie = &mut world.zombies[index];
+                    zombie.slow = zombie.slow.max(patch.slow_steps);
+                    zombie.slow_share = zombie.slow_share.min(patch.slow);
+                }
                 if patch.push > 0.0 {
                     world.zombies[index].knock = outward(away) * patch.push;
                 }
-                zombies::hurt(world, index, patch.damage, patch.by);
+                if patch.damage > 0 {
+                    zombies::hurt(world, index, patch.damage, patch.by);
+                }
             }
         }
         patch.age < patch.life
@@ -1005,6 +1127,23 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     // It comes from behind where it flies.
     let from = bolt.pos - outward(bolt.vel) * 8.0;
     zombies::hit(world, index, bolt.damage, bolt.by, from);
+    if bolt.splash > 0 {
+        // Burst: what stands round it is caught in the fire, under the armor.
+        let here = world.zombies[index].body.center();
+        for other in 0..world.zombies.len() {
+            let near = world.zombies[other].body.center().distance(here) <= bolt.splash_reach;
+            if other != index && near {
+                zombies::hurt(world, other, bolt.splash, bolt.by);
+            }
+        }
+        let tick = world.tick;
+        world
+            .bursts
+            .push(Burst::new(FIRE_SPARKS, here + HAND, tick, bolt.id + 1));
+        world
+            .blasts
+            .push(Blast::at(BlastKind::Fire, here + HAND, bolt.splash_reach));
+    }
     if bolt.jumps > 0 {
         let here = world.zombies[index].body.center();
         let next = world

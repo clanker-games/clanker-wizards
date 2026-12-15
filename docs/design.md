@@ -166,7 +166,8 @@ Every number above is a line of `[upgrades.NAME]` in `tuning.toml`: what a
 rank adds, the most ranks, and how often it is dealt. M3 adds one upgrade of
 its own for each spell, dealt only at rank 2 or more of that spell: a
 firebolt that bursts where it strikes, a frost orb that leaves ice on the
-ground, a nova that pulls in before it throws.
+ground, a nova that pulls in before it throws. Built 2026-12-15 as Burst,
+Rime and Pull, dealt once the slot holds two ranks of anything.
 
 A run of fifteen waves is fourteen picks or so for a wizard. Three slots of
 five or six upgrades that fit, at three ranks each, is about fifty ranks, so

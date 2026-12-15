@@ -212,6 +212,8 @@ pub struct FireboltTuning {
     pub life: u32,
     /// The angle between two bolts of Twin's fan, in radians.
     pub fan: f32,
+    /// Burst's reach round what a bolt strikes.
+    pub burst_reach: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -227,6 +229,10 @@ pub struct FrostTuning {
     /// A slowed zombie's speed, as a share of its own.
     pub slow: f32,
     pub wait: u32,
+    /// Rime's ice: the steps it lasts at a share of 1, and the steps between
+    /// its chills of what stands on it.
+    pub rime_steps: u32,
+    pub rime_every: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -237,6 +243,10 @@ pub struct NovaTuning {
     /// The speed a zombie is thrown back at, in pixels a second.
     pub push: f32,
     pub wait: u32,
+    /// Pull's draw toward the middle, in pixels a second, and the steps it
+    /// pulls before the throw.
+    pub pull: f32,
+    pub pull_steps: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

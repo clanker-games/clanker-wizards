@@ -170,6 +170,15 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 };
                 (patch.reach * 1.2 + flash, STORM[1])
             }
+            Spell::Frost => (patch.reach * 1.3, FROST[0]),
+            // A pull draws its light in as it goes, to the throw's edge.
+            Spell::Nova => {
+                let t = patch.age as f32 / patch.life.max(1) as f32;
+                (
+                    patch.pull_reach + (patch.reach - patch.pull_reach) * t,
+                    ARCANE[1],
+                )
+            }
             _ => {
                 let flicker = (wobble(tick / 4, patch.id) % 6) as f32;
                 (patch.reach * 2.0 + flicker, FIRE[1])
@@ -251,6 +260,8 @@ pub fn glow(d: &mut DrawList, world: &World) {
         match patch.spell {
             Spell::Holy => holy_ground(d, patch),
             Spell::Thunder => thunderhead(d, patch, tick),
+            Spell::Frost => ice_patch(d, patch, tick),
+            Spell::Nova => pull_ring(d, patch),
             _ => fire_patch(d, patch, tick),
         }
     }
@@ -839,6 +850,69 @@ fn fire_patch(d: &mut DrawList, patch: &Patch, tick: u32) {
         )
         .blend(Blend::Add)
         .tag("flame", patch.id);
+    }
+}
+
+/// Rime's ice where a frost orb landed: a pale sheet on the ground with
+/// shards that glint in turn, thinning as it melts.
+fn ice_patch(d: &mut DrawList, patch: &Patch, tick: u32) {
+    let left = patch.left();
+    let strength = left.min(0.3) / 0.3;
+    d.ellipse(
+        patch.pos,
+        patch.reach,
+        patch.reach * 0.55,
+        FROST[0].with_alpha((80.0 * strength) as u8),
+    )
+    .blend(Blend::Add)
+    .tag("ice_patch", patch.id);
+    d.stroke(
+        &ring(patch.pos, patch.reach, patch.reach * 0.55, 24),
+        1.0,
+        FROST[2].with_alpha((120.0 * strength) as u8),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("ice_patch", patch.id);
+    let shards = ((6.0 + patch.reach) * left.max(0.4)) as u32;
+    for shard in 0..shards {
+        let roll = wobble(shard, patch.id);
+        let angle = (roll % 360) as f32 * std::f32::consts::TAU / 360.0;
+        let out = ((roll >> 9) % 100) as f32 / 100.0;
+        let (sin, cos) = trig::sin_cos(angle);
+        let at = patch.pos + vec2(cos, sin * 0.55) * (patch.reach * out.sqrt() * 0.85);
+        let glint = (tick / 5 + shard * 3).is_multiple_of(12);
+        let color = if glint { FROST[3] } else { FROST[1] };
+        d.rect(
+            Rect::new(at.x - 1.0, at.y, 2.0, 1.0),
+            color.with_alpha((200.0 * strength) as u8),
+        )
+        .blend(Blend::Add)
+        .tag("ice_shard", patch.id);
+    }
+}
+
+/// A nova's Pull: a ring that closes from its reach to the throw's edge,
+/// with runes riding it in.
+fn pull_ring(d: &mut DrawList, patch: &Patch) {
+    let t = patch.age as f32 / patch.life.max(1) as f32;
+    let radius = patch.pull_reach + (patch.reach - patch.pull_reach) * t;
+    let alpha = (120.0 + 120.0 * t) as u8;
+    d.stroke(
+        &ring(patch.pos, radius, radius * 0.55, 32),
+        1.0,
+        ARCANE[2].with_alpha(alpha),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("pull_ring", patch.id);
+    for rune in 0..8u32 {
+        let angle = rune as f32 * std::f32::consts::TAU / 8.0 - t * 1.5;
+        let (sin, cos) = trig::sin_cos(angle);
+        let at = patch.pos + vec2(cos * radius, sin * radius * 0.55);
+        d.rect(Rect::centered(at, 2.0, 2.0), ARCANE[3].with_alpha(alpha))
+            .blend(Blend::Add)
+            .tag("pull_rune", rune);
     }
 }
 

@@ -27,6 +27,8 @@ wait = 18
 life = 60
 # The angle between two bolts of Twin's fan, in radians.
 fan = 0.14
+# Burst's reach round what a bolt strikes.
+burst_reach = 18.0
 
 [spells.frost]
 damage = 20
@@ -38,12 +40,20 @@ slow_steps = 120
 # A slowed zombie's speed, as a share of its own.
 slow = 0.45
 wait = 60
+# Rime's ice: the steps it lasts at a share of 1, and the steps between its
+# chills of what stands on it.
+rime_steps = 150
+rime_every = 6
 
 [spells.nova]
 damage = 30
 reach = 30.0
 push = 140.0
 wait = 240
+# Pull's draw, in pixels a second toward the middle, and the steps it pulls
+# before the throw.
+pull = 120.0
+pull_steps = 15
 
 # Chain spark: fired, storm. It jumps from what it strikes to the nearest
 # zombie it has not struck, within `jump_reach`.
@@ -268,6 +278,9 @@ hold = 1800
 # How often each spell a seat does not hold is dealt, against the weights of
 # the upgrades below. At most one new spell is on a card.
 spell_weight = 2
+# A spell's own upgrade (a firebolt's burst, a frost orb's rime, a nova's
+# pull) is dealt once its slot holds this many ranks.
+own_from = 2
 
 # Each upgrade: what a rank adds as a share of the spell's own number, the
 # most ranks a slot may hold, and how often it is dealt against the others.
@@ -315,6 +328,26 @@ weight = 2
 [upgrades.force]
 each = 0.35
 most = 3
+weight = 2
+
+# Each starting spell's own upgrade. Burst: a firebolt bursts where it
+# strikes, hurting what stands round it by a share of its damage a rank.
+# Rime: a frost orb leaves ice where it lands that slows what walks on it, for
+# a share of `rime_steps` a rank. Pull: a nova pulls in what stands beyond
+# it, out to a share of its reach more a rank, then throws.
+[upgrades.burst]
+each = 0.5
+most = 2
+weight = 2
+
+[upgrades.rime]
+each = 1.0
+most = 2
+weight = 2
+
+[upgrades.pull]
+each = 0.6
+most = 2
 weight = 2
 
 # The boons, the wizard's own: a heart more, full at once, rare; swift

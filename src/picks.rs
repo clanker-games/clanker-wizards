@@ -59,10 +59,16 @@ pub enum Upgrade {
     Arc,
     /// An arcane spell throws back harder and farther.
     Force,
+    /// A firebolt's own: it bursts where it strikes.
+    Burst,
+    /// A frost orb's own: it leaves ice on the ground that slows.
+    Rime,
+    /// A nova's own: it pulls the zombies round in, then throws.
+    Pull,
 }
 
 impl Upgrade {
-    pub const ALL: [Upgrade; 9] = [
+    pub const ALL: [Upgrade; 12] = [
         Upgrade::Power,
         Upgrade::QuickHands,
         Upgrade::Reach,
@@ -72,6 +78,9 @@ impl Upgrade {
         Upgrade::DeepChill,
         Upgrade::Arc,
         Upgrade::Force,
+        Upgrade::Burst,
+        Upgrade::Rime,
+        Upgrade::Pull,
     ];
 
     /// Its place in a slot's ranks.
@@ -91,7 +100,16 @@ impl Upgrade {
             Upgrade::DeepChill => spell.glow() == Glow::Frost,
             Upgrade::Arc => spell.glow() == Glow::Storm,
             Upgrade::Force => spell.glow() == Glow::Arcane,
+            Upgrade::Burst => spell == Spell::Firebolt,
+            Upgrade::Rime => spell == Spell::Frost,
+            Upgrade::Pull => spell == Spell::Nova,
         }
+    }
+
+    /// One spell's own upgrade, the one exception to fitting by shape and
+    /// glow: dealt only once its slot holds `[picks] own_from` ranks.
+    pub fn own(self) -> bool {
+        matches!(self, Upgrade::Burst | Upgrade::Rime | Upgrade::Pull)
     }
 
     /// Its name on a panel, twelve letters at most.
@@ -106,6 +124,9 @@ impl Upgrade {
             Upgrade::DeepChill => "DEEP CHILL",
             Upgrade::Arc => "ARC",
             Upgrade::Force => "FORCE",
+            Upgrade::Burst => "BURST",
+            Upgrade::Rime => "RIME",
+            Upgrade::Pull => "PULL",
         }
     }
 
@@ -121,6 +142,9 @@ impl Upgrade {
             Upgrade::DeepChill => ["SLOWS MORE,", "FOR LONGER"],
             Upgrade::Arc => ["JUMPS TO", "ONE MORE"],
             Upgrade::Force => ["THROWS BACK", "HARDER"],
+            Upgrade::Burst => ["BURSTS WHERE", "IT STRIKES"],
+            Upgrade::Rime => ["LEAVES ICE", "THAT SLOWS"],
+            Upgrade::Pull => ["PULLS IN,", "THEN THROWS"],
         }
     }
 }
@@ -253,6 +277,13 @@ pub struct UpgradesTuning {
     pub arc: UpgradeTuning,
     /// `each` is the share a rank adds to the throw.
     pub force: UpgradeTuning,
+    /// `each` is the share of a bolt's damage a rank's burst does round
+    /// what it strikes.
+    pub burst: UpgradeTuning,
+    /// `each` is the share of `[spells.frost] rime_steps` a rank's ice lasts.
+    pub rime: UpgradeTuning,
+    /// `each` is the share of the nova's reach a rank pulls in from beyond it.
+    pub pull: UpgradeTuning,
     /// `each` is the hearts a rank adds.
     pub heart: UpgradeTuning,
     /// `each` is the share a rank adds to the wizard's walk.
@@ -273,6 +304,9 @@ impl UpgradesTuning {
             Upgrade::DeepChill => &self.deep_chill,
             Upgrade::Arc => &self.arc,
             Upgrade::Force => &self.force,
+            Upgrade::Burst => &self.burst,
+            Upgrade::Rime => &self.rime,
+            Upgrade::Pull => &self.pull,
         }
     }
 
@@ -287,6 +321,9 @@ impl UpgradesTuning {
             Upgrade::DeepChill => &mut self.deep_chill,
             Upgrade::Arc => &mut self.arc,
             Upgrade::Force => &mut self.force,
+            Upgrade::Burst => &mut self.burst,
+            Upgrade::Rime => &mut self.rime,
+            Upgrade::Pull => &mut self.pull,
         }
     }
 
@@ -327,6 +364,8 @@ pub struct PicksTuning {
     pub hold: u32,
     /// How often a new spell is dealt against the upgrades, each spell.
     pub spell_weight: u32,
+    /// The ranks a slot holds before its spell's own upgrade is dealt.
+    pub own_from: u32,
 }
 
 /// What a slot's ranks make of its spell's numbers.
@@ -436,7 +475,13 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
     for (index, slot) in world.seats[seat].slots.iter().enumerate() {
         for upgrade in Upgrade::ALL {
             let tuning = upgrades.of(upgrade);
-            if upgrade.fits(slot.spell) && slot.rank(upgrade) < tuning.most && tuning.weight > 0 {
+            let held: u32 = slot.ranks.iter().map(|rank| u32::from(*rank)).sum();
+            let ready = !upgrade.own() || held >= world.tuning.picks.own_from;
+            if upgrade.fits(slot.spell)
+                && ready
+                && slot.rank(upgrade) < tuning.most
+                && tuning.weight > 0
+            {
                 let choice = Choice::Upgrade {
                     slot: index as u8,
                     upgrade,

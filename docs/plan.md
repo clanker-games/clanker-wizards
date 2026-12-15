@@ -254,6 +254,18 @@
   dealt beside a heart more and drawn on the card in bone and heart; the
   stand-up bar fills to the fastest friend beside it. `tests/picks.rs` 31.
   Screenshot `card-of-the-three-boons.png`. Not yet played in a window.
+- Done: the starting spells' own upgrades (2026-12-15), dealt once a slot
+  holds two ranks (`[picks] own_from`): Burst, a firebolt that bursts where
+  it strikes for half its damage a rank round it, under a knight's armor;
+  Rime, a frost orb that leaves ice where it lands, slowing what walks on it
+  for two and a half seconds a rank; Pull, a nova that draws in what stands
+  out to 1.6 or 2.2 times its reach for a quarter second, then throws. The
+  ice and the pull are patches (`src/spells.rs`), drawn in `fx.rs`.
+  `tests/picks.rs` 35. Screenshots `rime-ice-and-a-nova-pulling-in.png`,
+  `bursting-firebolts-on-the-ice.png`. Stress at full ranks, now with all
+  three: a step 0.12 ms (0.29 at most), pixels 13 ms (16 at the 95th, 20 at
+  most). The pull's throw has no sound of its own; the cast's plays. Not yet
+  played in a window.
 - Done: no run sticks: 32 bot runs (eight seeds, one to four wizards) all
   end at the dawn or a fall, none quiet for ninety seconds in a wave or
   held in a breather or the Way (`no_run_sticks`, playtest step 14).
@@ -345,8 +357,8 @@ game that plays:
 
 The rest of the design's spell list and upgrades. Each spell's glow, light and
 sound. A test per spell. Thunderhead, blink and ward done 2026-12-15; the boons
-Swift feet and Steady hands done 2026-12-15. Still to build: each spell's own
-upgrade at rank 2 (design.md); more upgrades if play asks.
+Swift feet and Steady hands done 2026-12-15, and the three starting spells' own
+upgrades (Burst, Rime, Pull) too; more upgrades if play asks.
 
 ### M4: more zombies
 
