@@ -2,6 +2,19 @@
 
 ## Status
 
+- Done: the walker's lunge and the dash (2026-12-15, asked by the owner;
+  design.md, The wizards and Zombies). A walker near a wizard crouches,
+  trembling with its eyes flared, leaps at where they stood, and rests;
+  two at most at one wizard. Shift dashes 14 pixels in a tenth of a
+  second, with no guard, on a wait of 0.75 s; a pad's X and a touch
+  button hold Shift. Tests in `tests/zombies.rs` and `tests/dash.rs`; the
+  bots dash out of a lunge (`DODGE=0` stops it). Measured with the bots,
+  five seeds a row: the waves held moved by a wave at most either way, and
+  the bots took fewer bites with lunges on than off (495 against 568), as
+  they keep 60 pixels from a crowd and a lunge stands its walker still for
+  nearly a second. So the bots do not show the lunge's threat to a player
+  who stands to cast: that wants a window. Not yet played in a window,
+  nor heard: the dash's and the snarl's sounds are new.
 - Done: M1, the first wave on the farm (2026-12-14). Every check below
   passes; screenshots looked at.
 - Done: the spells' looks (2026-12-14). Each spell has its own light,

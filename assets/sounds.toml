@@ -1320,3 +1320,56 @@ hz = 1174.66
 modes = [[1.0, 1.0, 0.18], [2.0, 0.3, 0.1], [2.9, 0.2, 0.06]]
 seconds = 0.8
 notes = [[0.0, 1174.66], [0.12, 880.0, 0.8]]
+
+# A dash: a quick rush of air past the wizard, falling as it goes, and the
+# scuff of a foot pushing off. Heard by the one who dashed, and often, so
+# quiet.
+[dash]
+energy = -33.0
+seed = 51
+
+[[dash.layer]]              # the air
+kind = "noise"
+filter = "band"
+hz = [1300, 450]
+sweep = 0.1
+q = 1.8
+attack = 0.01
+decay = 0.03
+seconds = 0.14
+
+[[dash.layer]]              # the foot
+kind = "noise"
+filter = "low"
+hz = 900
+decay = 0.01
+seconds = 0.04
+level = 0.4
+
+# A walker crouches to lunge: a wet snarl rising in its throat, heard only by
+# the one it is coming for, so it is the tell to dash.
+[lunge]
+energy = -27.0
+seed = 53
+vary = 1.0
+
+[[lunge.layer]]             # the snarl
+kind = "noise"
+filter = "band"
+hz = [260, 520]
+sweep = 0.3
+glide = "line"
+q = 3.0
+rise = 0.25
+decay = 0.06
+seconds = 0.4
+
+[[lunge.layer]]             # the rasp in it
+kind = "grains"
+count = 14
+over = 0.35
+hz = [400, 1200]
+q = 3.0
+decay = 0.004
+each = [0.15, 0.45]
+level = 2.0

@@ -342,6 +342,23 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
     }
 
+    // A walker crouched to lunge: its eyes flare in the dark too.
+    let lunge = &world.tuning.zombie.lunge;
+    for zombie in &world.zombies {
+        if zombie.lunging(lunge) != Some(crate::zombies::Lunge::Windup) {
+            continue;
+        }
+        for eye in crate::view::lunge_eyes(zombie) {
+            let middle = eye + vec2(0.5, 0.5);
+            d.circle(middle, 2.0, crate::view::LUNGE_BLOOM.with_alpha(190))
+                .blend(Blend::Add)
+                .tag("lunge_glow", zombie.id);
+            d.rect(Rect::new(eye.x, eye.y, 1.0, 1.0), crate::view::LUNGE_EYES)
+                .blend(Blend::Add)
+                .tag("lunge_glow", zombie.id);
+        }
+    }
+
     // Where each frost orb will land: a ring that closes as it drops.
     for orb in &world.orbs {
         let t = orb.t();

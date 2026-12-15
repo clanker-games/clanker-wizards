@@ -24,6 +24,17 @@ pub const CAST_SHOW: u32 = 10;
 pub const STAND_UP_HEARTS: u32 = 2;
 pub const STAND_UP_GUARD: u32 = 90;
 
+/// The dash, on Shift: `[wizard.dash]`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DashTuning {
+    /// How far it goes, over how many steps.
+    pub pixels: f32,
+    pub steps: u32,
+    /// Steps from the end of one dash before the next may start.
+    pub wait: u32,
+}
+
 /// One seat of the match.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seat {
@@ -158,6 +169,14 @@ pub struct Wizard {
     /// wizard, as each chapter brings in, has it ready.
     #[serde(default)]
     pub ultimate_wait: u32,
+    /// Steps left of a dash, the way it goes, and the steps until the next
+    /// may start.
+    #[serde(default)]
+    pub dash: u32,
+    #[serde(default)]
+    pub dash_way: Vec2,
+    #[serde(default)]
+    pub dash_wait: u32,
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -196,6 +215,9 @@ impl Wizard {
             shake: 0,
             breath: [0; SLOTS],
             ultimate_wait: 0,
+            dash: 0,
+            dash_way: Vec2::ZERO,
+            dash_wait: 0,
         }
     }
 
@@ -311,8 +333,8 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
     }
 }
 
-/// Every wizard in play walks and aims.
-pub fn step(world: &mut World, held: &[Input; SEATS]) {
+/// Every wizard in play walks, dashes and aims.
+pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     let tuning = world.tuning.wizard.clone();
     let bounds = world.bounds();
     // The way on is shut till the chapter's waves are held: no wizard walks
@@ -341,6 +363,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             *wait = wait.saturating_sub(1);
         }
         wizard.ultimate_wait = wizard.ultimate_wait.saturating_sub(1);
+        wizard.dash_wait = wizard.dash_wait.saturating_sub(1);
         wizard.guard = wizard.guard.saturating_sub(1);
         // After the camera was read for the pointer: the view drawn before
         // this step shook as much as the camera above did.
@@ -366,6 +389,37 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         }
         if wizard.down {
             wizard.walk = 0;
+            wizard.dash = 0;
+            continue;
+        }
+
+        // A press of Shift dashes, when the last dash's wait is over: toward
+        // where the keys walk, or standing, where it aims.
+        let pressed = input.shift && (!prev.shift || prev.away);
+        if pressed && !reading && wizard.dash == 0 && wizard.dash_wait == 0 {
+            let walking = vec2(input.axis_x(), input.axis_y());
+            wizard.dash_way = if walking == Vec2::ZERO {
+                wizard.aim()
+            } else {
+                walking.normalized()
+            };
+            wizard.dash = tuning.dash.steps.max(1);
+            events.push(Event::Dashed { by: seat as u32 });
+        }
+        if wizard.dash > 0 {
+            let each = tuning.dash.pixels / tuning.dash.steps.max(1) as f32;
+            world.map.move_body(&mut wizard.body, wizard.dash_way * each);
+            keep_inside(&mut wizard.body, bounds);
+            if shut.iter().any(|cell| cell.overlaps(wizard.body.rect())) {
+                wizard.body = before;
+            }
+            wizard.dash -= 1;
+            wizard.walk = wizard.walk.saturating_add(1);
+            if wizard.dash == 0 {
+                wizard.dash_wait = tuning.dash.wait;
+                // Walking after starts on whole pixels, its axes in step.
+                wizard.body.rem = Vec2::ZERO;
+            }
             continue;
         }
 

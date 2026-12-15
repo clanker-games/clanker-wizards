@@ -998,6 +998,8 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         },
         Event::ZombieDown { by: 0, zombie: 1 },
         Event::Hurt { on: 0, hearts: 1 },
+        Event::Dashed { by: 0 },
+        Event::Lunge { on: 0, zombie: 1 },
         Event::Downed { on: 0 },
         Event::Revived { on: 1 },
         Event::WaveStarted {

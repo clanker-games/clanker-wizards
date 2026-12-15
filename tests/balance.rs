@@ -9,7 +9,8 @@
 //! going in the slot with the fewest ranks. It plays worse than a person in
 //! some ways (it walks into fences) and better in others (it never misses a
 //! cast), so its numbers are for comparing tunings, not for what a player
-//! will reach. `DODGE=0` has the bots stand in a hex's way, and `PICK=damage`
+//! will reach. `DODGE=0` has the bots stand in a hex's way and never dash
+//! out of a walker's lunge, and `PICK=damage`
 //! has them choose as a player out to hit harder would, not at random.
 //!
 //! `cargo test --release --test balance -- --ignored --nocapture` prints a
@@ -270,6 +271,17 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         input.down = dir.y > 0.38;
     }
 
+    // A walker crouched at it about to spring: dash square to its line, to
+    // the side the crowd pushes, as a player who sees the eyes flare would.
+    let dash_ready = wizard.dash_wait == 0 && wizard.dash == 0 && !prev.shift;
+    if let Some(side) = lunge_dodge(world, seat, me, away).filter(|_| dodging() && dash_ready) {
+        input.shift = true;
+        input.left = side.x < -0.38;
+        input.right = side.x > 0.38;
+        input.up = side.y < -0.38;
+        input.down = side.y > 0.38;
+    }
+
     // Aim and cast what is ready.
     if let Some((_, far, at)) = target {
         let camera = camera_of(world, seat);
@@ -323,10 +335,24 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
 /// Of the eight ways, the one that leaves the ring at `at` soonest and is
 /// open ground two steps of the ring's reach on: a person backed against a
 /// wall steps along it.
-/// Whether bots step round hexes: `DODGE=0` has them stand in their way,
-/// to see what the dodging is worth.
+/// Whether bots step round hexes and dash out of lunges: `DODGE=0` has them
+/// stand in the way of both, to see what the dodging is worth.
 fn dodging() -> bool {
     std::env::var("DODGE").map_or(true, |dodge| dodge != "0")
+}
+
+/// The way square to the line of a walker about to spring at seat `seat`,
+/// the side `away` leans to, if one is a few steps from its leap.
+fn lunge_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2> {
+    let lunge = &world.tuning.zombie.lunge;
+    let walker = world.zombies.iter().find(|zombie| {
+        zombie.lunge_on == seat as u32
+            && zombie.lunging(lunge) == Some(wizards::zombies::Lunge::Windup)
+            && zombie.lunge + 3 >= lunge.windup
+    })?;
+    let line = (me - walker.body.center()).normalized();
+    let square = line.perpendicular();
+    Some(if square.dot(away) < 0.0 { -square } else { square })
 }
 
 /// The way off the line of the hex that will pass nearest within a second,

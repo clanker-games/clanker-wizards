@@ -97,6 +97,10 @@ pub struct WizardTuning {
     pub lone_reach: f32,
     #[serde(default)]
     pub lone_push: f32,
+    /// The dash, on Shift. A tuning from before it, as a kept replay holds,
+    /// has none: all naught, no dash.
+    #[serde(default)]
+    pub dash: wizards::DashTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -421,6 +425,10 @@ pub struct ZombieTuning {
     /// What a burn does: its damage, every so many steps.
     pub burn_damage: u32,
     pub burn_every: u32,
+    /// A walker's lunge. A tuning from before it has none: no walker
+    /// lunges.
+    #[serde(default)]
+    pub lunge: zombies::LungeTuning,
     /// The other kinds: a walker is the numbers above.
     pub runner: zombies::KindTuning,
     pub brute: zombies::KindTuning,
@@ -507,6 +515,15 @@ pub enum Event {
     /// Zombie `zombie` is down, last hurt by seat `by`.
     ZombieDown {
         by: u32,
+        zombie: u32,
+    },
+    /// Seat `by` dashed.
+    Dashed {
+        by: u32,
+    },
+    /// Walker `zombie` crouched to lunge at seat `on`'s wizard.
+    Lunge {
+        on: u32,
         zombie: u32,
     },
     /// Seat `on`'s wizard was bitten and has `hearts` left.
@@ -695,6 +712,12 @@ impl Game for World {
     const PLAYERS: u32 = SEATS as u32;
     const POINTER: bool = true;
 
+    /// Shift dashes. A pad's X holds it, and by touch it has a button of its
+    /// own above `A` (the engine's A156); the other keys `KEYS` lets in, Ctrl,
+    /// the digits and the wheel, the game never reads.
+    const KEYS: bool = true;
+    const TOUCH_SHIFT: bool = true;
+
     /// Its matches are found in the hub every game shares and played from
     /// player to player by rollback: a rollback game names no server (A140).
     const NETCODE: Netcode = Netcode::Rollback;
@@ -776,7 +799,7 @@ impl Game for World {
         wizards::arrive_and_leave(self, &held, events);
         codex::step(self, &held);
         picks::take(self, &held, events);
-        wizards::step(self, &held);
+        wizards::step(self, &held, events);
         spells::cast(self, &held, events);
         spells::cast_ultimates(self, &held, events);
         spells::step(self, events);
@@ -845,6 +868,9 @@ impl Game for World {
             }),
             Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
             Event::Hurt { on, .. } if on == seat => Some("hurt"),
+            Event::Dashed { by } if by == seat => Some("dash"),
+            // Only the one it is coming for hears a walker crouch.
+            Event::Lunge { on, .. } if on == seat => Some("lunge"),
             Event::Downed { on } if on == seat => Some("downed"),
             Event::Revived { .. } => Some("revived"),
             Event::WaveStarted { .. } => Some("wave_start"),

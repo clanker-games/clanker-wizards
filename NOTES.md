@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Shift dashes a short hop the way you walk, or toward the mouse when you stand still, ready again in under a second. On a gamepad it is X, and on a touch screen a button of its own above A.
+- Walkers lunge. One that gets close crouches, trembling, its eyes flaring and a snarl in its throat, then leaps at where you stood. Dash aside as it springs and it misses, and while it stands after, it bites nothing.
+
 - Enter opens the codex: every spell, upgrade, boon and kind of undead with its numbers, and what you hold marked. Your wizard stands still while you read, and a hit shuts it.
 - The codex shows each spell being cast: choose one and a wizard in your robe casts it at a few zombies, with the upgrades you hold on it.
 - After each wave held, every wizard picks one of three choices: a new spell, an upgrade for a spell they hold, or something for the wizard: a heart more, swifter feet or steadier hands. Power hits harder, Quick hands casts sooner, Reach widens a burst, Twin casts one more, Pierce goes through one more zombie, Burning sets them alight, Deep chill slows more for longer, Force throws harder. Swift feet makes you walk a tenth faster, and Steady hands stands a fallen friend up in half the time. The next wave waits for the last wizard to choose, up to thirty seconds, and each wave's zombies are a little tougher.

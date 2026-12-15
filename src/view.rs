@@ -9,6 +9,7 @@ use engine::prelude::*;
 use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
 use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
+use crate::zombies::Lunge;
 use crate::{Phase, SEATS, World, chapters, codex, fx, waves};
 
 pub const CANVAS_W: f32 = 320.0;
@@ -94,7 +95,7 @@ pub const DAWN: Color = Color::hex(0xe0b040);
 /// The bar of keys at the bottom. When three long spell words leave no room,
 /// walking goes first: every button that casts keeps its word.
 pub const BAR: HintBar = HintBar {
-    spare: &["WASD"],
+    spare: &["WASD", buttons::SHIFT],
     ..HintBar::new(Rect::new(0.0, 169.0, 320.0, 11.0))
 };
 
@@ -165,6 +166,32 @@ enum Figure {
     Brazier(usize),
     /// A stone spike: where it stands, its frame, and which way it leans.
     Spike(Vec2, u32, bool),
+}
+
+/// A walker's frames of its lunge in `figures.sprites`: crouched, and leaping.
+pub const CROUCH: u32 = 2;
+pub const LEAP: u32 = 3;
+
+/// The flare of a walker's eyes as it crouches to lunge, and their bloom.
+pub const LUNGE_EYES: Color = Color::hex(0xffffe8);
+pub const LUNGE_BLOOM: Color = Color::hex(0xc8ff50);
+
+/// Where a walker is drawn: its feet, and crouched to lunge, a pixel to one
+/// side or the other every two steps, so it trembles.
+pub fn zombie_drawn_at(zombie: &crate::Zombie, lunge: Option<Lunge>) -> Vec2 {
+    let shake = match lunge {
+        Some(Lunge::Windup) if (zombie.lunge / 2).is_multiple_of(2) => -1.0,
+        Some(Lunge::Windup) => 1.0,
+        _ => 0.0,
+    };
+    zombie.feet() + vec2(shake, 0.0)
+}
+
+/// Where a crouched walker's eyes are, a pixel each: two pixels apart, seven
+/// over its feet as drawn, the same either way it faces.
+pub fn lunge_eyes(zombie: &crate::Zombie) -> [Vec2; 2] {
+    let feet = zombie_drawn_at(zombie, Some(Lunge::Windup));
+    [feet + vec2(-2.0, -7.0), feet + vec2(1.0, -7.0)]
 }
 
 fn wizard_frame(wizard: &Wizard) -> u32 {
@@ -305,6 +332,17 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 } else {
                     0.0
                 };
+                // A dash leaves pale ghosts of the wizard behind it.
+                if wizard.dash > 0 && !wizard.down {
+                    for back in [8.0, 4.0] {
+                        let at = wizard.feet() - wizard.dash_way * back;
+                        d.sprite(ROBES[index], vec2(at.x.round(), at.y.round()))
+                            .frame(wizard_frame(wizard))
+                            .flip_x(wizard.facing_left)
+                            .blend(Blend::Lighter)
+                            .tag("dash_ghost", index as u32);
+                    }
+                }
                 d.sprite(ROBES[index], wizard.feet())
                     .frame(wizard_frame(wizard))
                     .flip_x(wizard.facing_left)
@@ -313,18 +351,31 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             }
             Figure::Zombie(index) => {
                 let zombie = &world.zombies[index];
-                let frame = (zombie.walk / zombie.kind.shamble()) % 2;
+                let lunge = zombie.lunging(&world.tuning.zombie.lunge);
+                let frame = match lunge {
+                    Some(Lunge::Windup) => CROUCH,
+                    Some(Lunge::Leap) => LEAP,
+                    _ => (zombie.walk / zombie.kind.shamble()) % 2,
+                };
                 let sprite = zombie.kind.sprite();
-                d.sprite(sprite, zombie.feet())
+                let at = zombie_drawn_at(zombie, lunge);
+                d.sprite(sprite, at)
                     .frame(frame)
                     .flip_x(zombie.facing_left)
                     .tag("zombie", zombie.id);
                 // A hit its armor took glints instead.
                 if zombie.flash > 0 && zombie.clink == 0 {
-                    d.sprite(sprite, zombie.feet())
+                    d.sprite(sprite, at)
                         .frame(frame)
                         .flip_x(zombie.facing_left)
                         .blend(Blend::Lighter);
+                }
+                // Crouched to lunge, its eyes flare: the tell to get away.
+                if lunge == Some(Lunge::Windup) {
+                    for eye in lunge_eyes(zombie) {
+                        d.rect(Rect::new(eye.x, eye.y, 1.0, 1.0), LUNGE_EYES)
+                            .tag("lunge_eyes", zombie.id);
+                    }
                 }
             }
             Figure::Torch(index) => {
@@ -851,11 +902,17 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         if let Some(spell) = own.ultimate {
             ultimate_square(world, own, spell, d);
         }
+        dash_bar(world, own, d);
     }
 
     // Under the arrows at the screen's edge, so none is hidden by it.
     if codex_offered(world, own) {
-        codex_word(d);
+        corner_word(d, buttons::START, "CODEX", 157.0, "codex_word");
+        // The bar of keys has no room for Shift beside three spells: the
+        // dash is named here, between waves, with the codex.
+        if own.in_play() {
+            corner_word(d, buttons::SHIFT, "DASH", 145.0, "dash_word");
+        }
     }
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
@@ -932,7 +989,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     }
 
     // Each button is named for the spell in its slot.
-    let mut hints = vec![Hint::key("WASD", "walk")];
+    let mut hints = vec![Hint::key("WASD", "walk"), Hint::key(buttons::SHIFT, "dash")];
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
@@ -961,6 +1018,30 @@ pub fn with_ultimate(hints: Vec<Hint>, ultimate: Option<crate::Spell>) -> Vec<Hi
         }
     }
     BAR.fit(hints)
+}
+
+/// Under the three slots, while a dash comes back: a line that fills.
+pub const DASH_BAR: Rect = Rect::new(4.0, 167.0, 44.0, 1.0);
+
+/// The dash's line under the slots: drawn only while the dash is not ready, so
+/// none is ready.
+fn dash_bar(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
+    let wizard = &own.wizard;
+    let dash = &world.tuning.wizard.dash;
+    if wizard.down || (wizard.dash == 0 && wizard.dash_wait == 0) {
+        return;
+    }
+    d.rect(DASH_BAR, INK).tag("dash", 0);
+    let left = if wizard.dash > 0 {
+        1.0
+    } else {
+        wizard.dash_wait as f32 / dash.wait.max(1) as f32
+    };
+    let fill = (DASH_BAR.w * (1.0 - left)).floor();
+    if fill >= 1.0 {
+        d.rect(Rect::new(DASH_BAR.x, DASH_BAR.y, fill, DASH_BAR.h), DIM)
+            .tag("dash", 1);
+    }
 }
 
 /// The ultimate's button in the bar of keys.
@@ -1010,19 +1091,17 @@ pub fn codex_offered(world: &World, own: &crate::wizards::Seat) -> bool {
     own.here && !own.codex.open && (world.waves.phase != Phase::Wave || own.watching)
 }
 
-/// The codex's button and its name, in the corner over the bar of keys.
-fn codex_word(d: &mut DrawList) {
-    let key = buttons::START;
-    let word = "CODEX";
+/// A button and its word in the corner over the bar of keys, on a band whose
+/// top is `top`: the codex's, and over it the dash's.
+fn corner_word(d: &mut DrawList, key: &'static str, word: &str, top: f32, tag: &'static str) {
     let keys = buttons::shown_len(key) as f32;
     let width = 8.0 * (keys + 1.0 + word.len() as f32);
     let x = CANVAS_W - 4.0 - width;
-    let band = Rect::new(x - 3.0, 157.0, width + 6.0, 11.0);
-    d.rect(band, INK.with_alpha(170)).tag("codex_word", 1);
-    d.text(vec2(x, 159.0), key, BAR.key_color)
-        .tag("codex_word", 0);
-    d.text(vec2(x + 8.0 * (keys + 1.0), 159.0), word, BONE)
-        .tag("codex_word", 0);
+    let band = Rect::new(x - 3.0, top, width + 6.0, 11.0);
+    d.rect(band, INK.with_alpha(170)).tag(tag, 1);
+    d.text(vec2(x, top + 2.0), key, BAR.key_color).tag(tag, 0);
+    d.text(vec2(x + 8.0 * (keys + 1.0), top + 2.0), word, BONE)
+        .tag(tag, 0);
 }
 
 /// The ranks a slot holds, as pips over its square: six to a row of pips,

@@ -33,6 +33,14 @@ lone_stands = 0
 lone_reach = 32.0
 lone_push = 110.0
 
+# The dash, on Shift: `pixels` over `steps`, toward where the wizard walks or,
+# standing, where it aims, then `wait` steps before the next. No guard: it
+# dodges a walker's leap by getting out of its way.
+[wizard.dash]
+pixels = 14.0
+steps = 6
+wait = 45
+
 [spells]
 # A bolt that meets a wall no steeper than this, in pixels into it for each
 # pixel along its face (0.25 is 14 degrees), slides along it instead of
@@ -272,6 +280,20 @@ bite_wait = 50
 # A burn's damage, every so many steps, for as long as it lasts.
 burn_damage = 4
 burn_every = 30
+
+# A walker's lunge. One with a wizard who is up within `reach` pixels (and
+# farther than its bite), no wall between, crouches for `windup` steps,
+# turning to follow them; then it leaps `pixels` in `leap` steps at where they
+# stood as it sprang, biting if it reaches them, and stands `rest` steps. Then
+# `wait` steps before its next. No more than `most` lunge at one wizard at once.
+[zombie.lunge]
+reach = 24.0
+windup = 24
+leap = 8
+pixels = 20.0
+rest = 30
+wait = 150
+most = 2
 
 # Runners and brutes are chapter 2's (design.md, Zombies), the town's, which
 # runs from wave 4: they come from its second and third waves.

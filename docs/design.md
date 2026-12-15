@@ -95,6 +95,16 @@ He picked C.
 - A wizard alone has no one to stand them up, so one player who goes down has
   lost the section. (Open: whether a lone wizard gets one free stand-up a
   chapter.)
+- Shift dashes (2026-12-15, asked by the owner): a short hop of about two
+  wizards' widths, done in a tenth of a second, toward where the wizard walks,
+  or where it aims when it stands, then three quarters of a second before the
+  next. A pad's X holds Shift, and by touch it has its own button (the
+  engine's A156). Walls stop it as they stop a walk. It is not a guard: a
+  dash out of a walker's leap gets away because the leap was aimed where the
+  wizard stood, and a dash into a bite is bitten. It is kept well under blink
+  (a spell, four times as far, a guard and a burst), so blink is still worth a
+  slot. It is no spell and no pick, the same for every wizard, so it leaves
+  the levels and the picks as they are.
 
 ## Spells
 
@@ -380,12 +390,26 @@ them with it when it goes down, and the run ends in the dawn:
 
 | Zombie | Chapter | What it does |
 |---|---|---|
-| Walker | from 1 | slow, walks at the nearest wizard |
+| Walker | from 1 | slow, walks at the nearest wizard, lunges when near |
 | Runner | from 2 | fast and thin, few hearts |
 | Brute | from 2 | big, slow, many hearts, knocks a wizard back |
 | Spitter | from 3 | stops at range and lobs bile that lands where you stood |
 | Bone knight | from 3 | armored in front, hit from the side or behind |
 | Lich | chapter 4 | the last wave: raises the fallen and casts back |
+
+The walker's lunge (2026-12-15, asked by the owner). A walker that comes
+within a few strides of a wizard, with no wall between, crouches with its
+eyes lit and a snarl that wizard's player hears, for about 0.4 s, turning to
+follow them. Then it leaps a fixed way, about three of its own lengths in an
+eighth of a second, straight at where the wizard stood as it sprang, biting
+if it reaches them, and stands a moment after, open to spells. A walker
+pressed against a wizard still bites as before, so a crowd still hurts; the
+lunge is the threat to a wizard who stands to cast. No more than two lunge
+at one wizard at once, and each walker waits a while before its next, so a
+crowd's lunges stay ones a player can read. Only walkers lunge: runners are
+fast and brutes throw already, and each kind keeps its own feel. A dash
+across the leap's line clears it, as does backing off from a far one; a
+walk across it does not.
 
 ## The farm (chapter 1)
 

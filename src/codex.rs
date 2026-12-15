@@ -522,7 +522,7 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
         world.tick += 1;
         let tick = world.tick;
         world.bursts.retain(|burst| !burst.finished(tick));
-        wizards::step(&mut world, &held);
+        wizards::step(&mut world, &held, &mut events);
         spells::cast(&mut world, &held, &mut events);
         spells::cast_ultimates(&mut world, &held, &mut events);
         spells::step(&mut world, &mut events);
@@ -701,7 +701,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
 /// What a kind is, in a line beside its figure, and what to do about it.
 fn kind_says(kind: Kind) -> [&'static str; 2] {
     match kind {
-        Kind::Walker => ["SLOW, AND MANY", "WALKS AT WHO IS NEAREST"],
+        Kind::Walker => ["SLOW, AND MANY", "CROUCHES, THEN LUNGES: DASH ASIDE"],
         Kind::Runner => ["FAST AND THIN", "DOWN IN A HIT OR TWO"],
         Kind::Brute => ["BIG, SLOW AND TOUGH", "ITS BITE THROWS YOU BACK"],
         Kind::Spitter => [

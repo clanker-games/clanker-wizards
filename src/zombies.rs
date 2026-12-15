@@ -151,6 +151,43 @@ impl Kind {
     }
 }
 
+/// A walker's lunge: `[zombie.lunge]`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LungeTuning {
+    /// How near a wizard's middle comes to a walker's for it to crouch.
+    pub reach: f32,
+    /// Steps it crouches, following the wizard.
+    pub windup: u32,
+    /// Steps it leaps, and how far.
+    pub leap: u32,
+    pub pixels: f32,
+    /// Steps it stands after.
+    pub rest: u32,
+    /// Steps from the end of one lunge to the next it may start.
+    pub wait: u32,
+    /// The most walkers crouching or leaping at one wizard at once.
+    pub most: u32,
+}
+
+impl LungeTuning {
+    /// Pixels a second it leaps at.
+    pub fn speed(&self) -> f32 {
+        self.pixels / (self.leap.max(1) as f32 * DT)
+    }
+}
+
+/// Where a walker is in its lunge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lunge {
+    /// It crouches, its eyes lit, turning to follow the wizard.
+    Windup,
+    /// It leaps the way it sprang, and bites what it reaches.
+    Leap,
+    /// It stands after, and bites nothing.
+    Rest,
+}
+
 /// A kind's numbers, besides the walker's own in `[zombie]`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -299,6 +336,17 @@ pub struct Zombie {
     /// Steps left of a freeze, a blizzard's: a stun that stands it in ice.
     #[serde(default)]
     pub frozen: u32,
+    /// A walker's steps into its lunge, 0 when it is not lunging; the seat
+    /// it lunges at, and the way it leaps, set as it springs.
+    #[serde(default)]
+    pub lunge: u32,
+    #[serde(default)]
+    pub lunge_on: u32,
+    #[serde(default)]
+    pub lunge_way: Vec2,
+    /// Steps until it may start a lunge.
+    #[serde(default)]
+    pub lunge_wait: u32,
 }
 
 impl Zombie {
@@ -335,6 +383,20 @@ impl Zombie {
             raise: 0,
             stun: 0,
             frozen: 0,
+            lunge: 0,
+            lunge_on: 0,
+            lunge_way: Vec2::ZERO,
+            lunge_wait: 0,
+        }
+    }
+
+    /// Where it is in its lunge, if it lunges.
+    pub fn lunging(&self, tuning: &LungeTuning) -> Option<Lunge> {
+        match self.lunge {
+            0 => None,
+            t if t <= tuning.windup => Some(Lunge::Windup),
+            t if t <= tuning.windup + tuning.leap => Some(Lunge::Leap),
+            _ => Some(Lunge::Rest),
         }
     }
 
@@ -563,6 +625,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         }
     }
 
+    lunge(world, events);
     walk(world);
     spit(world, events);
     fly_bile(world, events);
@@ -660,8 +723,15 @@ fn walk(world: &mut World) {
 
     let map = &world.map;
     let bounds = world.bounds();
+    let lunge = &tuning.lunge;
     for (zombie, want) in world.zombies.iter_mut().zip(wants) {
         zombie.vel += (want - zombie.vel) * TURN;
+        // A lunging walker crouches and stands still, and leaps straight.
+        match zombie.lunging(lunge) {
+            Some(Lunge::Windup | Lunge::Rest) => zombie.vel = Vec2::ZERO,
+            Some(Lunge::Leap) => zombie.vel = zombie.lunge_way * lunge.speed(),
+            None => {}
+        }
         // A stunned zombie stands where it is.
         if zombie.stun > 0 {
             zombie.vel = Vec2::ZERO;
@@ -695,13 +765,132 @@ pub fn speed_of(tuning: &crate::ZombieTuning, kind: Kind) -> f32 {
     tuning.of(kind).map_or(tuning.speed, |kind| kind.speed)
 }
 
+/// Walkers lunge. One lunging goes on: crouched, it turns to follow its
+/// wizard, and gives up if they are down or gone; at the end of its crouch
+/// it springs at where they stand; after its rest it walks again. A stun
+/// ends a lunge. Then a walker that may starts one at the nearest wizard who
+/// is up, if they are within its reach and farther than its bite, with no wall
+/// between, and fewer than the most lunge at them: in the list's order, so the
+/// crowd's order decides which, as it does for bites.
+fn lunge(world: &mut World, events: &mut Vec<Event>) {
+    let tuning = world.tuning.zombie.lunge.clone();
+    let ups: Vec<(usize, Vec2)> = world
+        .up()
+        .map(|(seat, wizard)| (seat, wizard.center()))
+        .collect();
+    let center_of = |seat: u32| {
+        ups.iter()
+            .find(|(up, _)| *up == seat as usize)
+            .map(|(_, at)| *at)
+    };
+    let mut at_each = [0u32; crate::SEATS];
+    for zombie in &mut world.zombies {
+        if zombie.kind != Kind::Walker {
+            continue;
+        }
+        zombie.lunge_wait = zombie.lunge_wait.saturating_sub(1);
+        if zombie.lunge == 0 {
+            continue;
+        }
+        let end = |zombie: &mut Zombie| {
+            zombie.lunge = 0;
+            zombie.lunge_wait = tuning.wait;
+        };
+        if zombie.stun > 0 {
+            end(zombie);
+            continue;
+        }
+        zombie.lunge += 1;
+        let target = center_of(zombie.lunge_on);
+        let from = zombie.body.center();
+        match (zombie.lunging(&tuning), target) {
+            (Some(Lunge::Windup), None) => end(zombie),
+            (Some(Lunge::Windup), Some(at)) => {
+                if (at.x - from.x).abs() >= 1.0 {
+                    zombie.facing_left = at.x < from.x;
+                }
+            }
+            (Some(Lunge::Leap), target) if zombie.lunge_way == Vec2::ZERO => {
+                let way = target.map_or(Vec2::ZERO, |at| (at - from).normalized());
+                if way == Vec2::ZERO {
+                    end(zombie);
+                } else {
+                    zombie.lunge_way = way;
+                }
+            }
+            (Some(Lunge::Rest), _) if zombie.lunge > tuning.windup + tuning.leap + tuning.rest => {
+                end(zombie);
+            }
+            _ => {}
+        }
+        if matches!(zombie.lunging(&tuning), Some(Lunge::Windup | Lunge::Leap)) {
+            at_each[zombie.lunge_on as usize % crate::SEATS] += 1;
+        }
+    }
+
+    for index in 0..world.zombies.len() {
+        let zombie = &world.zombies[index];
+        if zombie.kind != Kind::Walker
+            || zombie.lunge > 0
+            || zombie.lunge_wait > 0
+            || zombie.bite > 0
+            || zombie.stun > 0
+            || zombie.health == 0
+        {
+            continue;
+        }
+        let from = zombie.body.center();
+        let reach = zombie.kind.bite_reach();
+        let nearest = ups
+            .iter()
+            .map(|(seat, at)| (*seat, *at, at.distance(from)))
+            .min_by(|a, b| a.2.total_cmp(&b.2));
+        let Some((seat, at, distance)) = nearest else {
+            continue;
+        };
+        if distance > tuning.reach
+            || distance < reach
+            || at_each[seat] >= tuning.most
+            || !open_between(&world.map, from, at)
+        {
+            continue;
+        }
+        at_each[seat] += 1;
+        let zombie = &mut world.zombies[index];
+        zombie.lunge = 1;
+        zombie.lunge_on = seat as u32;
+        zombie.lunge_way = Vec2::ZERO;
+        events.push(Event::Lunge {
+            on: seat as u32,
+            zombie: zombie.id,
+        });
+    }
+}
+
+/// Whether nothing solid stands between `from` and `to`, looked at every few
+/// pixels: not a fence either, which a leap does not clear as a spell does.
+fn open_between(map: &Map, from: Vec2, to: Vec2) -> bool {
+    let way = to - from;
+    let looks = (way.length() / 3.0).ceil().max(1.0) as u32;
+    (1..looks).all(|look| {
+        let at = from + way * (look as f32 / looks as f32);
+        map.cell_at(at).is_some_and(|cell| !map.is_solid(cell))
+    })
+}
+
 /// A zombie next to a wizard who is up bites it, when it may bite and the
 /// wizard is not guarded. Each bitten wizard is bitten once a step, by the
 /// first zombie in the list that reaches it.
 fn bite(world: &mut World, events: &mut Vec<Event>) {
     let wait = world.tuning.zombie.bite_wait;
+    let lunge = world.tuning.zombie.lunge.clone();
     for index in 0..world.zombies.len() {
         if world.zombies[index].bite > 0 || world.zombies[index].stun > 0 {
+            continue;
+        }
+        // Standing after a lunge, it is open, and bites nothing.
+        let lunging = world.zombies[index].lunging(&lunge);
+        if lunging == Some(Lunge::Rest) {
             continue;
         }
         let center = world.zombies[index].body.center();
@@ -716,6 +905,10 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
             continue;
         };
         world.zombies[index].bite = wait;
+        // A leap that bites ends there, and it stands.
+        if lunging == Some(Lunge::Leap) {
+            world.zombies[index].lunge = lunge.windup + lunge.leap + 1;
+        }
         let knock = world.tuning.zombie.of(kind).map_or(0.0, |kind| kind.knock);
         let away = (world.seats[seat].wizard.center() - center).normalized();
         let away = if away == Vec2::ZERO {

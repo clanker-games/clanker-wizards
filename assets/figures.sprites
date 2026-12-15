@@ -248,8 +248,20 @@ part legs_b
 ..e..e..
 .zz...z.
 
+part legs_crouch
+.e....e.
+zz....zz
+
+part legs_leap
+e.e.....
+.z..z...
+
+# Frames 2 and 3 are its lunge: crouched low to spring, then stretched out
+# in the leap, its legs trailing.
 pose legs_a 0 9 torso 0 5 head 0 1
 pose legs_b 0 9 torso 0 6 head 1 2
+pose legs_crouch 0 10 torso 0 7 head 0 3
+pose legs_leap 0 9 torso 1 6 head 2 3
 
 # A runner: thin and bare, bent forward, arms out ahead of it, a quick
 # two-frame run.
