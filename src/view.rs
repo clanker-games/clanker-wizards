@@ -6,8 +6,9 @@
 
 use engine::prelude::*;
 
+use crate::spells::{BUTTONS, SLOTS};
 use crate::wizards::Wizard;
-use crate::{Phase, SEATS, Spell, World, fx};
+use crate::{Phase, SEATS, World, fx};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -34,7 +35,7 @@ pub const BREATHE: u32 = 6;
 pub const WALK_STEPS: u32 = 7;
 pub const SHAMBLE_STEPS: u32 = 14;
 
-/// The glow colors of each spell, darkest to brightest.
+/// The colors of each glow, from ember to core.
 pub const FIRE: [Color; 4] = [
     Color::hex(0xc0301a),
     Color::hex(0xff7a1e),
@@ -52,6 +53,12 @@ pub const ARCANE: [Color; 4] = [
     Color::hex(0x9a3cff),
     Color::hex(0xe07bff),
     Color::hex(0xffd6ff),
+];
+pub const STORM: [Color; 4] = [
+    Color::hex(0x3a5cc8),
+    Color::hex(0x9ab8ff),
+    Color::hex(0xfff07a),
+    Color::hex(0xfffbe0),
 ];
 
 pub const TORCH_LIGHT: Color = Color::hex(0xff9a3c);
@@ -102,7 +109,6 @@ fn wizard_frame(wizard: &Wizard) -> u32 {
 
 pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     let tick = world.tick;
-    let flight = world.tuning.spells.frost.flight;
     let torches: Vec<Cell> = world.map.spawns_of("torch").collect();
     d.clear(world.tuning.bg_color);
     d.camera(camera_of(world, seat));
@@ -122,7 +128,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .tag("shadow", zombie.id);
     }
     for orb in &world.orbs {
-        d.ellipse(orb.ground(flight), 2.0, 1.0, shadow)
+        d.ellipse(orb.ground(), 2.0, 1.0, shadow)
             .blend(Blend::Darker)
             .tag("shadow", orb.id);
     }
@@ -307,22 +313,20 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             .tag("teammate", index as u32);
     }
 
-    // The three spells over the bar of keys, each filling as it comes back.
+    // The spell of each slot over the bar of keys, in its glow, each filling as
+    // it comes back.
     if own.in_play() {
-        let colors = [FIRE[1], FROST[1], ARCANE[1]];
-        let waits = [
-            world.tuning.spells.firebolt.wait,
-            world.tuning.spells.frost.wait,
-            world.tuning.spells.nova.wait,
-        ];
-        for slot in 0..Spell::SLOTS.len() {
+        for slot in 0..SLOTS {
+            let spell = own.slots[slot].spell;
+            let glow = fx::colors_of(spell)[1];
+            let wait = world.tuning.spells.wait_of(spell);
             let at = vec2(4.0 + slot as f32 * 16.0, 154.0);
             let square = Rect::new(at.x, at.y, 12.0, 12.0);
             d.rect(square, INK).tag("slot", slot as u32);
-            let left = own.wizard.waits[slot] as f32 / waits[slot].max(1) as f32;
+            let left = own.wizard.waits[slot] as f32 / wait.max(1) as f32;
             let ready = 10.0 * (1.0 - left);
             let color = if own.wizard.waits[slot] == 0 {
-                colors[slot]
+                glow
             } else {
                 DIM
             };
@@ -330,8 +334,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 let fill = Rect::new(at.x + 1.0, at.y + 11.0 - ready.floor(), 10.0, ready.floor());
                 d.rect(fill, color).tag("slot", slot as u32);
             }
-            d.rect_outline(square, colors[slot])
-                .tag("slot", slot as u32);
+            d.rect_outline(square, glow).tag("slot", slot as u32);
         }
     }
 
@@ -360,12 +363,11 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
-    let hints = vec![
-        Hint::key("WASD", "walk"),
-        Hint::key("LMB", "fire"),
-        Hint::key("RMB", "frost"),
-        Hint::key("Space", "nova"),
-    ];
+    // Each button is named for the spell in its slot.
+    let mut hints = vec![Hint::key("WASD", "walk")];
+    for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
+        hints.push(Hint::key(button, slot.spell.word()));
+    }
     BAR.draw(&BAR.fit(hints), d);
 }
 

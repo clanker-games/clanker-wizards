@@ -19,14 +19,15 @@ revive_steps = 120
 revive_reach = 16.0
 
 [spells.firebolt]
-damage = 2
+# Damage is in the points of a zombie's health.
+damage = 20
 speed = 180.0
 # Steps between two casts, and steps a bolt flies.
 wait = 18
 life = 60
 
 [spells.frost]
-damage = 2
+damage = 20
 reach = 18.0
 # The farthest it is thrown, the steps it flies, and how long it slows.
 range = 110.0
@@ -37,13 +38,13 @@ slow = 0.45
 wait = 60
 
 [spells.nova]
-damage = 3
+damage = 30
 reach = 30.0
 push = 140.0
 wait = 240
 
 [zombie]
-hearts = 4
+health = 40
 speed = 22.0
 # How hard a crowd pushes apart, as a share of the speed.
 push = 0.9

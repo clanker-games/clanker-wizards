@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- A wizard can no longer walk out of the farm through a gate in the hedge and off the edge of the map.
+
 # v0.1 · 2026-12-15
 
 ## Gameplay

@@ -28,7 +28,7 @@ fn storm(no_waits: bool) -> World {
         tuning.spells.frost.wait = 4;
         tuning.spells.nova.wait = 30;
     }
-    tuning.zombie.hearts = 400;
+    tuning.zombie.health = 4000;
     World::new(1, tuning)
 }
 

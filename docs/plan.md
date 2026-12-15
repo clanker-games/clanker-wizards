@@ -39,7 +39,17 @@
 - Decided (2026-12-14): the level design. The team falls back section by
   section, farm, town, keep, crypt, a gate shutting behind it each time, and
   from the keep on a section has two ways in (design.md, C). M5 builds it.
-- Next: M2, the breather picks.
+- Planned (2026-12-14): the picks and upgrades, in design.md under that
+  name, with M2 below cut into five steps. The owner said yes to its five
+  choices that day; they are in AGENTS.md under "Settled".
+- Done: M2's step 1, spells as data (2026-12-15). A seat has three slots,
+  each a spell, and a slot's button casts what is in it; a spell is a shape
+  and a glow; bolts and orbs carry the numbers they were cast with; a
+  walker's health is 40 and the spells' damage 20, 20 and 30. Nothing
+  changed in play: one script of 1,606 frames in the crowd gives the same
+  82 events before and after. A slot holds no ranks yet: step 2 adds them
+  with the first upgrades, where they first mean something.
+- Next: M2's step 2, the level, the picks owed and the card.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -75,6 +85,43 @@ to one in a slot, chosen with the mouse, with the slot it goes in. The team's
 level is the waves held. A late joiner picks up to the team's level in the
 breather. A seat played before keeps its picks and is behind by the picks it
 missed. Four more spells (from the design's list) and the first upgrades.
+
+Planned 2026-12-14 in design.md, "The picks and upgrades". Built in five steps, each with its tests, each leaving a
+game that plays:
+
+1. Done 2026-12-15, but for the ranks, which come with step 2's upgrades.
+   Spells as data. A slot holds a spell and its ranks; the button casts what
+   is in it; bolts and orbs carry the numbers they were cast with; health
+   and damage times ten. Nothing changes in play. Checks: M1's tests pass
+   with the new numbers, and a wizard whose slots are set by a test casts
+   what is in them.
+2. The level, the picks owed and the card, in a new `src/picks.rs`, with
+   Power, Quick hands and Reach only. The panels' boxes are in one place,
+   read by the step for the click and by the view for the picture. Checks: a
+   wave held deals each seat in play three choices that differ and fit; a
+   click takes one and its number changes (a firebolt with Power downs a
+   walker in fewer bolts); a rank never passes its most; a card left stays
+   the same card at the next breather; no cast while the card is up, nor
+   from the press that took it; a fall takes level and picks; one seed
+   deals one card. `--set start=picks` is a breather with the cards up, for
+   screenshots.
+3. The rest of the first upgrades: Twin, Pierce, Burning, Deep chill, Arc,
+   Force, a heart more, and `[waves] tougher`. A check for each: two bolts
+   leave the hand, one bolt hurts two in a row, a zombie burns after the
+   hit. Bolts of Twin count toward the most in the air.
+4. Four spells, chain spark, ice lance, fire pot and holy ground, with the
+   patch that lasts on the ground; the new spell's panel, the choice of a
+   slot, and the ranks that stay. Each spell's light and trail in `fx.rs`,
+   its sound, and a test. Checks: a new spell goes in the slot whose button
+   was pressed; the ranks that fit stay and the rest go; a seat is never
+   dealt a spell it holds.
+5. Coming and going. A late joiner owes the level and is dealt card after
+   card; the breather holds for them, to its most; a seat that comes back
+   has its slots and owes what it missed; the HUD's line and the `..`.
+   `tests/rollback.rs` plays picks on four clients, each choosing another
+   panel with the mouse moving, and ends on the world `sim` gives;
+   `tests/stress.rs` is measured again with every wizard at full ranks, the
+   step still under a millisecond. `NOTES.md` has its lines.
 
 ### M3: more spells and upgrades
 

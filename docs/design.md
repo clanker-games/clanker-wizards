@@ -120,10 +120,144 @@ shapes and one of the four glows:
 | Blink | blast | arcane | the wizard leaps toward the pointer, a burst where they land |
 | Ward | blast | frost | a shield that takes the next hits, on a teammate too |
 
-Upgrades, offered at a breather beside the new spells: more damage, a shorter
-wait, a bigger reach, a second bolt, pierce, burning, a slow that lasts, a
-heart more. Each pick is a card of three, drawn for that wizard, so four
-wizards do not all pick the same.
+Upgrades are offered at a breather beside the new spells. "The picks and
+upgrades" below is how.
+
+## The picks and upgrades
+
+Planned 2026-12-14, for M2 and M3, and read by the owner that day, who said
+yes to the five choices put to him: three spells at the start, the ranks
+that fit stay when a spell is replaced, a few boons, a fall takes the picks,
+and the breather holds for a pick. Those are in `AGENTS.md` under "Settled".
+The rest of this section is the default the game builds.
+
+### A spell is a shape, a glow and its numbers
+
+Today a spell is its slot: `Spell::SLOTS` ties firebolt to the left button.
+From M2 a spell is data: its shape (fired, lobbed, blast), its glow (fire,
+frost, storm, arcane) and its numbers in `[spells.NAME]` of `tuning.toml`. A
+slot holds a spell and the ranks of its upgrades, and the slot's button casts
+whatever is in it.
+
+An upgrade fits a spell by its shape or by its glow, never by its name, so a
+new spell has its upgrades the day it is added:
+
+| Upgrade | Fits | Each rank | Ranks |
+|---|---|---|---|
+| Power | every spell that hurts | a quarter more damage | 4 |
+| Quick hands | every spell | an eighth less wait | 4 |
+| Reach | lobbed and blast | a bigger burst | 3 |
+| Twin | fired and lobbed | one more bolt in a narrow fan, or one more orb beside the first | 2 |
+| Pierce | fired | goes through one more zombie | 3 |
+| Burning | fire | what it hurts burns for three seconds more | 3 |
+| Deep chill | frost | its slow is longer and slower | 3 |
+| Arc | storm | jumps to one more zombie | 3 |
+| Force | arcane | throws back harder and farther | 3 |
+
+And the boons, which are the wizard's and in no slot:
+
+| Boon | Each rank | Ranks |
+|---|---|---|
+| A heart more | one more heart, full at once | 3 |
+| Swift feet (M3) | walks a tenth faster | 2 |
+| Steady hands (M3) | stands a friend up in half the time | 1 |
+
+Every number above is a line of `[upgrades.NAME]` in `tuning.toml`: what a
+rank adds, the most ranks, and how often it is dealt. M3 adds one upgrade of
+its own for each spell, dealt only at rank 2 or more of that spell: a
+firebolt that bursts where it strikes, a frost orb that leaves ice on the
+ground, a nova that pulls in before it throws.
+
+A run of fifteen waves is fourteen picks or so for a wizard. Three slots of
+five or six upgrades that fit, at three ranks each, is about fifty ranks, so
+a wizard ends a run with under a third of what it could have had, and two
+runs do not end alike.
+
+### Damage needs finer numbers first
+
+A firebolt does 2 and a walker has 4 hearts, so one more damage is half as
+much again and there is no smaller step. Before any upgrade, the zombies'
+health and every spell's damage are multiplied by ten (a walker 40, a
+firebolt 20), which changes nothing in play. A wizard's hearts stay hearts.
+
+A spell in flight carries the numbers it was cast with: a bolt its damage,
+its pierces left and its burn. Today a bolt reads the tuning when it strikes,
+which no longer works once two wizards' firebolts differ, and a number
+copied at the cast is not changed by a pick made while the bolt flies.
+
+### The level and the picks owed
+
+- The team's level is the waves held this run: 0 in wave 1, 1 after it. It
+  goes back to 0 on a fall, with every wizard's picks, because the run does.
+- What a seat has picked is the seat's, not the wizard's: its three slots,
+  its boons, and the count of picks made. It stays while the seat is away, as
+  AGENTS.md settles, and whoever takes the seat has it.
+- A seat owes the level less the picks it has made. That one number is the
+  whole of catching up: a late joiner owes the level, a seat that was away
+  for two waves owes two, and a player who let a card stand owes one.
+- In a breather, a seat in play that owes a pick and has no card is dealt
+  one. When it picks and still owes, it is dealt the next at once.
+- A card not picked when the wave starts stays that seat's card, and comes
+  back at the next breather unchanged: waiting is not a way to draw again.
+- The breather is ten seconds as now, and holds while any wizard in play
+  owes a pick, to thirty seconds at most (`[picks] hold`). Then the wave
+  comes, and what is owed waits for the next breather.
+
+### The card
+
+- Three choices, each a new spell, an upgrade to a spell the seat holds, or
+  a boon. No two are the same, none is at its most ranks, and at most one is
+  a new spell.
+- A new spell is one the seat does not hold. While the pool allows, the new
+  spells dealt in one breather differ from seat to seat, so a team spreads
+  out.
+- It is drawn from the world's `Rng` in the step, seats in order, so every
+  client of a match draws the same card on the same frame and a replay holds
+  it.
+- Not in M2: a draw again, a skip for something else, and rarer or better
+  cards. Each is a thing to try once the first set has been played.
+
+### Picking
+
+- The card is three panels across the middle of the seat's own picture,
+  each 100 pixels wide: an icon in the spell's glow, a name of twelve letters
+  at most, two lines of what it does, its rank as pips, and for an upgrade
+  the slot it is in. The font is 8 by 8 and the canvas 40 columns, so twelve
+  letters a line is what a panel holds.
+- The panel under the mouse is lit in `draw_cursor`, from the mouse as it
+  is, so the light never trails the hand in a match. The click goes through
+  the step like any input.
+- An upgrade or a boon: a click on its panel takes it.
+- A new spell: a click on its panel chooses it, and the three slots stand
+  in the middle with what each holds; the button of a slot, the left button,
+  the right or Space, puts it there. A click on another panel changes the
+  choice instead. Two presses, because the second one gives a spell up.
+- The spell given up is gone. Its ranks that fit the new spell stay in the
+  slot, and the rest are lost: Power and Quick hands always stay, Pierce
+  stays from one fired spell to another, Burning is lost from fire to frost.
+  So a new spell late in a run is not a step back to nothing.
+- While a seat's card is up, that seat casts nothing, and it walks as
+  always. The press that took the card casts nothing either: a button held
+  when the card closes is not read until it is let go.
+- The others see it: `..` by a teammate who is still choosing, and a line
+  in the HUD for a few seconds, `AZURE TOOK ICE LANCE`.
+- Swapping two slots' spells is left out of M2: a new spell is put where the
+  player says, which is most of what a swap was for.
+
+### What it needs of the waves
+
+A team that picks every wave is stronger every wave, and today a wave grows
+only in its count. M2 adds `[waves] tougher`, the share a walker's health
+grows each wave, set by play. M4's runners and brutes are the real answer.
+
+### The first spells
+
+M2 adds four, one new thing each, chosen so that every upgrade above has a
+spell to fit: chain spark (fired, storm: jumps), ice lance (fired, frost:
+pierces from the start), fire pot (lobbed, fire: a patch that burns), holy
+ground (blast, arcane: a ring that stays). The fire pot and holy ground
+need one new thing in the world, a patch on the ground that lasts, held to a
+most as bolts and orbs are. Thunderhead, blink and ward are M3.
 
 ## Zombies
 
@@ -152,7 +286,7 @@ where the zombies come in. Torches on posts light the yard at dusk.
 |---|---|
 | How many waves a chapter | 3 on the farm, 4 later |
 | Does a lone wizard get a free stand-up | no |
-| Can a wizard swap which slot a spell is in at a breather | yes, from M2 |
+| Can a wizard swap which slot a spell is in at a breather | not in M2: a new spell goes where the player says |
 | Does a run end after the crypt, or go on endless | ends, with an endless mode later |
 | Does friendly fire hurt | no |
 | Do picks show for the others to see | yes, as a line in the HUD |

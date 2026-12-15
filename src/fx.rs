@@ -6,8 +6,8 @@ use engine::prelude::*;
 use engine::trig;
 
 use crate::World;
-use crate::spells::{BLAST_LIFE, BlastKind, Spell};
-use crate::view::{ARCANE, FIRE, FROST};
+use crate::spells::{BLAST_LIFE, BlastKind, Glow, Spell};
+use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
 
 /// The glow colors of a burst's emitter, darkest to brightest, or none for one
@@ -24,12 +24,13 @@ pub fn glow_of(emitter: &Emitter) -> Option<[Color; 4]> {
     }
 }
 
-/// The glow colors of a spell.
+/// The colors of a glow, from ember to core.
 pub fn colors_of(spell: Spell) -> [Color; 4] {
-    match spell {
-        Spell::Firebolt => FIRE,
-        Spell::Frost => FROST,
-        Spell::Nova => ARCANE,
+    match spell.glow() {
+        Glow::Fire => FIRE,
+        Glow::Frost => FROST,
+        Glow::Storm => STORM,
+        Glow::Arcane => ARCANE,
     }
 }
 
@@ -91,7 +92,6 @@ pub fn ground_bursts(d: &mut DrawList, world: &World) {
 /// The light of each spell and of each hand that just cast.
 pub fn lights(d: &mut DrawList, world: &World) {
     let tick = world.tick;
-    let flight = world.tuning.spells.frost.flight;
     for (index, slot) in world.in_play() {
         let wizard = &slot.wizard;
         if wizard.cast_show > 0 && !wizard.down {
@@ -112,7 +112,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
     }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
-        d.light(orb.pos(flight), 18.0 + pulse, FROST[1])
+        d.light(orb.pos(), 18.0 + pulse, FROST[1])
             .bands(4)
             .dither()
             .tag("orb_light", orb.id);
@@ -134,13 +134,11 @@ pub fn lights(d: &mut DrawList, world: &World) {
 /// The bright part of each spell, drawn in the glow layer.
 pub fn glow(d: &mut DrawList, world: &World) {
     let tick = world.tick;
-    let flight = world.tuning.spells.frost.flight;
 
     // Where each frost orb will land: a ring that closes as it drops.
-    let frost = &world.tuning.spells.frost;
     for orb in &world.orbs {
-        let t = orb.t(frost.flight);
-        let reach = 3.0 + frost.reach * (1.0 - t);
+        let t = orb.t();
+        let reach = 3.0 + orb.reach * (1.0 - t);
         let alpha = (50.0 + 90.0 * t) as u8;
         d.stroke(
             &ring(orb.to, reach, reach * 0.55, 20),
@@ -204,7 +202,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
     // Frost orbs: a cold core, three shards that turn round it, and a trail of
     // motes along the arc it came by.
     for orb in &world.orbs {
-        let at = orb.pos(flight);
+        let at = orb.pos();
         for back in 1..=4u32 {
             if orb.age < back * 2 {
                 break;
@@ -215,7 +213,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
             };
             let alpha = 220 - 45 * back as u8;
             d.rect(
-                Rect::centered(then.pos(flight), 1.0, 1.0),
+                Rect::centered(then.pos(), 1.0, 1.0),
                 FROST[1].with_alpha(alpha),
             )
             .blend(Blend::Add)

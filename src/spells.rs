@@ -1,12 +1,17 @@
-//! The three spells of milestone 1, one of each shape: the firebolt flies
-//! where the mouse points, the frost orb is thrown onto it, and the nova
+//! The spells, and the slots a seat holds them in. A spell is a shape, a glow
+//! and its numbers in `tuning.toml`; a slot's button casts whatever spell is
+//! in it. The three a wizard starts with are one of each shape: the firebolt
+//! flies where the mouse points, the frost orb is thrown onto it, and the nova
 //! bursts around the wizard.
+//!
+//! What is cast carries the numbers it was cast with, so two wizards' bolts
+//! may differ and a change made while one flies does not reach it.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::wizards::{CAST_SHOW, HAND};
-use crate::{Event, SEATS, World, zombies};
+use crate::{Event, SEATS, SpellsTuning, World, zombies};
 
 /// The most bolts and orbs in the air; a cast past it casts nothing.
 pub const MOST_BOLTS: usize = 48;
@@ -21,7 +26,27 @@ pub const ORB_ARC: f32 = 18.0;
 /// Steps a blast's light shows.
 pub const BLAST_LIFE: u32 = 14;
 
-/// A spell, by the slot it sits in: left button, right button, Space.
+/// How a spell is cast: fired from the wizard toward the pointer, lobbed to
+/// land where the pointer was, or a blast around the wizard that is not aimed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape {
+    Fired,
+    Lobbed,
+    Blast,
+}
+
+/// The color a spell burns with, and what its upgrades go by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Glow {
+    Fire,
+    Frost,
+    Storm,
+    Arcane,
+}
+
+/// A spell. Which button casts it is the slot it is in, not the spell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Spell {
@@ -31,15 +56,98 @@ pub enum Spell {
 }
 
 impl Spell {
-    pub const SLOTS: [Spell; 3] = [Spell::Firebolt, Spell::Frost, Spell::Nova];
+    pub const ALL: [Spell; 3] = [Spell::Firebolt, Spell::Frost, Spell::Nova];
 
-    /// Whether `input` holds its button.
-    pub fn held(self, input: &Input) -> bool {
+    pub fn shape(self) -> Shape {
         match self {
-            Spell::Firebolt => input.mouse_left,
-            Spell::Frost => input.mouse_right,
-            Spell::Nova => input.a,
+            Spell::Firebolt => Shape::Fired,
+            Spell::Frost => Shape::Lobbed,
+            Spell::Nova => Shape::Blast,
         }
+    }
+
+    pub fn glow(self) -> Glow {
+        match self {
+            Spell::Firebolt => Glow::Fire,
+            Spell::Frost => Glow::Frost,
+            Spell::Nova => Glow::Arcane,
+        }
+    }
+
+    /// Its word in the bar of keys.
+    pub fn word(self) -> &'static str {
+        match self {
+            Spell::Firebolt => "fire",
+            Spell::Frost => "frost",
+            Spell::Nova => "nova",
+        }
+    }
+
+    /// The sparks off the hand that casts it.
+    pub fn cast_sparks(self) -> Emitter {
+        match self {
+            Spell::Firebolt => Emitter {
+                count: 6,
+                life: 10,
+                color: Color::hex(0xffc24a),
+                ..HAND_SPARKS
+            },
+            Spell::Frost => Emitter {
+                count: 6,
+                life: 12,
+                color: Color::hex(0xbff4ff),
+                ..HAND_SPARKS
+            },
+            Spell::Nova => Emitter {
+                count: 10,
+                life: 12,
+                color: Color::hex(0xe07bff),
+                ..HAND_SPARKS
+            },
+        }
+    }
+}
+
+impl SpellsTuning {
+    /// Steps between two casts of `spell`.
+    pub fn wait_of(&self, spell: Spell) -> u32 {
+        match spell {
+            Spell::Firebolt => self.firebolt.wait,
+            Spell::Frost => self.frost.wait,
+            Spell::Nova => self.nova.wait,
+        }
+    }
+}
+
+/// The slots of a seat: the left button, the right button and Space.
+pub const SLOTS: usize = 3;
+
+/// The name of each slot's button in the bar of keys.
+pub const BUTTONS: [&str; SLOTS] = ["LMB", "RMB", "Space"];
+
+/// One slot of a seat: the spell its button casts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Slot {
+    pub spell: Spell,
+}
+
+impl Slot {
+    /// What a wizard starts a run with, one spell of each shape.
+    pub const START: [Slot; SLOTS] = [
+        Slot {
+            spell: Spell::Firebolt,
+        },
+        Slot { spell: Spell::Frost },
+        Slot { spell: Spell::Nova },
+    ];
+}
+
+/// Whether `input` holds the button of slot `slot`.
+pub fn holds(slot: usize, input: &Input) -> bool {
+    match slot {
+        0 => input.mouse_left,
+        1 => input.mouse_right,
+        _ => input.a,
     }
 }
 
@@ -53,6 +161,9 @@ pub struct Bolt {
     pub pos: Vec2,
     pub vel: Vec2,
     pub age: u32,
+    /// What it was cast with: the hurt it does, and the steps it flies.
+    pub damage: u32,
+    pub life: u32,
 }
 
 /// A frost orb thrown from a wizard's hand to land on `to`; `from` is the
@@ -64,23 +175,29 @@ pub struct Orb {
     pub from: Vec2,
     pub to: Vec2,
     pub age: u32,
+    /// What it was cast with: the steps it flies, the hurt it does where it
+    /// lands, how far that reaches, and the steps it slows for.
+    pub flight: u32,
+    pub damage: u32,
+    pub reach: f32,
+    pub slow_steps: u32,
 }
 
 impl Orb {
     /// How far along its flight it is, 0 to 1.
-    pub fn t(&self, flight: u32) -> f32 {
-        (self.age as f32 / flight.max(1) as f32).min(1.0)
+    pub fn t(&self) -> f32 {
+        (self.age as f32 / self.flight.max(1) as f32).min(1.0)
     }
 
     /// Where it is over the ground: its shadow.
-    pub fn ground(&self, flight: u32) -> Vec2 {
-        self.from + (self.to - self.from) * self.t(flight)
+    pub fn ground(&self) -> Vec2 {
+        self.from + (self.to - self.from) * self.t()
     }
 
     /// Where it is in the air, as drawn: it leaves the hand, arcs, and lands.
-    pub fn pos(&self, flight: u32) -> Vec2 {
-        let t = self.t(flight);
-        self.ground(flight) + HAND * (1.0 - t) - vec2(0.0, 4.0 * ORB_ARC * t * (1.0 - t))
+    pub fn pos(&self) -> Vec2 {
+        let t = self.t();
+        self.ground() + HAND * (1.0 - t) - vec2(0.0, 4.0 * ORB_ARC * t * (1.0 - t))
     }
 }
 
@@ -137,27 +254,7 @@ pub const NOVA_SPARKS: Emitter = Emitter {
     fade: true,
 };
 
-/// The sparks off the hand that casts, by slot.
-pub const CAST_SPARKS: [Emitter; 3] = [
-    Emitter {
-        count: 6,
-        life: 10,
-        color: Color::hex(0xffc24a),
-        ..HAND_SPARKS
-    },
-    Emitter {
-        count: 6,
-        life: 12,
-        color: Color::hex(0xbff4ff),
-        ..HAND_SPARKS
-    },
-    Emitter {
-        count: 10,
-        life: 12,
-        color: Color::hex(0xe07bff),
-        ..HAND_SPARKS
-    },
-];
+/// The sparks off a hand that casts, before a spell colors them.
 const HAND_SPARKS: Emitter = Emitter {
     count: 6,
     life: 10,
@@ -184,32 +281,30 @@ pub const SMOKE: Emitter = Emitter {
     fade: true,
 };
 
-/// Every wizard that is up casts what it holds and may cast, in the order of
-/// the seats.
+/// Every wizard that is up casts the spell of each slot whose button it holds
+/// and whose wait is over, in the order of the seats.
 pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
         let slot = &world.seats[seat];
         if !slot.in_play() || slot.wizard.down {
             continue;
         }
-        for (index, spell) in Spell::SLOTS.into_iter().enumerate() {
-            if !spell.held(input) || world.seats[seat].wizard.waits[index] > 0 {
+        for index in 0..SLOTS {
+            if !holds(index, input) || world.seats[seat].wizard.waits[index] > 0 {
                 continue;
             }
+            let spell = world.seats[seat].slots[index].spell;
             if cast_one(world, seat, spell) {
                 let tick = world.tick;
                 let hand = world.seats[seat].wizard.hand();
                 let seed = (seat * 3 + index) as u32;
                 world
                     .bursts
-                    .push(Burst::new(CAST_SPARKS[index], hand, tick, seed));
+                    .push(Burst::new(spell.cast_sparks(), hand, tick, seed));
+                let wait = world.tuning.spells.wait_of(spell);
                 let wizard = &mut world.seats[seat].wizard;
                 wizard.cast_spell = spell;
-                wizard.waits[index] = match spell {
-                    Spell::Firebolt => world.tuning.spells.firebolt.wait,
-                    Spell::Frost => world.tuning.spells.frost.wait,
-                    Spell::Nova => world.tuning.spells.nova.wait,
-                };
+                wizard.waits[index] = wait;
                 wizard.cast_show = CAST_SHOW;
                 events.push(Event::Cast {
                     by: seat as u32,
@@ -220,7 +315,8 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     }
 }
 
-/// Casts `spell` for `seat`, or nothing when the air is full.
+/// Casts `spell` for `seat`, or nothing when the air is full. What it puts in
+/// the air is given its numbers here, from the tuning as it is now.
 fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
     let wizard = world.seats[seat].wizard.clone();
     let by = seat as u32;
@@ -229,13 +325,16 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
             if world.bolts.len() >= MOST_BOLTS {
                 return false;
             }
+            let tuning = world.tuning.spells.firebolt.clone();
             let aim = wizard.aim();
             world.bolts.push(Bolt {
                 id: world.ids.next_id(),
                 by,
                 pos: wizard.center() + aim * 3.0,
-                vel: aim * world.tuning.spells.firebolt.speed,
+                vel: aim * tuning.speed,
                 age: 0,
+                damage: tuning.damage,
+                life: tuning.life,
             });
         }
         Spell::Frost => {
@@ -246,9 +345,9 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
             let from = wizard.center();
             let at = wizard.aim_ground();
             let toward = at - from;
-            let range = world.tuning.spells.frost.range;
-            let to = if toward.length() > range {
-                from + toward.normalized() * range
+            let tuning = world.tuning.spells.frost.clone();
+            let to = if toward.length() > tuning.range {
+                from + toward.normalized() * tuning.range
             } else {
                 at
             };
@@ -258,6 +357,10 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
                 from,
                 to,
                 age: 0,
+                flight: tuning.flight,
+                damage: tuning.damage,
+                reach: tuning.reach,
+                slow_steps: tuning.slow_steps,
             });
         }
         Spell::Nova => {
@@ -292,14 +395,13 @@ fn cast_one(world: &mut World, seat: usize, spell: Spell) -> bool {
 
 /// Bolts fly and strike, orbs land and burst, and blasts fade.
 pub fn step(world: &mut World, events: &mut Vec<Event>) {
-    let fire = world.tuning.spells.firebolt.clone();
     let mut bolts = std::mem::take(&mut world.bolts);
     bolts.retain_mut(|bolt| {
         bolt.pos += bolt.vel * DT;
         bolt.age += 1;
         let struck = (0..world.zombies.len()).find(|&index| {
             let zombie = &world.zombies[index];
-            zombie.hearts > 0 && zombie.body.center().distance(bolt.pos) < BOLT_REACH
+            zombie.health > 0 && zombie.body.center().distance(bolt.pos) < BOLT_REACH
         });
         let wall = match world.map.cell_at(bolt.pos) {
             Some(cell) => world.map.is_solid(cell),
@@ -320,18 +422,17 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             });
         }
         if let Some(index) = struck {
-            zombies::hurt(world, index, fire.damage, bolt.by);
+            zombies::hurt(world, index, bolt.damage, bolt.by);
             return false;
         }
-        !wall && bolt.age < fire.life
+        !wall && bolt.age < bolt.life
     });
     world.bolts = bolts;
 
-    let frost = world.tuning.spells.frost.clone();
     let mut orbs = std::mem::take(&mut world.orbs);
     orbs.retain_mut(|orb| {
         orb.age += 1;
-        if orb.age < frost.flight {
+        if orb.age < orb.flight {
             return true;
         }
         let at = orb.to;
@@ -342,13 +443,13 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         world.blasts.push(Blast {
             kind: BlastKind::Frost,
             pos: at,
-            reach: frost.reach,
+            reach: orb.reach,
             age: 0,
         });
         for index in 0..world.zombies.len() {
-            if world.zombies[index].body.center().distance(at) <= frost.reach {
-                world.zombies[index].slow = frost.slow_steps;
-                zombies::hurt(world, index, frost.damage, orb.by);
+            if world.zombies[index].body.center().distance(at) <= orb.reach {
+                world.zombies[index].slow = orb.slow_steps;
+                zombies::hurt(world, index, orb.damage, orb.by);
             }
         }
         events.push(Event::FrostBurst { by: orb.by });

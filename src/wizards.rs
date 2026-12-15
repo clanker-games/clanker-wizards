@@ -4,6 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::spells::{SLOTS, Slot};
 use crate::{Event, Phase, SEATS, Spell, World, view};
 
 /// A wizard's body: the feet, which the walls stop.
@@ -30,6 +31,10 @@ pub struct Seat {
     pub played: bool,
     /// It came in during a wave and waits for the wave to end.
     pub watching: bool,
+    /// The spell on each of its buttons. They are the seat's, not the
+    /// wizard's: they stay while the seat is away, whoever comes back to it,
+    /// and go back to the start only when the run does.
+    pub slots: [Slot; SLOTS],
     pub wizard: Wizard,
 }
 
@@ -39,6 +44,7 @@ impl Default for Seat {
             here: false,
             played: false,
             watching: false,
+            slots: Slot::START,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -65,7 +71,7 @@ pub struct Wizard {
     /// Steps a teammate has stood beside it while it is down.
     pub revive: u32,
     /// Steps until each slot may cast again.
-    pub waits: [u32; 3],
+    pub waits: [u32; SLOTS],
     /// Steps it has walked, 0 standing.
     pub walk: u32,
     /// Steps left of the cast pose.
@@ -87,7 +93,7 @@ impl Wizard {
             guard: 0,
             down: false,
             revive: 0,
-            waits: [0; 3],
+            waits: [0; SLOTS],
             walk: 0,
             cast_show: 0,
             cast_spell: Spell::Firebolt,
@@ -180,6 +186,7 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
 /// Every wizard in play walks and aims.
 pub fn step(world: &mut World, held: &[Input; SEATS]) {
     let tuning = world.tuning.wizard.clone();
+    let bounds = world.bounds();
     for (seat, &input) in held.iter().enumerate() {
         if !world.seats[seat].in_play() {
             continue;
@@ -217,6 +224,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         world
             .map
             .move_body(&mut wizard.body, vec2(x, y) * speed * DT);
+        keep_inside(&mut wizard.body, bounds);
         wizard.walk = if x == 0.0 && y == 0.0 {
             0
         } else {
@@ -228,6 +236,24 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         } else if x != 0.0 {
             wizard.facing_left = x < 0.0;
         }
+    }
+}
+
+/// Holds a body inside `bounds`, the map. Off the map nothing is solid, so the
+/// gates in the hedge, open for the zombies to come in, would let a wizard walk
+/// out: at the edge it stops as at a wall, and the fraction of that axis is
+/// dropped.
+fn keep_inside(body: &mut Body, bounds: Rect) {
+    let (left, top) = (bounds.x as i32, bounds.y as i32);
+    let right = bounds.right() as i32 - body.w;
+    let bottom = bounds.bottom() as i32 - body.h;
+    if !(left..=right).contains(&body.x) {
+        body.x = body.x.clamp(left, right);
+        body.rem.x = 0.0;
+    }
+    if !(top..=bottom).contains(&body.y) {
+        body.y = body.y.clamp(top, bottom);
+        body.rem.y = 0.0;
     }
 }
 

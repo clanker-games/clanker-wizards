@@ -57,7 +57,7 @@ fn crowd(world: &mut World, here: u32, to_come: u32) {
         let cell = open[world.rng.index(open.len())];
         let nudge = world.rng.index(5) as i32 - 2;
         let id = world.ids.next_id();
-        let zombie = Zombie::at(&world.map, cell, id, world.tuning.zombie.hearts, nudge);
+        let zombie = Zombie::at(&world.map, cell, id, world.tuning.zombie.health, nudge);
         world.zombies.push(zombie);
     }
     let _ = waves::size_of;

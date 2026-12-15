@@ -5,6 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::spells::Slot;
 use crate::{Event, SEATS, WavesTuning, World, Zombie, wizards};
 
 /// Where the run is.
@@ -151,7 +152,7 @@ fn come_in(world: &mut World) {
     world.waves.came += 1;
     let nudge = world.rng.index(5) as i32 - 2;
     let id = world.ids.next_id();
-    let zombie = Zombie::at(&world.map, gate, id, world.tuning.zombie.hearts, nudge);
+    let zombie = Zombie::at(&world.map, gate, id, world.tuning.zombie.health, nudge);
     world.zombies.push(zombie);
 }
 
@@ -173,14 +174,16 @@ fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
     }
 }
 
-/// After a fall: the map is cleared, every seat here stands at its start, and
-/// the run begins again from the lead-in.
+/// After a fall: the map is cleared, every seat has the spells a run starts
+/// with, those here stand at their start, and the run begins again from the
+/// lead-in.
 fn start_over(world: &mut World) {
     world.zombies.clear();
     world.bolts.clear();
     world.orbs.clear();
     world.blasts.clear();
     for seat in 0..SEATS {
+        world.seats[seat].slots = Slot::START;
         if world.seats[seat].here {
             wizards::bring_in(world, seat);
         }

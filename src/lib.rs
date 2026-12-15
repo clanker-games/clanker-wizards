@@ -22,7 +22,7 @@ pub mod waves;
 pub mod wizards;
 pub mod zombies;
 
-pub use spells::{Blast, Bolt, Orb, Spell};
+pub use spells::{Blast, Bolt, Glow, Orb, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
 pub use zombies::Zombie;
@@ -119,7 +119,8 @@ pub struct NovaTuning {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ZombieTuning {
-    pub hearts: u32,
+    /// What a spell's damage is taken from: a firebolt's is half of it.
+    pub health: u32,
     pub speed: f32,
     /// How hard a crowd pushes apart, as a share of the speed.
     pub push: f32,

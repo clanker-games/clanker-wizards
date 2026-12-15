@@ -52,7 +52,8 @@ pub struct Zombie {
     pub vel: Vec2,
     /// What a spell threw it with, fading.
     pub knock: Vec2,
-    pub hearts: u32,
+    /// What it has left of its health, in the points a spell's damage is in.
+    pub health: u32,
     /// Steps until it may bite again.
     pub bite: u32,
     /// Steps left of a frost's slow.
@@ -67,7 +68,7 @@ pub struct Zombie {
 
 impl Zombie {
     /// A zombie with its feet in the middle of `cell`'s bottom half.
-    pub fn at(map: &Map, cell: Cell, id: u32, hearts: u32, nudge: i32) -> Zombie {
+    pub fn at(map: &Map, cell: Cell, id: u32, health: u32, nudge: i32) -> Zombie {
         let square = map.cell_rect(cell);
         let x = square.center().x as i32 - ZOMBIE_W / 2 + nudge;
         let y = square.center().y as i32 - ZOMBIE_H / 2;
@@ -76,7 +77,7 @@ impl Zombie {
             body: Body::new(x, y, ZOMBIE_W, ZOMBIE_H),
             vel: Vec2::ZERO,
             knock: Vec2::ZERO,
-            hearts,
+            health,
             bite: 0,
             slow: 0,
             flash: 0,
@@ -94,14 +95,14 @@ impl Zombie {
     }
 }
 
-/// Seat `by` hurts zombie `index` by `damage`. A zombie with no hearts left
+/// Seat `by` hurts zombie `index` by `damage`. A zombie with no health left
 /// goes at the start of the zombies' step.
 pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
     let zombie = &mut world.zombies[index];
-    if zombie.hearts == 0 {
+    if zombie.health == 0 {
         return;
     }
-    zombie.hearts = zombie.hearts.saturating_sub(damage);
+    zombie.health = zombie.health.saturating_sub(damage);
     zombie.flash = FLASH;
     zombie.last_by = by;
 }
@@ -175,7 +176,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     let mut index = 0;
     while index < world.zombies.len() {
         let zombie = &world.zombies[index];
-        if zombie.hearts > 0 {
+        if zombie.health > 0 {
             index += 1;
             continue;
         }

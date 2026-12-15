@@ -1,12 +1,12 @@
 //! The game: its assets load, wizards walk and are stopped, each spell hurts,
-//! waves grow, are held and fall, a wizard who is down is stood up, and seats
-//! come and go.
+//! a button casts the spell in its slot, waves grow, are held and fall, a
+//! wizard who is down is stood up, and seats come and go.
 
 use std::path::Path;
 
 use engine::assets::check_folder;
 use engine::prelude::*;
-use wizards::{Event, Phase, SEATS, Spell, Tuning, World, Zombie, waves, zombies};
+use wizards::{Event, Phase, SEATS, Slot, Spell, Tuning, World, Zombie, waves, zombies};
 
 #[test]
 fn the_assets_folder_is_the_asset_list_and_it_loads() {
@@ -59,10 +59,10 @@ fn zombie_near(world: &mut World, offset: Vec2) -> usize {
     let center = world.seats[0].wizard.center() + offset;
     let cell = world.map.cell_at(center).expect("on the map");
     let id = world.ids.next_id();
-    let hearts = world.tuning.zombie.hearts;
+    let health = world.tuning.zombie.health;
     world
         .zombies
-        .push(Zombie::at(&world.map, cell, id, hearts, 0));
+        .push(Zombie::at(&world.map, cell, id, health, 0));
     world.zombies.len() - 1
 }
 
@@ -103,6 +103,47 @@ fn a_wizard_walks_and_the_farm_s_wall_stops_it() {
         feet.y > 8.0,
         "the wizard walked through the wall to {feet:?}"
     );
+}
+
+#[test]
+fn a_wizard_walks_into_a_gate_and_stops_at_the_map_s_edge() {
+    let farm = quiet();
+    let (width, height) = (farm.map.width(), farm.map.height());
+    let bounds = farm.bounds();
+    let gates: Vec<Cell> = farm.map.spawns_of("gate").collect();
+    for edge in ["up", "down", "left", "right"] {
+        let cell = gates
+            .iter()
+            .copied()
+            .find(|cell| match edge {
+                "up" => cell.row == 0,
+                "down" => cell.row == height - 1,
+                "left" => cell.col == 0,
+                _ => cell.col == width - 1,
+            })
+            .unwrap_or_else(|| panic!("no gate on the {edge} edge"));
+        let mut world = quiet();
+        let rect = world.map.cell_rect(cell);
+        let body = &mut world.seats[0].wizard.body;
+        (body.x, body.y) = (rect.x as i32, rect.y as i32);
+        let out = Input {
+            up: edge == "up",
+            down: edge == "down",
+            left: edge == "left",
+            right: edge == "right",
+            ..Input::NONE
+        };
+        // `run` fails at once on a wizard off the map.
+        run(&mut world, 60, inputs(1, out));
+        let body = world.seats[0].wizard.body.rect();
+        let flush = match edge {
+            "up" => body.y == bounds.y,
+            "down" => body.bottom() == bounds.bottom(),
+            "left" => body.x == bounds.x,
+            _ => body.right() == bounds.right(),
+        };
+        assert!(flush, "the wizard stopped short of the {edge} edge at {body:?}");
+    }
 }
 
 #[test]
@@ -149,14 +190,179 @@ fn each_spell_hurts_a_zombie_in_its_way() {
             ..Input::NONE
         };
         run(&mut world, 40, inputs(1, rest));
-        let hearts = world.tuning.zombie.hearts;
+        let health = world.tuning.zombie.health;
         let zombie = world.zombies.iter().find(|zombie| zombie.id == 0);
-        let left = zombie.map_or(0, |zombie| zombie.hearts);
+        let left = zombie.map_or(0, |zombie| zombie.health);
         assert!(
-            left < hearts,
-            "{spell:?} left the zombie {left} of {hearts}"
+            left < health,
+            "{spell:?} left the zombie {left} of {health}"
         );
     }
+}
+
+/// A seat's slots, from the spell on each button.
+fn slots(spells: [Spell; 3]) -> [Slot; 3] {
+    spells.map(|spell| Slot { spell })
+}
+
+/// The spells seat 0 cast, in the order of `events`.
+fn casts(events: &[Event]) -> Vec<Spell> {
+    (events.iter())
+        .filter_map(|event| match *event {
+            Event::Cast { by: 0, spell } => Some(spell),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_wizard_starts_with_one_spell_of_each_shape() {
+    let world = quiet();
+    let spells = world.seats[0].slots.map(|slot| slot.spell);
+    assert_eq!(spells, [Spell::Firebolt, Spell::Frost, Spell::Nova]);
+    let mut shapes = spells.map(|spell| format!("{:?}", spell.shape()));
+    shapes.sort();
+    assert_eq!(shapes, ["Blast", "Fired", "Lobbed"]);
+}
+
+#[test]
+fn a_button_casts_the_spell_in_its_slot() {
+    let mut world = quiet();
+    world.seats[0].slots = slots([Spell::Nova, Spell::Firebolt, Spell::Frost]);
+    let pointer = Some((260, 90));
+    let left = Input {
+        pointer,
+        mouse_left: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, 1, inputs(1, left));
+    assert_eq!(casts(&events), [Spell::Nova]);
+    assert!(world.bolts.is_empty() && world.orbs.is_empty());
+    // The wait is the spell's own, on the slot that cast it.
+    let waits = world.seats[0].wizard.waits;
+    assert_eq!(waits, [world.tuning.spells.nova.wait, 0, 0]);
+
+    let right = Input {
+        pointer,
+        mouse_right: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, 1, inputs(1, right));
+    assert_eq!(casts(&events), [Spell::Firebolt]);
+    assert_eq!((world.bolts.len(), world.orbs.len()), (1, 0));
+
+    let space = Input {
+        pointer,
+        a: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, 1, inputs(1, space));
+    assert_eq!(casts(&events), [Spell::Frost]);
+    assert_eq!((world.bolts.len(), world.orbs.len()), (1, 1));
+}
+
+#[test]
+fn one_spell_in_two_slots_is_cast_by_each_on_its_own_wait() {
+    let mut world = quiet();
+    world.seats[0].slots = slots([Spell::Firebolt, Spell::Firebolt, Spell::Nova]);
+    let both = Input {
+        pointer: Some((260, 90)),
+        mouse_left: true,
+        mouse_right: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, 1, inputs(1, both));
+    assert_eq!(casts(&events), [Spell::Firebolt, Spell::Firebolt]);
+    assert_eq!(world.bolts.len(), 2);
+    let wait = world.tuning.spells.firebolt.wait;
+    assert_eq!(world.seats[0].wizard.waits, [wait, wait, 0]);
+}
+
+#[test]
+fn the_slots_are_the_seat_s_and_the_hud_shows_them() {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(2, Input::NONE));
+    world.seats[1].slots = slots([Spell::Frost, Spell::Nova, Spell::Firebolt]);
+
+    // Seat 1 sees its own spells on its buttons, and seat 0 its own.
+    let hints = |world: &World, seat: u32| {
+        let mut list = DrawList::new();
+        world.draw_seat(seat, &mut list);
+        let texts: Vec<String> = (list.commands().iter())
+            .filter_map(|command| match &command.op {
+                engine::Op::Text { text, .. } => Some(text.to_string()),
+                _ => None,
+            })
+            .collect();
+        texts.join(" ")
+    };
+    let order = |bar: &str| {
+        let mut words = ["fire", "frost", "nova"].map(|word| (bar.find(word), word));
+        assert!(words.iter().all(|(at, _)| at.is_some()), "the bar: {bar}");
+        words.sort();
+        words.map(|(_, word)| word)
+    };
+    assert_eq!(order(&hints(&world, 1)), ["frost", "nova", "fire"]);
+    assert_eq!(order(&hints(&world, 0)), ["fire", "frost", "nova"]);
+
+    // The seat leaves and comes back: the slots are as it left them.
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert!(!world.seats[1].here);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(world.seats[1].in_play());
+    let spells = world.seats[1].slots.map(|slot| slot.spell);
+    assert_eq!(spells, [Spell::Frost, Spell::Nova, Spell::Firebolt]);
+}
+
+#[test]
+fn a_spell_in_the_air_keeps_the_numbers_it_was_cast_with() {
+    // A bolt cast before the tuning changed does the damage it was cast with.
+    let mut world = quiet();
+    let index = zombie_near(&mut world, vec2(40.0, 0.0));
+    let target = world.zombies[index].body.center() + wizards::wizards::HAND;
+    let pointer = Some(on_screen(&world, target));
+    let cast = Input {
+        pointer,
+        mouse_left: true,
+        ..Input::NONE
+    };
+    run(&mut world, 1, inputs(1, cast));
+    let damage = world.tuning.spells.firebolt.damage;
+    assert_eq!(world.bolts[0].damage, damage);
+    let mut tuning = world.tuning.clone();
+    tuning.spells.firebolt.damage = 1;
+    tuning.spells.firebolt.life = 1;
+    world.set_tuning(tuning);
+    let rest = Input {
+        pointer,
+        ..Input::NONE
+    };
+    run(&mut world, 40, inputs(1, rest));
+    let health = world.tuning.zombie.health;
+    assert_eq!(world.zombies[index].health, health - damage);
+
+    // And an orb lands when, where and as hard as it was thrown to.
+    let mut world = quiet();
+    let index = zombie_near(&mut world, vec2(50.0, 0.0));
+    let target = world.zombies[index].body.center() + wizards::wizards::HAND;
+    let throw = Input {
+        pointer: Some(on_screen(&world, target)),
+        mouse_right: true,
+        ..Input::NONE
+    };
+    run(&mut world, 1, inputs(1, throw));
+    let frost = world.tuning.spells.frost.clone();
+    let mut tuning = world.tuning.clone();
+    tuning.spells.frost.damage = 1;
+    tuning.spells.frost.reach = 0.0;
+    tuning.spells.frost.flight = 1000;
+    tuning.spells.frost.slow_steps = 0;
+    world.set_tuning(tuning);
+    run(&mut world, frost.flight, inputs(1, Input::NONE));
+    assert!(world.orbs.is_empty(), "the orb flies on past its flight");
+    let zombie = &world.zombies[index];
+    assert_eq!(zombie.health, health - frost.damage);
+    assert!(zombie.slow > frost.slow_steps - 5, "slowed {}", zombie.slow);
 }
 
 /// The kinds of the tagged commands of `world`'s frame for seat 0.
@@ -314,7 +520,7 @@ fn zombies_come_in_at_the_gates_and_walk_to_the_wizard() {
 /// Downs every zombie on the map, as if a spell had.
 fn down_them_all(world: &mut World) {
     for index in 0..world.zombies.len() {
-        zombies::hurt(world, index, 100, 0);
+        zombies::hurt(world, index, u32::MAX, 0);
     }
 }
 
@@ -365,6 +571,22 @@ fn every_wizard_down_is_a_fall_and_the_farm_starts_over() {
     let wizard = &world.seats[0].wizard;
     assert!(!wizard.down);
     assert_eq!(wizard.hearts, world.tuning.wizard.hearts);
+}
+
+#[test]
+fn a_fall_puts_the_starting_spells_back_in_every_seat() {
+    let mut world = World::new(1, starting("wave"));
+    run(&mut world, 1, inputs(1, Input::NONE));
+    world.seats[0].slots = slots([Spell::Nova, Spell::Nova, Spell::Nova]);
+    world.seats[2].slots = slots([Spell::Frost, Spell::Frost, Spell::Frost]);
+    world.seats[0].wizard.hearts = 1;
+    zombie_near(&mut world, vec2(0.0, 0.0));
+    let steps = world.tuning.waves.fallen + 2;
+    run(&mut world, steps, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Lead);
+    for seat in &world.seats {
+        assert_eq!(seat.slots, Slot::START);
+    }
 }
 
 #[test]
