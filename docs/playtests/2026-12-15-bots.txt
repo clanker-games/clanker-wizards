@@ -187,6 +187,20 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     alone. Two wizards still held 12 (10 to 14), three 14, four won all
     five: being apart is not what ends two wizards in the crypt.
 
+13. The lich's health (`[zombie.lich] health`, 30 times a walker's in its
+    wave, grown for the team), three and four wizards, five runs each.
+    `LICH_HEALTH=n` sets it for the bots.
+    30 (as tuned): 3 wizards beat it in 2 of 5; 4 in 5 of 5, in 62 to 130 s
+    45:            3 in 2 of 5;  4 in 5 of 5, in 75 to 159 s
+    60:            3 in 2 of 5;  4 in 5 of 5, in 104 to 196 s
+    90:            3 in 2 of 5 (156, 167 s); 4 in 4 of 5, in 159 to 281 s,
+                   the fifth falling to it after two minutes
+    Read: for three, what decides the run is reaching the lich, not its
+    health; for four, health sets how long the fight is. 60 makes it a
+    two-minute fight for four bots and still a win; 90 puts four at risk.
+    Not tuned: a person who misses casts and stands in hexes more than a
+    bot will find 30 harder than the bots do; the owner's call after a play.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

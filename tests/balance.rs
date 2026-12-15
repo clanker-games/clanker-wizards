@@ -522,11 +522,15 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// The tuning with each kind named in `OFF` (such as `OFF=spitter,knight`)
 /// never coming in, to see what a kind does to the waves held, and
 /// `[waves] per_wizard` set by `PER_WIZARD` (such as `PER_WIZARD=0.4`), to see
-/// what a wave's growth with the team does.
+/// what a wave's growth with the team does, and `[zombie.lich] health` by
+/// `LICH_HEALTH`.
 fn tuned() -> Tuning {
     let mut tuning = Tuning::default();
     if let Ok(per) = std::env::var("PER_WIZARD") {
         tuning.waves.per_wizard = per.parse().expect("PER_WIZARD is a number");
+    }
+    if let Ok(health) = std::env::var("LICH_HEALTH") {
+        tuning.zombie.lich.health = health.parse().expect("LICH_HEALTH is a number");
     }
     let off = std::env::var("OFF").unwrap_or_default();
     for name in off.split(',').filter(|name| !name.is_empty()) {
