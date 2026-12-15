@@ -304,6 +304,10 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     the 11 as built). Two get a bot into the crypt (wave 12 on) but not to
     the lich. If the owner wants a lone wizard to get one, it may want the
     stand-up to throw back what is near, as the blink's landing does.
+    Built after (`lone_reach` 32, `lone_push` 110, no hurt), at c6039f6 and
+    on: 1 a chapter 10, 10, 12, 9, 12 (middle 10; seed 4 holds 9, not 6);
+    2 a chapter as before, middle 12. The throw helps the one who would
+    have fallen at once; it does not carry a lone bot through a chapter.
 
 21. What holds two wizards back, at a94450e, `PICK=damage WIZARDS=2`, five
     seeds (held; L or W and seconds when they met the lich):

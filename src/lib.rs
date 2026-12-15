@@ -88,6 +88,12 @@ pub struct WizardTuning {
     /// stood them up (design.md's open question; 0, never, as built).
     #[serde(default)]
     pub lone_stands: u32,
+    /// What near a lone wizard who stands up is thrown back, as a nova
+    /// throws but with no hurt: how far round them, and how hard (0: none).
+    #[serde(default)]
+    pub lone_reach: f32,
+    #[serde(default)]
+    pub lone_push: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -228,10 +228,14 @@ fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
         wizard.revive = 0;
         wizard.hearts = wizards::STAND_UP_HEARTS.min(tuning.hearts.max(1));
         wizard.guard = wizards::STAND_UP_GUARD;
+        let at = wizard.center();
         world.waves.lone_down = 0;
         world.waves.lone_stood += 1;
         world.waves.revives += 1;
         events.push(Event::Revived { on: seat as u32 });
+        if tuning.lone_push > 0.0 && tuning.lone_reach > 0.0 {
+            crate::spells::throw_back(world, at, tuning.lone_reach, tuning.lone_push, seat as u32);
+        }
     }
     true
 }

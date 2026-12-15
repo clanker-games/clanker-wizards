@@ -25,6 +25,10 @@ shake_steps = 12
 # after revive_steps on the ground (0: never; a lone wizard who goes down has
 # lost the section, as design.md has it).
 lone_stands = 0
+# What is near a lone wizard who stands up so is thrown back, with no hurt:
+# how far round them and how hard (as blink's landing throws).
+lone_reach = 32.0
+lone_push = 110.0
 
 [spells.firebolt]
 # Damage is in the points of a zombie's health.

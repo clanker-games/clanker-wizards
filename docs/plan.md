@@ -360,7 +360,8 @@
   stand-up: `[wizard] lone_stands` (0 as built), the times a chapter a
   wizard alone in play who goes down lies for a friend's stand-up time and
   stands with two hearts, the bar over them filling and "YOU WILL STAND
-  UP" under them; a friend coming and going starts the lying down over
+  UP" under them, and as they rise what is within `lone_reach` is thrown
+  back at `lone_push`, with no hurt; a friend coming and going starts the lying down over
   rather than hurrying it, and a player who leaves while down and comes
   back in the same wave is still down where they lay (true of any wizard
   down, not only one alone); a new chapter gives them back, two down still fall

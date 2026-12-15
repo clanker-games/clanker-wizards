@@ -926,6 +926,22 @@ fn nova_throw(world: &mut World, center: Vec2, reach: f32, damage: u32, push: f3
     }
 }
 
+/// A throw with no hurt, as a nova's, from `center`: every zombie in `reach`
+/// is thrown outward at `push`. A lone wizard's stand-up makes one.
+pub fn throw_back(world: &mut World, center: Vec2, reach: f32, push: f32, by: u32) {
+    let tick = world.tick;
+    world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
+    world
+        .blasts
+        .push(Blast::at(BlastKind::Arcane, center, reach));
+    for zombie in &mut world.zombies {
+        let away = zombie.body.center() - center;
+        if away.length() <= reach {
+            zombie.knock = outward(away) * push;
+        }
+    }
+}
+
 /// The way out from a point `away` from a middle, or to the right from on it.
 fn outward(away: Vec2) -> Vec2 {
     let distance = away.length();

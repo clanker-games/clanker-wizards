@@ -932,6 +932,12 @@ fn a_wizard_alone_stands_up_once_a_chapter_when_the_tuning_says() {
         }
     }
     assert!(lay + 2 >= steps, "stood up after {lay} of {steps}");
+    // What stood over them is thrown back as they rise.
+    let at = world.seats[0].wizard.center();
+    let thrown = world.zombies.iter().any(|zombie| {
+        zombie.knock.length() > 0.0 && zombie.knock.dot(zombie.body.center() - at) >= 0.0
+    });
+    assert!(thrown, "the crowd round them is thrown back");
     let wizard = &world.seats[0].wizard;
     assert!(!wizard.down);
     assert_eq!(wizard.hearts, wizards::wizards::STAND_UP_HEARTS);
