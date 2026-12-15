@@ -83,6 +83,21 @@ impl Seat {
         let more = (each * f32::from(self.boons[Boon::Heart.index()])).round() as u32;
         tuning.wizard.hearts + more
     }
+
+    /// What its walk is grown by: one, and a share for each rank of Swift
+    /// feet.
+    pub fn walk_share(&self, tuning: &crate::Tuning) -> f32 {
+        let rank = f32::from(self.boons[Boon::SwiftFeet.index()]);
+        1.0 + tuning.upgrades.swift_feet.each * rank
+    }
+
+    /// The steps its wizard stands beside a friend who is down to stand them
+    /// up: the tuning's, less Steady hands' share, and one at least.
+    pub fn revive_steps(&self, tuning: &crate::Tuning) -> u32 {
+        let rank = f32::from(self.boons[Boon::SteadyHands.index()]);
+        let share = (1.0 - tuning.upgrades.steady_hands.each * rank).max(0.0);
+        ((tuning.wizard.revive_steps as f32 * share).round() as u32).max(1)
+    }
 }
 
 /// A wizard.
@@ -254,6 +269,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         // The pointer was read off the frame drawn before this step.
         let camera = view::camera_of(world, seat);
         let prev = world.prev[seat];
+        let walk_share = world.seats[seat].walk_share(&world.tuning);
         let wizard = &mut world.seats[seat].wizard;
         for wait in &mut wizard.waits {
             *wait = wait.saturating_sub(1);
@@ -288,11 +304,12 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         let (x, y) = (input.axis_x(), input.axis_y());
         let diagonal = x != 0.0 && y != 0.0;
         let was_diagonal = prev.axis_x() != 0.0 && prev.axis_y() != 0.0 && !prev.away;
-        let speed = if diagonal {
-            tuning.diagonal
-        } else {
-            tuning.speed
-        };
+        let speed = walk_share
+            * if diagonal {
+                tuning.diagonal
+            } else {
+                tuning.speed
+            };
         if diagonal && !was_diagonal {
             wizard.body.rem.y = wizard.body.rem.x * x * y;
         }
@@ -335,26 +352,44 @@ pub fn keep_inside(body: &mut Body, bounds: Rect) {
     }
 }
 
+/// The steps a wizard down at `at` takes to stand up with the teammates who
+/// are up beside it now: the fewest of theirs, so one with Steady hands
+/// stands it up sooner. None when nobody up is near.
+pub fn stand_up_steps(world: &World, at: Vec2) -> Option<u32> {
+    let reach = world.tuning.wizard.revive_reach;
+    world
+        .up()
+        .filter(|(_, wizard)| wizard.center().distance(at) <= reach)
+        .map(|(seat, _)| world.seats[seat].revive_steps(&world.tuning))
+        .min()
+}
+
 /// A wizard that is down stands up once a teammate who is up has stood beside
-/// it long enough. Stepping away starts it over.
+/// it long enough ([`stand_up_steps`]). Stepping away starts it over.
 pub fn revive(world: &mut World, events: &mut Vec<Event>) {
     let tuning = world.tuning.wizard.clone();
-    let up: Vec<Vec2> = world.up().map(|(_, wizard)| wizard.center()).collect();
-    for seat in 0..SEATS {
+    let needs: Vec<Option<u32>> = (0..SEATS)
+        .map(|seat| {
+            let slot = &world.seats[seat];
+            if slot.in_play() && slot.wizard.down {
+                stand_up_steps(world, slot.wizard.center())
+            } else {
+                None
+            }
+        })
+        .collect();
+    for (seat, need) in needs.into_iter().enumerate() {
         let slot = &mut world.seats[seat];
         if !slot.in_play() || !slot.wizard.down {
             continue;
         }
         let wizard = &mut slot.wizard;
-        let near = up
-            .iter()
-            .any(|other| other.distance(wizard.center()) <= tuning.revive_reach);
-        if !near {
+        let Some(steps) = need else {
             wizard.revive = 0;
             continue;
-        }
+        };
         wizard.revive += 1;
-        if wizard.revive >= tuning.revive_steps {
+        if wizard.revive >= steps {
             wizard.down = false;
             wizard.revive = 0;
             wizard.hearts = STAND_UP_HEARTS.min(tuning.hearts.max(1));

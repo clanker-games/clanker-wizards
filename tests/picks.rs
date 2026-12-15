@@ -550,7 +550,9 @@ fn spells_only(seed: u64) -> World {
     for upgrade in Upgrade::ALL {
         world.tuning.upgrades.of_mut(upgrade).weight = 0;
     }
-    world.tuning.upgrades.heart.weight = 0;
+    for boon in wizards::Boon::ALL {
+        world.tuning.upgrades.of_boon_mut(boon).weight = 0;
+    }
     world
 }
 
@@ -838,4 +840,85 @@ fn teammates_see_who_is_choosing_and_what_each_took() {
     assert_eq!(seat_0.choice.name(), "POWER");
     run(&mut world, picks::TOOK_SHOWS, inputs(2, Input::NONE));
     assert_eq!(took(&world, 1), 0, "and only for a few seconds");
+}
+
+/// How far seat 0's wizard walks right in a second with `rank` of Swift feet.
+fn walked_in_a_second(rank: u8) -> f32 {
+    let mut world = quiet(15);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    world.seats[0].boons[wizards::Boon::SwiftFeet.index()] = rank;
+    let start = world.seats[0].wizard.feet();
+    let right = Input {
+        right: true,
+        ..Input::NONE
+    };
+    run(&mut world, 60, inputs(1, right));
+    world.seats[0].wizard.feet().x - start.x
+}
+
+#[test]
+fn swift_feet_walks_a_tenth_faster_a_rank() {
+    let speed = Tuning::default().wizard.speed;
+    let plain = walked_in_a_second(0);
+    assert!((plain - speed).abs() <= 2.0, "walked {plain}");
+    for rank in 1..=2 {
+        let swift = walked_in_a_second(rank);
+        let want = speed * (1.0 + 0.1 * f32::from(rank));
+        assert!(
+            (swift - want).abs() <= 2.0,
+            "rank {rank} walked {swift}, not {want}"
+        );
+    }
+}
+
+/// The steps seat 1's wizard, down where seat 0 stands, takes to stand up,
+/// with `rank` of Steady hands on seat 0.
+fn steps_to_stand_up(rank: u8) -> u32 {
+    let mut world = quiet(16);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    world.seats[0].boons[wizards::Boon::SteadyHands.index()] = rank;
+    let at = world.seats[0].wizard.body;
+    let fallen = &mut world.seats[1].wizard;
+    fallen.body = at;
+    fallen.hearts = 0;
+    fallen.down = true;
+    for step in 1..=1_000 {
+        if run(&mut world, 1, inputs(2, Input::NONE)).contains(&Event::Revived { on: 1 }) {
+            return step;
+        }
+    }
+    panic!("never stood up");
+}
+
+#[test]
+fn steady_hands_stands_a_friend_up_in_half_the_time() {
+    let steps = Tuning::default().wizard.revive_steps;
+    assert_eq!(steps_to_stand_up(0), steps);
+    assert_eq!(steps_to_stand_up(1), steps / 2);
+}
+
+#[test]
+fn the_three_boons_are_dealt_each_to_its_most_and_no_further() {
+    use wizards::Boon;
+    let mut world = quiet(17);
+    world.tuning.upgrades.only(Upgrade::Power);
+    world.tuning.upgrades.power.weight = 0;
+    for boon in Boon::ALL {
+        world.tuning.upgrades.of_boon_mut(boon).weight = 1;
+    }
+    hold_a_wave(&mut world, 1);
+    let mut dealt = choices(&world, 0);
+    dealt.sort_by_key(|choice| match choice {
+        Choice::Boon { boon } => boon.index(),
+        _ => usize::MAX,
+    });
+    let all: Vec<Choice> = Boon::ALL.map(|boon| Choice::Boon { boon }).to_vec();
+    assert_eq!(dealt, all);
+
+    for boon in Boon::ALL {
+        let most = world.tuning.upgrades.of_boon(boon).most;
+        world.seats[0].boons[boon.index()] = most;
+    }
+    let could = picks::could_deal(&world, 0);
+    assert!(could.is_empty(), "{could:?}");
 }

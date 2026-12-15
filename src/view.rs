@@ -268,12 +268,14 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     fx::ground_bursts(d, world);
 
     // The bar of a stand-up over a wizard who is down.
-    let revive_steps = world.tuning.wizard.revive_steps.max(1);
     for (index, slot) in world.in_play() {
         let wizard = &slot.wizard;
         if !wizard.down {
             continue;
         }
+        let revive_steps = crate::wizards::stand_up_steps(world, wizard.center())
+            .unwrap_or(world.tuning.wizard.revive_steps)
+            .max(1);
         let top = wizard.feet() - vec2(6.0, 20.0);
         d.rect(Rect::new(top.x, top.y, 12.0, 3.0), INK)
             .tag("revive", index as u32);

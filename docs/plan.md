@@ -249,6 +249,11 @@
   run's lich fight. And a fourth: a player who leaves in a breather and
   comes back in the next wave, and a new one who comes in during it and
   watches, on four clients over the link in memory (not yet in a match).
+- Done: M3's two boons (2026-12-15): Swift feet, a tenth faster a rank (2
+  ranks), and Steady hands, a friend stood up in half the steps (1 rank),
+  dealt beside a heart more and drawn on the card in bone and heart; the
+  stand-up bar fills to the fastest friend beside it. `tests/picks.rs` 31.
+  Screenshot `card-of-the-three-boons.png`. Not yet played in a window.
 - Done: no run sticks: 32 bot runs (eight seeds, one to four wizards) all
   end at the dawn or a fall, none quiet for ninety seconds in a wave or
   held in a breather or the Way (`no_run_sticks`, playtest step 14).
@@ -339,7 +344,9 @@ game that plays:
 ### M3: more spells and upgrades
 
 The rest of the design's spell list and upgrades. Each spell's glow, light and
-sound. A test per spell. Thunderhead, blink and ward done 2026-12-15; more upgrades if play asks.
+sound. A test per spell. Thunderhead, blink and ward done 2026-12-15; the boons
+Swift feet and Steady hands done 2026-12-15. Still to build: each spell's own
+upgrade at rank 2 (design.md); more upgrades if play asks.
 
 ### M4: more zombies
 

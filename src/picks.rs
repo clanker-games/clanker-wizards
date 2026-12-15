@@ -134,10 +134,14 @@ pub const UPGRADES: usize = Upgrade::ALL.len();
 pub enum Boon {
     /// One more heart, full at once.
     Heart,
+    /// Walks a tenth faster a rank.
+    SwiftFeet,
+    /// Stands a friend up in half the time.
+    SteadyHands,
 }
 
 impl Boon {
-    pub const ALL: [Boon; 1] = [Boon::Heart];
+    pub const ALL: [Boon; 3] = [Boon::Heart, Boon::SwiftFeet, Boon::SteadyHands];
 
     /// Its place in a seat's boons.
     pub fn index(self) -> usize {
@@ -147,12 +151,16 @@ impl Boon {
     pub fn name(self) -> &'static str {
         match self {
             Boon::Heart => "A HEART MORE",
+            Boon::SwiftFeet => "SWIFT FEET",
+            Boon::SteadyHands => "STEADY HANDS",
         }
     }
 
     pub fn says(self) -> [&'static str; 2] {
         match self {
             Boon::Heart => ["ONE MORE", "HEART, FULL"],
+            Boon::SwiftFeet => ["WALKS FASTER", "BY A TENTH"],
+            Boon::SteadyHands => ["REVIVES", "IN HALF TIME"],
         }
     }
 }
@@ -247,6 +255,10 @@ pub struct UpgradesTuning {
     pub force: UpgradeTuning,
     /// `each` is the hearts a rank adds.
     pub heart: UpgradeTuning,
+    /// `each` is the share a rank adds to the wizard's walk.
+    pub swift_feet: UpgradeTuning,
+    /// `each` is the share a rank takes off the steps to stand a friend up.
+    pub steady_hands: UpgradeTuning,
 }
 
 impl UpgradesTuning {
@@ -286,12 +298,24 @@ impl UpgradesTuning {
                 self.of_mut(other).weight = 0;
             }
         }
-        self.heart.weight = 0;
+        for boon in Boon::ALL {
+            self.of_boon_mut(boon).weight = 0;
+        }
+    }
+
+    pub fn of_boon_mut(&mut self, boon: Boon) -> &mut UpgradeTuning {
+        match boon {
+            Boon::Heart => &mut self.heart,
+            Boon::SwiftFeet => &mut self.swift_feet,
+            Boon::SteadyHands => &mut self.steady_hands,
+        }
     }
 
     pub fn of_boon(&self, boon: Boon) -> &UpgradeTuning {
         match boon {
             Boon::Heart => &self.heart,
+            Boon::SwiftFeet => &self.swift_feet,
+            Boon::SteadyHands => &self.steady_hands,
         }
     }
 }

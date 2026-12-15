@@ -159,8 +159,8 @@ And the boons, which are the wizard's and in no slot:
 | Boon | Each rank | Ranks |
 |---|---|---|
 | A heart more | one more heart, full at once | 3 |
-| Swift feet (M3) | walks a tenth faster | 2 |
-| Steady hands (M3) | stands a friend up in half the time | 1 |
+| Swift feet (built 2026-12-15) | walks a tenth faster | 2 |
+| Steady hands (built 2026-12-15) | stands a friend up in half the time | 1 |
 
 Every number above is a line of `[upgrades.NAME]` in `tuning.toml`: what a
 rank adds, the most ranks, and how often it is dealt. M3 adds one upgrade of

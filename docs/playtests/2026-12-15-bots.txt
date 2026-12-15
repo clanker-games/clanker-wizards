@@ -220,3 +220,14 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     3 wizards: one dawn, the rest fell in waves 11 to 15
     4 wizards: six dawns of eight, two fell to the lich
 
+15. Again with Swift feet and Steady hands in the cards (the same 32 runs):
+    none stuck. The bots take a panel at random, so the two new boons now
+    take some picks that went to Power and the rest:
+    1 wizard:  fell in waves 7 to 13
+    2 wizards: fell in waves 7 to 15
+    3 wizards: one dawn, the rest fell in waves 13 to 15
+    4 wizards: three dawns of eight (six before), the rest fell in 14 or 15
+    Read: for bots choosing blind, a boon is a weaker pick than an upgrade.
+    A person chooses, so this says little of play; if play agrees, the
+    boons' weight (1 each) is the lever.
+

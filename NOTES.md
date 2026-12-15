@@ -11,14 +11,13 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- After each wave held, every wizard picks one of three choices: a new spell, an upgrade for a spell they hold, or a heart more. Power hits harder, Quick hands casts sooner, Reach widens a burst, Twin casts one more, Pierce goes through one more zombie, Burning sets them alight, Deep chill slows more for longer, Force throws harder. The next wave waits for the last wizard to choose, up to thirty seconds, and each wave's zombies are a little tougher.
+- After each wave held, every wizard picks one of three choices: a new spell, an upgrade for a spell they hold, or something for the wizard: a heart more, swifter feet or steadier hands. Power hits harder, Quick hands casts sooner, Reach widens a burst, Twin casts one more, Pierce goes through one more zombie, Burning sets them alight, Deep chill slows more for longer, Force throws harder. Swift feet makes you walk a tenth faster, and Steady hands stands a fallen friend up in half the time. The next wave waits for the last wizard to choose, up to thirty seconds, and each wave's zombies are a little tougher.
 - The team's level is the waves it has held. If the farm falls, the upgrades go with it.
 - Four new spells can come up in a breather: a chain spark that jumps from zombie to zombie, an ice lance that goes through a row of them and slows them, a fire pot that leaves fire burning on the ground, and holy ground, a ring around the wizard that hurts and pushes back anything standing in it.
 - The thunderhead can come up in a breather too: thrown like the frost orb, it leaves a storm cloud that strikes the zombie nearest its middle every half second for five seconds. Lightning comes from above, so a bone knight's shield does not stop it, and Arc adds a strike.
 - Blink can come up too: you leap toward the mouse, past a crowd but not through a fence, and burst where you land, throwing zombies back.
 - And ward: a shield of ice on you and every friend standing near. It takes the next bite or splash for you and shatters, hurting and slowing what bit. It lasts ten seconds if nothing bites.
-- A new spell replaces one of your three.
-- The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button. The upgrades that fit the new spell stay with it; the others are lost.
+- A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
 - A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
 - Two new zombies join the walkers from wave 5: runners, thin and fast enough to catch you in the open, and from wave 6 brutes, big, slow and hard to put down, whose bite throws you back.
 - From wave 9 spitters stop at a distance and lob bile at where you stand. A green ring shows where it will land: keep moving and it misses. Only one lob comes at you at a time.
@@ -36,6 +35,7 @@ v0.3, dated today, and commits nothing. -->
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
 - When the team falls, and in the dawn, each wizard's count of zombies downed in the run shows under the waves held.
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
+- The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button.
 
 ## Fixes
 
