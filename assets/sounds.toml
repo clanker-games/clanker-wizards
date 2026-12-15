@@ -1,65 +1,320 @@
-# Clanker Wizards' sounds, from the engine's presets: a first pass, to be
-# replaced as the spells and zombies get their own (plan M8). Each seat hears
-# its own casts and hits, and everyone hears the waves.
+# Clanker Wizards' sounds. Each seat hears its own casts and hits, and everyone
+# hears the waves.
+#
+# They are sounds of layers, each written as the things that happen in it. The
+# first pass was the engine's sfxr presets, which the owner heard as "a little
+# more retro space arcadey" than the game should be (playtest, 2026-12-15). A
+# spell is air, fire, ice and glass; a signal is a bell or a plucked string.
+# None is sfxr's voice. Not yet heard by the owner: `cargo sim sound` writes
+# each to `out/sound/NAME.wav`.
+#
+# The energies were not carried over from the presets, which were 0.03 to 0.4 s
+# of one oscillator: these are longer and lower, and the same energy is not
+# heard as the same. Each was set so that its loudest fifth of a second,
+# weighed by pitch as the ear weighs it (A-weighting), is about what the
+# preset's was, with its peak under 0.75. Four were moved on purpose. The
+# firebolt is 7.4 dB under the preset as it was last set, which is heard as
+# 40% quieter. The throws of the frost orb and the thunderhead and the
+# spitter's spit, which were the loudest sounds in the game, came down 5 to
+# 7 dB. A wizard hit or down came up 5 to 8 dB, over the casts and the zombies
+# falling at the same moment. Holy ground, a blip of 0.04 s, came up 7 dB.
 
-# A firebolt leaves the staff.
+# A firebolt leaves the staff: the flame catching with a soft whoomp, its
+# weight, a few crackles, and the wind of it going away down the field, which
+# falls as it goes and comes back twice off the walls: the owner asked for "a
+# slight wind noise overlapping with it so it has more of a range and depth".
+# Cast most of all, so the quietest of the spells: 40% quieter than the first
+# sound was (playtest, 2026-12-15), then 40% quieter again (the same day).
 [firebolt]
-preset = "laser"
-seed = 3
-# Cast most of all: 7 dB under where the preset leaves it (-23.4), heard as
-# about 40% quieter (playtest, 2026-12-15).
-energy = -30.8
+energy = -36.6
+vary = 1.0
+echo = [[0.11, 0.2, 900], [0.24, 0.1, 600]]
 
-# A frost orb is thrown, and bursts where it lands.
+[[firebolt.layer]]          # the flame catching
+kind = "noise"
+filter = "low"
+hz = [1400, 450]
+sweep = 0.07
+rise = 0.03
+decay = 0.07
+seconds = 0.35
+
+[[firebolt.layer]]          # its weight
+kind = "thump"
+hz = [150, 85]
+decay = 0.05
+seconds = 0.3
+level = 0.1
+
+[[firebolt.layer]]          # crackles
+kind = "grains"
+at = 0.01
+count = 5
+over = 0.16
+hz = [900, 2600]
+decay = 0.003
+each = [0.05, 0.16]
+fade = 0.08
+
+[[firebolt.layer]]          # the wind of its flight
+kind = "noise"
+filter = "band"
+hz = [900, 300]
+sweep = 0.4
+glide = "line"
+q = 0.9
+rise = 0.1
+hold = 0.04
+decay = 0.18
+seconds = 0.8
+level = 0.9
+
+# A frost orb is thrown: a cold breath of air, thin and rising, the arm's push
+# under it, and ice ringing faintly in it.
 [frost_throw]
-preset = "jump"
-seed = 5
+energy = -28.6
+vary = 1.0
 
+[[frost_throw.layer]]       # the breath
+kind = "noise"
+filter = "band"
+hz = [1600, 2800]
+sweep = 0.2
+glide = "line"
+q = 1.2
+rise = 0.09
+decay = 0.07
+seconds = 0.5
+
+[[frost_throw.layer]]       # the push
+kind = "noise"
+filter = "band"
+hz = 600
+q = 0.8
+rise = 0.06
+decay = 0.06
+seconds = 0.4
+level = 0.7
+
+[[frost_throw.layer]]       # the ice
+kind = "modes"
+hz = 2100
+modes = [[1.0, 1.0, 0.12], [1.52, 0.6, 0.09], [2.31, 0.4, 0.06], [3.4, 0.2, 0.04]]
+attack = 0.02
+seconds = 0.5
+level = 0.12
+
+# And bursts where it lands: ice breaking through.
 [frost_burst]
 preset = "crack"
 seed = 2
+vary = 1.0
 
-# The arcane nova.
+# The arcane nova, a blast round the wizard: the air struck, a deep boom, the
+# ring of force going out, and a low hum that dies.
 [nova]
-preset = "explosion"
+energy = -24.4
 seed = 7
 
-# A nova that pulls, drawing in before its throw (the throw is `nova`).
+[[nova.layer]]              # the air struck
+kind = "noise"
+filter = "high"
+hz = 2500
+decay = 0.003
+seconds = 0.03
+level = 0.2
+
+[[nova.layer]]              # the blast
+kind = "noise"
+filter = "low"
+hz = [2200, 200]
+sweep = 0.06
+decay = 0.1
+seconds = 0.5
+
+[[nova.layer]]              # the boom
+kind = "thump"
+hz = [120, 50]
+decay = 0.09
+seconds = 0.6
+level = 0.2
+
+[[nova.layer]]              # the ring going out
+kind = "noise"
+filter = "band"
+hz = [400, 1600]
+sweep = 0.3
+glide = "line"
+q = 1.0
+rise = 0.05
+decay = 0.1
+seconds = 0.6
+level = 0.6
+
+[[nova.layer]]              # the hum
+kind = "modes"
+hz = 165
+modes = [[1.0, 1.0, 0.25], [1.5, 0.5, 0.2], [2.02, 0.3, 0.15]]
+seconds = 0.9
+level = 0.04
+
+# A nova that pulls, drawing in before its throw (the throw is `nova`): the air
+# drawn in to the wizard, rising and gathering until it stops short.
 [pull]
-preset = "powerup"
+energy = -26.4
 seed = 47
-pitch = 0.6
-stretch = 0.6
+
+[[pull.layer]]
+kind = "noise"
+filter = "band"
+hz = [250, 1300]
+sweep = 0.3
+glide = "gather"
+q = 1.4
+rise = 0.3
+decay = 0.02
+seconds = 0.42
+
+[[pull.layer]]
+kind = "noise"
+filter = "band"
+hz = [150, 500]
+sweep = 0.3
+glide = "gather"
+q = 1.0
+rise = 0.3
+decay = 0.02
+seconds = 0.42
+level = 1.0
 
 # A zombie of this seat's is down.
 [zombie_down]
 preset = "thud"
 seed = 1
+vary = 1.0
 
-# This seat's wizard is hit, and is down.
+# This seat's wizard is hit: a blow on a body through cloth, dull, with weight.
+# Louder than the casts and the zombies falling, which play at the same moment.
 [hurt]
-preset = "hit"
+energy = -28.1
 seed = 4
 
-[downed]
-preset = "hit"
-seed = 9
-pitch = 0.6
-stretch = 1.5
+[[hurt.layer]]              # the blow
+kind = "noise"
+filter = "high"
+hz = 2000
+decay = 0.003
+seconds = 0.03
+level = 0.15
 
-# A wizard stands up again.
+[[hurt.layer]]              # the body
+kind = "noise"
+filter = "band"
+hz = 420
+q = 1.0
+attack = 0.002
+decay = 0.025
+seconds = 0.2
+
+[[hurt.layer]]              # cloth
+kind = "noise"
+filter = "band"
+hz = 900
+q = 0.7
+attack = 0.002
+decay = 0.05
+seconds = 0.35
+level = 0.35
+
+[[hurt.layer]]
+kind = "modes"
+hz = 230
+modes = [[1.0, 1.0, 0.03], [1.7, 0.5, 0.02]]
+seconds = 0.2
+level = 0.05
+
+[[hurt.layer]]              # its weight
+kind = "thump"
+hz = [170, 90]
+decay = 0.045
+seconds = 0.3
+level = 0.06
+
+# And is down: the blow, the body on the ground, and the staff after it.
+[downed]
+energy = -24.9
+seed = 9
+
+[[downed.layer]]
+preset = "thud"
+
+[[downed.layer]]            # cloth and body
+kind = "noise"
+filter = "band"
+hz = 500
+q = 0.8
+attack = 0.004
+decay = 0.05
+seconds = 0.4
+level = 1.5
+
+[[downed.layer]]
+kind = "thump"
+hz = [120, 60]
+decay = 0.1
+seconds = 0.6
+level = 0.05
+
+[[downed.layer]]            # the staff
+preset = "knock"
+at = 0.16
+pitch = 0.9
+level = 0.35
+
+# A wizard stands up again: breath drawn, and three strings plucked upward.
 [revived]
-preset = "powerup"
+energy = -20.4
 seed = 2
 
-# A wave begins, is held, and the farm falls.
+[[revived.layer]]           # the breath
+kind = "noise"
+filter = "band"
+hz = [500, 1500]
+sweep = 0.2
+q = 1.0
+rise = 0.15
+decay = 0.04
+seconds = 0.35
+level = 0.1
+
+[[revived.layer]]           # the fingers
+kind = "noise"
+filter = "band"
+hz = 1800
+q = 1.5
+decay = 0.002
+seconds = 0.012
+level = 0.1
+notes = [[0.0, 1800], [0.09, 1800], [0.18, 1800]]
+
+[[revived.layer]]           # the strings: G, B, D
+kind = "modes"
+hz = 392.0
+modes = [[1.0, 1.0, 0.25], [2.0, 0.5, 0.15], [3.0, 0.25, 0.09], [4.0, 0.1, 0.05]]
+seconds = 0.9
+notes = [[0.0, 392.0], [0.09, 493.88], [0.18, 587.33]]
+
+# A wave begins, is held, and the farm falls. A wave held is two notes on a
+# wooden bar and a small bell over the second.
 [wave_start]
 preset = "bell"
 seed = 1
 
 [wave_held]
-preset = "pickup"
+preset = "bar"
 seed = 6
+pitch = 0.84
+energy = -21.9
 
 [fallen]
 preset = "bell"
@@ -67,111 +322,623 @@ seed = 3
 pitch = 0.5
 stretch = 2.0
 
-# This seat took a panel off its card.
+# This seat took a panel off its card: the page turned, a string plucked, and
+# the rune on it lighting, a small bell high over the string.
 [picked]
-preset = "powerup"
+energy = -23.9
 seed = 6
+
+[[picked.layer]]            # the page
+kind = "noise"
+filter = "band"
+hz = [1200, 2500]
+sweep = 0.05
+q = 1.0
+rise = 0.04
+decay = 0.02
+seconds = 0.15
+level = 0.25
+
+[[picked.layer]]            # the string
+kind = "modes"
+at = 0.04
+hz = 523.25
+modes = [[1.0, 1.0, 0.2], [2.0, 0.4, 0.12], [3.0, 0.15, 0.07]]
+seconds = 0.8
+
+[[picked.layer]]            # the rune
+kind = "modes"
+at = 0.07
+hz = 2093.0
+modes = [[1.0, 1.0, 0.15], [2.76, 0.3, 0.08]]
+seconds = 0.6
+level = 0.1
 
 # The spells a breather may bring: a chain spark, an ice lance, a fire pot
 # thrown and bursting, and holy ground.
+
+# A spark jumps from the staff: a snap, a short buzz, and the crackle of it
+# finding its way.
 [spark]
-preset = "laser"
+energy = -30.7
 seed = 8
-pitch = 1.4
+vary = 1.0
 
+[[spark.layer]]             # the snap
+kind = "noise"
+filter = "high"
+hz = 4000
+decay = 0.002
+seconds = 0.02
+level = 0.4
+
+[[spark.layer]]             # the buzz
+kind = "noise"
+filter = "band"
+hz = [3000, 1200]
+sweep = 0.05
+q = 2.0
+decay = 0.03
+seconds = 0.2
+level = 1.0
+
+[[spark.layer]]             # the crackle
+kind = "grains"
+count = 14
+over = 0.12
+hz = [2500, 7000]
+q = 2.0
+decay = 0.0015
+each = [0.2, 0.8]
+fade = 0.06
+
+[[spark.layer]]
+kind = "thump"
+hz = [300, 150]
+decay = 0.015
+seconds = 0.1
+level = 0.03
+
+# A lance of ice, thrown hard: a short hiss of air that falls, the push behind
+# it, and the ice ringing.
 [lance]
-preset = "laser"
+energy = -27.0
 seed = 12
-pitch = 0.7
+vary = 1.0
 
+[[lance.layer]]             # the air
+kind = "noise"
+filter = "band"
+hz = [3200, 1400]
+sweep = 0.1
+q = 1.5
+attack = 0.004
+decay = 0.04
+seconds = 0.3
+
+[[lance.layer]]             # the ice
+kind = "modes"
+hz = 1750
+modes = [[1.0, 1.0, 0.07], [1.47, 0.7, 0.05], [2.09, 0.5, 0.04], [3.3, 0.25, 0.02]]
+seconds = 0.4
+level = 0.08
+
+[[lance.layer]]             # the push
+kind = "thump"
+hz = [260, 140]
+decay = 0.02
+seconds = 0.15
+level = 0.03
+
+# A fire pot thrown: the sleeve and the arm through the air, and the pot's
+# weight leaving the hand.
 [pot_throw]
-preset = "jump"
+energy = -25.8
 seed = 9
-pitch = 0.8
+vary = 1.0
 
+[[pot_throw.layer]]
+kind = "noise"
+filter = "band"
+hz = [350, 900]
+sweep = 0.14
+glide = "line"
+q = 1.0
+rise = 0.1
+decay = 0.04
+seconds = 0.4
+
+[[pot_throw.layer]]
+kind = "thump"
+at = 0.1
+hz = [140, 100]
+decay = 0.03
+seconds = 0.2
+level = 0.03
+
+# The pot breaks and the fire takes: clay cracking, a whoomp of flame opening,
+# its weight, and embers crackling after.
 [pot_burst]
-preset = "explosion"
+energy = -23.0
 seed = 3
-pitch = 1.3
+vary = 1.0
 
+[[pot_burst.layer]]         # the clay
+preset = "crack"
+pitch = 0.8
+level = 0.3
+
+[[pot_burst.layer]]         # the flame
+kind = "noise"
+at = 0.01
+filter = "low"
+hz = [1800, 320]
+sweep = 0.12
+attack = 0.01
+decay = 0.14
+seconds = 0.9
+
+[[pot_burst.layer]]         # its weight
+kind = "thump"
+hz = [130, 60]
+decay = 0.1
+seconds = 0.7
+level = 0.15
+
+[[pot_burst.layer]]         # the embers
+kind = "grains"
+at = 0.08
+count = 18
+over = 0.6
+hz = [1000, 4000]
+decay = 0.003
+each = [0.05, 0.2]
+fade = 0.3
+
+# Holy ground: two pipes of a small organ, a fifth apart, breathed into and
+# let go, a hand bell touched over them, and the breath.
 [holy]
-preset = "powerup"
+energy = -25.6
 seed = 11
-pitch = 0.7
+
+[[holy.layer]]              # the pipes
+kind = "modes"
+hz = 392.0
+modes = [[1.0, 1.0, 0.5], [2.0, 0.4, 0.35], [3.0, 0.15, 0.25]]
+attack = 0.06
+seconds = 1.2
+level = 0.6
+notes = [[0.0, 392.0], [0.0, 587.33, 0.7]]
+
+[[holy.layer]]              # the bell
+kind = "modes"
+at = 0.03
+hz = 1568.0
+modes = [[1.0, 1.0, 0.3], [2.76, 0.3, 0.15]]
+seconds = 0.9
+level = 0.15
+
+[[holy.layer]]              # the breath
+kind = "noise"
+filter = "band"
+hz = 2500
+q = 0.8
+rise = 0.15
+decay = 0.12
+seconds = 0.7
+level = 0.08
 
 # A thunderhead thrown, its cloud gathering where it lands, and each strike.
+
+# The throw: a heavy rush of air, low, a far rumble in it, and a little static.
 [thunder_throw]
-preset = "jump"
+energy = -24.8
 seed = 23
-pitch = 0.6
+vary = 1.0
 
+[[thunder_throw.layer]]     # the rush
+kind = "noise"
+filter = "band"
+hz = [250, 700]
+sweep = 0.2
+glide = "line"
+q = 0.8
+rise = 0.13
+decay = 0.07
+seconds = 0.6
+
+[[thunder_throw.layer]]     # the rumble
+kind = "noise"
+filter = "low"
+hz = 160
+attack = 0.05
+decay = 0.15
+seconds = 0.6
+level = 0.8
+
+[[thunder_throw.layer]]     # static
+kind = "grains"
+count = 4
+over = 0.2
+hz = [3000, 6000]
+decay = 0.0015
+each = [0.03, 0.1]
+
+# The cloud gathers: a roll of thunder, a low boom and its rumble rolling off
+# over the fields.
 [thunder_burst]
-preset = "explosion"
+energy = -22.1
 seed = 19
-pitch = 0.5
-stretch = 1.4
+echo = [[0.25, 0.3, 500]]
 
+[[thunder_burst.layer]]     # the boom
+kind = "thump"
+hz = [90, 45]
+decay = 0.12
+seconds = 0.8
+level = 0.08
+
+[[thunder_burst.layer]]     # the rumble
+kind = "noise"
+filter = "low"
+hz = [1200, 260]
+sweep = 0.15
+attack = 0.02
+decay = 0.2
+seconds = 1.0
+
+[[thunder_burst.layer]]     # the roll
+kind = "grains"
+count = 10
+over = 0.6
+hz = [120, 500]
+q = 1.5
+decay = 0.03
+each = [0.3, 0.8]
+fade = 0.4
+
+# Lightning strikes: the crack of it, sharp and dry, the air tearing, then the
+# boom under it.
 [strike]
-preset = "laser"
+energy = -29.0
 seed = 27
-pitch = 0.5
-stretch = 0.7
+vary = 1.0
+
+[[strike.layer]]            # the crack
+kind = "noise"
+filter = "high"
+hz = 3000
+decay = 0.003
+seconds = 0.03
+level = 0.6
+
+[[strike.layer]]            # the tearing
+kind = "grains"
+count = 8
+over = 0.05
+hz = [2000, 6000]
+decay = 0.002
+each = [0.3, 0.9]
+
+[[strike.layer]]            # the body
+kind = "noise"
+filter = "low"
+hz = [3500, 350]
+sweep = 0.04
+decay = 0.035
+seconds = 0.3
+level = 1.5
+
+[[strike.layer]]            # the boom
+kind = "thump"
+hz = [200, 70]
+decay = 0.06
+seconds = 0.4
+level = 0.2
 
 # A blink, a ward cast, and a ward shattering as it takes a hit: the seat it
 # was on and the seat that cast it hear the shatter.
+
+# A blink: the air where the wizard stood rushing in to fill the place, and a
+# soft pop where they come out.
 [blink]
-preset = "powerup"
+energy = -28.1
 seed = 29
-pitch = 1.6
-stretch = 0.5
 
+[[blink.layer]]             # the air rushing in
+kind = "noise"
+filter = "band"
+hz = [500, 2600]
+sweep = 0.07
+glide = "gather"
+q = 2.0
+rise = 0.07
+decay = 0.008
+seconds = 0.11
+
+[[blink.layer]]             # the pop
+kind = "thump"
+at = 0.085
+hz = [520, 180]
+decay = 0.018
+seconds = 0.12
+level = 0.5
+
+[[blink.layer]]
+kind = "noise"
+at = 0.085
+filter = "high"
+hz = 2500
+decay = 0.002
+seconds = 0.02
+level = 0.3
+
+[[blink.layer]]             # a glint after it
+kind = "modes"
+at = 0.09
+hz = 1900
+modes = [[1.0, 1.0, 0.06], [1.5, 0.5, 0.04]]
+seconds = 0.3
+level = 0.08
+
+# A ward cast: glass ringing as it closes round the wizard, its partials out
+# of tune so that they beat, and a breath of air rising with it.
 [ward]
-preset = "powerup"
+energy = -24.9
 seed = 31
-pitch = 1.1
 
+[[ward.layer]]              # the glass
+kind = "modes"
+hz = 660
+modes = [[1.0, 1.0, 0.3], [1.503, 0.4, 0.25], [2.01, 0.5, 0.22], [2.76, 0.35, 0.16], [4.1, 0.15, 0.1]]
+attack = 0.03
+seconds = 1.0
+level = 0.5
+
+[[ward.layer]]              # the air
+kind = "noise"
+filter = "band"
+hz = [900, 2600]
+sweep = 0.25
+glide = "line"
+q = 1.5
+rise = 0.2
+decay = 0.05
+seconds = 0.5
+level = 0.2
+
+# A ward shatters: glass struck and breaking through, and the pieces ringing
+# as they fall.
 [ward_break]
-preset = "hit"
+energy = -29.3
 seed = 33
-pitch = 1.8
 
-# A knight's armor takes a hit: the seat that hit it hears it ring.
+[[ward_break.layer]]        # the blow
+kind = "noise"
+filter = "high"
+hz = 3500
+decay = 0.002
+seconds = 0.02
+level = 0.4
+
+[[ward_break.layer]]        # the pane
+kind = "modes"
+hz = 1900
+modes = [[1.0, 1.0, 0.05], [1.34, 0.8, 0.04], [1.83, 0.7, 0.035], [2.6, 0.5, 0.03], [3.7, 0.3, 0.02]]
+seconds = 0.3
+level = 0.08
+
+[[ward_break.layer]]        # breaking
+kind = "noise"
+filter = "band"
+hz = 2800
+q = 1.0
+decay = 0.02
+seconds = 0.15
+level = 0.5
+
+[[ward_break.layer]]        # the pieces
+kind = "grains"
+at = 0.01
+count = 16
+over = 0.25
+hz = [3000, 9000]
+q = 6.0
+decay = 0.004
+each = [0.15, 0.6]
+fade = 0.12
+
+# A knight's armor takes a hit, and the seat that hit it hears it: the blow,
+# and the plate ringing short and dull, steel that is worn on a body.
 [clink]
-preset = "hit"
+energy = -33.3
 seed = 14
-pitch = 2.2
-stretch = 0.6
+vary = 1.0
+
+[[clink.layer]]
+kind = "noise"
+filter = "high"
+hz = 3500
+decay = 0.0015
+seconds = 0.015
+level = 0.4
+
+[[clink.layer]]
+kind = "modes"
+hz = 1180
+modes = [[1.0, 1.0, 0.04], [1.58, 0.8, 0.035], [2.42, 0.6, 0.025], [3.31, 0.4, 0.018], [4.9, 0.2, 0.01]]
+seconds = 0.25
+level = 0.5
+
+[[clink.layer]]
+kind = "thump"
+hz = [240, 160]
+decay = 0.015
+seconds = 0.1
+level = 0.03
 
 # A spitter spits, and its bile lands: everyone hears both, so a wizard
 # knows to step out of the ring.
-[spit]
-preset = "jump"
-seed = 17
-pitch = 0.45
 
+# The spit: a wet cough out of the throat, and the bile leaving it.
+[spit]
+energy = -27.2
+seed = 17
+vary = 1.0
+
+[[spit.layer]]              # the cough
+kind = "noise"
+filter = "band"
+hz = [1400, 500]
+sweep = 0.06
+q = 1.6
+attack = 0.004
+decay = 0.07
+seconds = 0.25
+
+[[spit.layer]]              # wet
+kind = "grains"
+count = 6
+over = 0.08
+hz = [500, 1500]
+q = 4.0
+decay = 0.005
+each = [0.15, 0.4]
+
+[[spit.layer]]              # the throat
+kind = "thump"
+hz = [220, 120]
+decay = 0.03
+seconds = 0.2
+level = 0.08
+
+# The bile lands: a wet slap on the ground, and drops after it.
 [splat]
-preset = "hit"
+energy = -28.7
 seed = 21
-pitch = 0.5
+vary = 1.0
+
+[[splat.layer]]             # the slap
+kind = "noise"
+filter = "low"
+hz = [2500, 500]
+sweep = 0.03
+attack = 0.002
+decay = 0.03
+seconds = 0.2
+
+[[splat.layer]]
+kind = "noise"
+filter = "band"
+hz = 350
+q = 1.0
+decay = 0.04
+seconds = 0.3
+level = 0.8
+
+[[splat.layer]]             # the drops
+kind = "grains"
+at = 0.02
+count = 8
+over = 0.15
+hz = [600, 2200]
+q = 5.0
+decay = 0.004
+each = [0.1, 0.4]
+fade = 0.08
+
+[[splat.layer]]
+kind = "thump"
+hz = [150, 90]
+decay = 0.03
+seconds = 0.2
+level = 0.04
 
 # The way to the next chapter opens, and the gate shuts behind the team as it
 # goes on: everyone hears both.
-[way_open]
-preset = "powerup"
-seed = 35
-pitch = 0.6
-stretch = 1.5
 
+# The way opens: a heavy gate drawn back on its hinges, creaking slower as it
+# goes, dragging on the ground, and it stops against the stone.
+[way_open]
+energy = -20.2
+seed = 35
+echo = [[0.18, 0.2, 900]]
+
+[[way_open.layer]]          # the hinges
+kind = "grains"
+over = 0.8
+pace = [38, 14]
+hz = [520, 380]
+q = 6.0
+decay = 0.006
+each = [0.5, 1.0]
+level = 2.5
+
+[[way_open.layer]]          # the gate on the ground
+kind = "noise"
+filter = "band"
+hz = [300, 500]
+sweep = 0.6
+glide = "line"
+q = 1.0
+rise = 0.3
+hold = 0.3
+decay = 0.08
+seconds = 1.0
+level = 0.25
+
+[[way_open.layer]]          # against the stone
+preset = "knock"
+at = 0.85
+pitch = 0.55
+stretch = 1.5
+level = 0.15
+
+# The gate shuts behind the team: a heavy door thrown to, and its bar dropping,
+# in a stone gateway.
 [went_on]
-preset = "explosion"
+energy = -24.2
 seed = 37
-pitch = 0.35
-stretch = 1.2
+echo = [[0.12, 0.3, 700], [0.27, 0.15, 500]]
+
+[[went_on.layer]]
+preset = "thud"
+pitch = 1.0
+stretch = 1.3
+
+[[went_on.layer]]
+preset = "knock"
+pitch = 0.85
+stretch = 1.5
+level = 0.8
+
+[[went_on.layer]]
+kind = "noise"
+filter = "high"
+hz = 1800
+decay = 0.004
+seconds = 0.03
+level = 0.2
+
+[[went_on.layer]]           # the slap of it
+kind = "noise"
+filter = "band"
+hz = 700
+q = 0.8
+attack = 0.002
+decay = 0.04
+seconds = 0.3
+level = 2.0
+
+[[went_on.layer]]           # the bar
+preset = "knock"
+at = 0.14
+pitch = 1.2
+level = 0.3
 
 # The lich rises at its slab, casts its hexes, raises the dead, and goes
-# down at the dawn: everyone hears each. Their `energy` holds them near the
-# other sounds' level (sim's --mix: about -25 dB), the lich's rising and the
-# dawn a little over it.
+# down at the dawn: everyone hears each, the lich's rising and the dawn a
+# little over the other sounds.
 [lich_rose]
 preset = "bell"
 seed = 41
@@ -179,36 +946,117 @@ pitch = 0.3
 stretch = 2.5
 energy = -21.0
 
+# A hex: a dry breath hissed out, falling, and something hollow under it, its
+# partials a step and a tritone apart.
 [hex]
-preset = "laser"
+energy = -27.5
 seed = 43
-pitch = 0.4
-energy = -27.0
 
+[[hex.layer]]               # the breath
+kind = "noise"
+filter = "band"
+hz = [1800, 500]
+sweep = 0.15
+q = 2.0
+attack = 0.01
+decay = 0.07
+seconds = 0.45
+
+[[hex.layer]]               # the hollow thing
+kind = "modes"
+hz = 196
+modes = [[1.0, 1.0, 0.18], [1.06, 0.9, 0.16], [1.41, 0.6, 0.12], [2.1, 0.3, 0.08]]
+attack = 0.01
+seconds = 0.7
+level = 0.09
+
+# The dead are raised: earth breaking open, stones and soil, and a low groan
+# rising out of it.
 [raised]
-preset = "jump"
+energy = -21.2
 seed = 45
-pitch = 0.35
-stretch = 1.5
-energy = -26.0
 
+[[raised.layer]]            # the earth
+kind = "grains"
+count = 22
+over = 0.4
+hz = [300, 1800]
+q = 2.0
+decay = 0.006
+each = [0.2, 0.7]
+fade = 0.25
+
+[[raised.layer]]            # the groan
+kind = "noise"
+filter = "low"
+hz = [200, 600]
+sweep = 0.3
+glide = "line"
+rise = 0.25
+decay = 0.08
+seconds = 0.7
+level = 0.7
+
+[[raised.layer]]
+kind = "thump"
+hz = [110, 60]
+decay = 0.08
+seconds = 0.5
+level = 0.05
+
+# The lich is down and the dawn comes: an organ's pipes entering one after
+# another up a chord, held and let go, a bell over the last, and the air.
 [dawn]
-preset = "powerup"
+energy = -13.7
 seed = 47
-pitch = 0.8
-stretch = 2.5
-energy = -21.0
+
+[[dawn.layer]]              # the pipes: G, C, E, G, C
+kind = "modes"
+hz = 261.63
+modes = [[1.0, 1.0, 2.0], [2.0, 0.5, 1.5], [3.0, 0.25, 1.2], [4.0, 0.1, 0.8]]
+attack = 0.25
+hold = 1.4
+release = 0.9
+notes = [[0.0, 196.0], [0.3, 261.63], [0.6, 329.63], [0.9, 392.0], [1.2, 523.25, 0.7]]
+
+[[dawn.layer]]              # the bell
+preset = "bell"
+at = 1.3
+pitch = 0.6
+level = 0.3
+
+[[dawn.layer]]              # the air
+kind = "noise"
+filter = "band"
+hz = [600, 3000]
+sweep = 1.5
+glide = "line"
+q = 0.8
+rise = 1.2
+decay = 0.5
+seconds = 2.6
+level = 0.05
 
 # A friend drops in (to play at once, or to watch until the wave ends), and
-# one leaves.
+# one leaves: a hand bell, two notes up for the one and two down for the other.
 [joined]
-preset = "pickup"
+energy = -25.3
 seed = 11
-pitch = 1.3
-energy = -26.0
+
+[[joined.layer]]
+kind = "modes"
+hz = 1174.66
+modes = [[1.0, 1.0, 0.18], [2.0, 0.3, 0.1], [2.9, 0.2, 0.06]]
+seconds = 0.8
+notes = [[0.0, 1174.66], [0.12, 1568.0]]
 
 [left]
-preset = "blip"
+energy = -27.2
 seed = 4
-pitch = 0.6
-energy = -27.0
+
+[[left.layer]]
+kind = "modes"
+hz = 1174.66
+modes = [[1.0, 1.0, 0.18], [2.0, 0.3, 0.1], [2.9, 0.2, 0.06]]
+seconds = 0.8
+notes = [[0.0, 1174.66], [0.12, 880.0, 0.8]]

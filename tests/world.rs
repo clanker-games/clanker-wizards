@@ -1040,15 +1040,48 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         World::sound_seat(&Event::Cast { by: 0, spell }, 0).expect("each cast is heard")
     }));
     let text = std::fs::read_to_string("assets/sounds.toml").unwrap();
+    // A sound's own table, `[name]`: not one of its layers, `[[name.layer]]`.
     let named: Vec<&str> = text
         .lines()
         .filter_map(|line| line.strip_prefix('[')?.strip_suffix(']'))
+        .filter(|name| !name.starts_with('['))
         .collect();
     for sound in &made {
         assert!(named.contains(sound), "{sound} is not in sounds.toml");
     }
     for sound in &named {
         assert!(made.contains(sound), "nothing makes {sound}");
+    }
+}
+
+/// The owner heard the engine's sfxr presets as "retro space arcadey"
+/// (2026-12-15): every sound is layers or a preset named for a thing.
+#[test]
+fn no_sound_is_an_arcade_preset() {
+    let text = std::fs::read_to_string("assets/sounds.toml").unwrap();
+    for (number, line) in text.lines().enumerate() {
+        let Some(preset) = line.trim().strip_prefix("preset = ") else {
+            continue;
+        };
+        let preset = preset.trim_matches('"');
+        assert!(
+            !["pickup", "laser", "explosion", "powerup", "hit", "jump", "blip"].contains(&preset),
+            "sounds.toml:{}: `{preset}` is sfxr's, an 8-bit sound",
+            number + 1
+        );
+    }
+    // The firebolt is cast most of all, so no cast or burst is louder in a
+    // second of it: its energy is the least of the spells'.
+    let energy = |name: &str| -> f32 {
+        let from = text.find(&format!("\n[{name}]\n")).expect(name);
+        let line = (text[from..].lines().skip(2))
+            .take_while(|line| !line.starts_with('['))
+            .find_map(|line| line.strip_prefix("energy = "))
+            .unwrap_or_else(|| panic!("{name} has no energy"));
+        line.parse().unwrap()
+    };
+    for other in ["frost_throw", "nova", "spark", "lance", "pot_throw", "holy", "blink", "ward"] {
+        assert!(energy("firebolt") < energy(other), "{other}");
     }
 }
 

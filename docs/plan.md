@@ -454,6 +454,20 @@
   clients reading on and off against a crowd. Screenshots of each page
   looked at. `sim fuzz` and `sim search` press start at random, so
   `next_move` shuts an open codex. Not yet seen in a window by the owner.
+- Done: the sounds as layers (2026-12-15). The owner heard the presets as
+  "a little more retro space arcadey" than wanted, and asked for the
+  firebolt 40% quieter again with "a slight wind noise overlapping with it
+  so it has more of a range and depth". All 28 sfxr sounds are now layers in
+  `assets/sounds.toml`, each written as the things that happen in it, by
+  the engine's `docs/sound-design.md`; the bells, `frost_burst` and
+  `zombie_down` were things already. The firebolt is a whoomp of flame, a
+  wind that falls for 0.8 s and two echoes: of nine versions the engine's ear
+  put each with wind over the preset and over one with no wind. Energies were set by an A-weighted measure of each sound's loudest
+  fifth of a second, to about the presets' own, the file's head says which
+  moved; `sim run --mix` over `crowd` and `every_spell` reads as it did
+  (0.35 s and 1.85 s of 15 limited, against 0.30 and 1.90), `zombie_down`
+  still the most. `tests/world.rs` keeps sfxr's presets out. Not yet heard
+  by the owner: `out/sound-old/NAME.wav` against `out/sound/NAME.wav`.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
@@ -463,7 +477,8 @@
   runs of five.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
-  each. The sounds are presets, never listened to. Measured with `sim run
+  each. The sounds were presets, never listened to (redone 2026-12-15,
+  below; the measures here are the presets'). Measured with `sim run
   --mix` (2026-12-15): one wizard casting all three at rank 0 in wave 3's
   crowd peaks at 1.46 (the window's limiter works 0.15 s of 15), and one
   at full ranks (`start=ranked`) at 2.46 (1.5 s of 15), the firebolt's

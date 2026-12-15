@@ -47,13 +47,14 @@ v0.3, dated today, and commits nothing. -->
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
 - The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button.
 - The town's houses look like houses: roofs of clay tile, thatch and slate with chimneys on their ridges, timbered fronts with doors and windows, a few of them lit by a candle inside, and a well and a horse trough in the square.
+- Every spell, hit and signal has a new sound, made of air, fire, ice, glass, bells and plucked strings in place of the arcade bleeps: a ward rings like glass and shatters, a thunderhead rolls, the gate creaks open, and a friend dropping in is two notes on a hand bell.
+- The firebolt is a soft whoomp of flame with the wind of its flight trailing away behind it, and much quieter than it was. The frost orb's and the thunderhead's throws are quieter too, and your wizard being hit is easier to hear.
 
 ## Fixes
 
 - A zombie thrown out through a gate in the hedge by a nova no longer stands outside the farm forever, leaving the wave unfinished.
 - A wizard can no longer walk out of the farm through a gate in the hedge and off the edge of the map.
 - Bolts fired along a wall now slide along it instead of bursting on it, so a Twin fan shot down a narrow lane in the town goes all the way down.
-- The firebolt's cast is quieter.
 
 # v0.1 · 2026-12-15
 
