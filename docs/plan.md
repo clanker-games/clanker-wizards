@@ -371,7 +371,11 @@
   down ends the run at once, as does coming back down with nobody else in
   play while `lone_stands` is 0 (`tests/world.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
-  12. An owner call, with what a stand-up should do to the crowd round it.
+  12. An owner call, with what a stand-up should do to the crowd round it:
+  as tuned, in wave 3's crowd of 36 (`start=crowd`), the throw-back opens
+  a ring that the crowd fills again in about half a second, and the
+  wizard is down again two seconds later (shots
+  `lone-stand-up-lying-in-the-crowd.png`, `lone-stand-up-throw-back.png`).
 - Measured (2026-12-15, playtest step 21): two bots fall in the keep or
   the crypt (middle 12 waves), a third to a half of it to bile; without
   knights, without spitters, or with `per_wizard` 0.4 they reach the lich
