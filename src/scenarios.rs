@@ -13,6 +13,7 @@ pub const STARTS: &[&str] = &[
     "breather",
     "picks",
     "storm",
+    "every_spell",
     "ranked",
     "new_spells",
     "horde",
@@ -63,6 +64,23 @@ pub fn build(world: &mut World, name: &str) {
                 wizards::bring_in(world, seat);
             }
             crowd(world, 100, 40);
+        }
+        // The storm, the four wizards holding every spell among them, each at
+        // the most of every upgrade that fits it, the starting spells' own
+        // included: for the rollback test of every spell at once.
+        "every_spell" => {
+            build(world, "storm");
+            use crate::Spell::*;
+            let hands = [
+                [Firebolt, Frost, Nova],
+                [Spark, Pot, Holy],
+                [Lance, Thunder, Blink],
+                [Ward, Firebolt, Nova],
+            ];
+            for (seat, hand) in hands.iter().enumerate() {
+                world.seats[seat].slots = hand.map(crate::Slot::of);
+            }
+            rank_up(world);
         }
         // The crowd, with every wizard's spells at the most of every upgrade
         // that fits them: for screenshots of the upgrades, and the stress

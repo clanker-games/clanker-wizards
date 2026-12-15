@@ -257,6 +257,11 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: a rollback test of every spell at once (2026-12-15,
+  `tests/rollback.rs`): start `every_spell`, the storm's crowd with the
+  four wizards holding all ten spells among them at full ranks (Burst, Rime
+  and Pull included), four clients over a late, lossy link, each ending on
+  the world `sim` gives. Screenshot `every-spell-at-full-ranks-four-wizards.png`.
 - Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
   its halo and tail still glowing below, so a ring of hexes reads over
   burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the

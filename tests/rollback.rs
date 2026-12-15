@@ -228,6 +228,45 @@ fn four_wizards_picking_at_once_end_on_the_world_sim_gives() {
 }
 
 #[test]
+fn every_spell_at_its_most_ranks_ends_on_the_world_sim_gives() {
+    // Four wizards holding all ten spells among them at full ranks, Burst,
+    // Rime and Pull among them, in the storm's crowd: bolts that burst, ice
+    // and fire and holy ground on the ground, novas that pull then throw,
+    // clouds, blinks and wards, every one stepped again as the link is late.
+    let tuning = Tuning {
+        start: "every_spell".into(),
+        ..Tuning::default()
+    };
+    let end = 600;
+    let hub = PacketHub::new(SEATS as u32, 14, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+    }
+    assert_eq!(state.in_play().count(), 4);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+}
+
+#[test]
 fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
     // The lich's wave from its first step: its hexes in the air, the dead it
     // raises from graves, and four wizards walking and casting through it.
