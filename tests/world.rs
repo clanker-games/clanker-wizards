@@ -733,3 +733,31 @@ fn a_cast_aimed_while_the_view_shakes_goes_where_the_pointer_was_drawn() {
         "aimed at {aim:?}, not {target:?}"
     );
 }
+
+#[test]
+fn a_friend_down_off_the_screen_is_pointed_to_in_their_robe_s_color() {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let arrows = |world: &World| {
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        list.tagged("friend_arrow").count()
+    };
+    // Up and far off: nothing to point to.
+    let far = world.bounds().right() - 20.0 - world.seats[1].wizard.center().x;
+    world.seats[1].wizard.body.x += far as i32;
+    assert!(on_screen(&world, world.seats[1].wizard.center()).0 > 320);
+    assert_eq!(arrows(&world), 0);
+    // Down and far off: three strokes and a heart.
+    world.seats[1].wizard.down = true;
+    world.seats[1].wizard.hearts = 0;
+    assert_eq!(arrows(&world), 4);
+    // Down beside seat 0, on the screen: no arrow, the wizard shows.
+    world.seats[1].wizard.body = world.seats[0].wizard.body;
+    assert_eq!(arrows(&world), 0);
+    // Seat 0 is never pointed to itself.
+    world.seats[1].wizard.down = false;
+    world.seats[0].wizard.down = true;
+    world.seats[0].wizard.body.x += far as i32;
+    assert_eq!(arrows(&world), 0);
+}

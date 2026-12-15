@@ -257,6 +257,13 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: an arrow to a friend who is down off the screen (2026-12-15), in
+  their robe's color with a heart at its foot, at the edge as the way's
+  arrow is, so whoever is up knows where to go to stand them up
+  (`tests/world.rs`). Screenshot `a-friend-down-off-the-screen-pointed-to.png`.
+- Done: a run-out slow is forgotten (2026-12-15): a zombie chilled hard
+  once no longer takes a later, milder slow at the old share
+  (`zombies::chill`).
 - Done: a hurt wizard's view shakes (2026-12-15): up to 2 pixels for 12
   steps, twice as long when it goes down, only that player's view, and none
   with `[wizard] shake = 0`. The shake is the world's (`Wizard::shake`), and

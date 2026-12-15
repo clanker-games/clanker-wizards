@@ -446,24 +446,51 @@ fn way_arrow(world: &World, seat: usize, d: &mut DrawList) {
         middle += world.map.cell_rect(*cell).center();
     }
     let on = middle / way.len() as f32 - camera_of(world, seat);
-    let screen = Rect::new(0.0, 11.0, CANVAS_W, 158.0);
+    edge_arrow(on, Color::hex(0xe0b040), ("way_arrow", 0), d);
+}
+
+/// For each friend who is down and off the screen, an arrow in their robe's
+/// color at the screen's edge that points to them, with a heart at its foot,
+/// so whoever is up knows where to go to stand them up.
+fn friend_arrows(world: &World, seat: usize, d: &mut DrawList) {
+    let camera = camera_of(world, seat);
+    for (index, friend) in world.in_play() {
+        if index == seat || !friend.wizard.down {
+            continue;
+        }
+        let on = friend.wizard.center() - camera;
+        if let Some(foot) = edge_arrow(on, ROBE_COLORS[index], ("friend_arrow", index as u32), d) {
+            d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), HEART)
+                .tag("friend_arrow", index as u32);
+        }
+    }
+}
+
+/// The part of the canvas between the bars, where the map shows.
+const MAP_SCREEN: Rect = Rect::new(0.0, 11.0, CANVAS_W, 158.0);
+
+/// An arrow at the screen's edge pointing to `on`, a point on the canvas,
+/// when it is off the map's part of the screen. Gives the arrow's foot.
+fn edge_arrow(on: Vec2, color: Color, tag: (&'static str, u32), d: &mut DrawList) -> Option<Vec2> {
+    let screen = MAP_SCREEN;
     if screen.contains(on) {
-        return;
+        return None;
     }
     let center = screen.center();
-    let way_to = (on - center).normalized();
+    let to = (on - center).normalized();
     let edge = vec2(
-        (center.x + way_to.x * 150.0).clamp(8.0, CANVAS_W - 8.0),
-        (center.y + way_to.y * 150.0).clamp(19.0, 161.0),
+        (center.x + to.x * 150.0).clamp(8.0, CANVAS_W - 8.0),
+        (center.y + to.y * 150.0).clamp(19.0, 161.0),
     );
-    let side = vec2(-way_to.y, way_to.x);
-    let tip = edge + way_to * 5.0;
-    let color = Color::hex(0xe0b040);
-    d.line(tip, edge - way_to * 3.0 + side * 4.0, color)
-        .tag("way_arrow", 0);
-    d.line(tip, edge - way_to * 3.0 - side * 4.0, color)
-        .tag("way_arrow", 0);
-    d.line(tip, edge - way_to * 6.0, color).tag("way_arrow", 0);
+    let side = vec2(-to.y, to.x);
+    let tip = edge + to * 5.0;
+    let (kind, index) = tag;
+    d.line(tip, edge - to * 3.0 + side * 4.0, color)
+        .tag(kind, index);
+    d.line(tip, edge - to * 3.0 - side * 4.0, color)
+        .tag(kind, index);
+    d.line(tip, edge - to * 6.0, color).tag(kind, index);
+    Some(edge - to * 8.0)
 }
 
 fn centered(d: &mut DrawList, y: f32, text: String, scale: u32, color: Color) {
@@ -607,6 +634,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             slot_ranks(d, at, &own.slots[slot], glow, slot as u32);
         }
     }
+
+    friend_arrows(world, seat, d);
 
     // A word in the middle when the run changes.
     if own.watching {
