@@ -208,6 +208,37 @@ splash = 9.0
 share = 0.25
 front = 60.0
 
+# The lich, the crypt's last wave (lich.rs): it rises at its slab once the
+# crypt's waves are held, never at a gate, so `from` and the shares are 0.
+# Spells do not throw it.
+[zombie.lich]
+health = 30.0
+speed = 12.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 120.0
+
+# What the lich casts: it stands once a wizard is within `range` and casts
+# when one is within half as far again, every `wait` steps, a ring of `ring`
+# hexes and a fan of `fan` across `fan_wide` degrees at the nearest by turns.
+# Hexes fly `hex_speed` pixels a second for `hex_life` steps, or to a wall.
+# Every `raise_wait` steps it raises up to `raise` of the dead that fell in
+# the crypt, where they fell, the newest first. When it goes down, the dawn
+# lasts `dawn` steps before the run starts again.
+[zombie.cast]
+range = 96.0
+wait = 100
+ring = 12
+fan = 5
+fan_wide = 50.0
+hex_speed = 60.0
+hex_life = 240
+raise_wait = 360
+raise = 4
+dawn = 720
+
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
 base = 8
@@ -295,16 +326,19 @@ weight = 1
 # The run's chapters: the waves each holds before the way on opens (0: it
 # never does), the steps the way waits on the team once one wizard stands in
 # it before it takes in the rest, and the lead-in of the next chapter. The
-# crypt has no way on: it is held till the team falls (the lich is M7's).
+# crypt has no way on: after its waves comes the lich's (0: none, and the
+# crypt is held till the team falls).
 # Each chapter is darker than the one before: the town's night, the keep's
-# and the crypt's take the place of the farm's dusk (`ambient`).
+# and the crypt's take the place of the farm's dusk (`ambient`); when the
+# lich is down the dark lifts to `dawn_ambient`.
 [chapters]
 farm = 3
 town = 4
 keep = 4
-crypt = 0
+crypt = 3
 town_ambient = "#3a3a5c"
 keep_ambient = "#2e2a46"
 crypt_ambient = "#262238"
+dawn_ambient = "#8a6e78"
 gather = 300
 lead = 300

@@ -279,9 +279,14 @@ struct Run {
     bitten: u32,
     by_bile: u32,
     spells: Vec<String>,
+    /// Whether the lich went down: the run won; and the steps from when it
+    /// rose to when it went down or the team fell.
+    won: bool,
+    lich: u32,
 }
 
-/// Plays the farm with `seats` bots from wave 1 to the first fall.
+/// Plays a run with `seats` bots from wave 1 to the first fall, or to the
+/// dawn when the lich goes down.
 fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut world = World::new(seed, tuning);
     let mut bots: Vec<Bot> = (0..SEATS)
@@ -294,6 +299,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut picks = 0;
     let mut steps = 0;
     let (mut bitten, mut by_bile) = (0, 0);
+    let (mut rose, mut lich) = (None, 0);
     while steps < MOST_STEPS {
         let inputs: Vec<Input> = (0..SEATS)
             .map(|seat| {
@@ -320,9 +326,13 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
                 _ => splashing = false,
             }
         }
+        if events.contains(&Event::LichRose) {
+            rose = Some(steps);
+        }
         events.clear();
         steps += 1;
-        if world.waves.phase == Phase::Fallen {
+        if matches!(world.waves.phase, Phase::Fallen | Phase::Dawn) {
+            lich = rose.map_or(0, |rose| steps - rose);
             break;
         }
     }
@@ -345,6 +355,8 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         bitten,
         by_bile,
         spells,
+        won: world.waves.won > 0,
+        lich,
     }
 }
 
@@ -423,8 +435,12 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
         for seed in 1..=5 {
             let run = play(seed, seats, tuning(), picking);
             println!(
-                "  {seats:7}  {seed:4}  {:4}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {}",
-                run.held,
+                "  {seats:7}  {seed:4}  {:>8}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {}",
+                match (run.won, run.lich) {
+                    (true, lich) => format!("{}W{}s", run.held, lich / 60),
+                    (false, 0) => run.held.to_string(),
+                    (false, lich) => format!("{}L{}s", run.held, lich / 60),
+                },
                 run.steps as f32 / 3600.0,
                 run.downed,
                 run.revives,

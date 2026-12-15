@@ -3,7 +3,8 @@
 # the keep's tower in the north, which shut behind it. A flagged nave runs
 # north to south between pillars, with side chapels of tombs to the west and
 # east; candles light it. The dead come up by the chapels' far ends (z) and
-# the south door (Z), and the lich's slab stands at the nave's south end.
+# the south door (Z), and the lich's slab stands at the nave's south end,
+# where it rises (L).
 
 kind slab
 
@@ -23,6 +24,7 @@ legend T = paving + torch
 legend z = slab + gate
 legend Z = paving + gate
 legend G = wall + shut_gate
+legend L = paving + lich
 ####################GG####################
 #......#........:T::::::T:........#......#
 #.###..#........:::@::@:::........#..###.#
@@ -44,7 +46,7 @@ z...............:T::::::T:...............z
 #......#........::::::::::........#......#
 #..t............::::::::::............t..#
 #..............#::::::::::#..............#
-#...............::::::::::...............#
+#...............::::L:::::...............#
 #.###..#........:::####:::........#..###.#
 #......#........:T::::::T:........#......#
 #......#........::::::::::........#......#

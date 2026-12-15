@@ -60,9 +60,14 @@ pub enum Kind {
     Spitter,
     /// Armored in front: hit it from the side or behind.
     Knight,
+    /// The crypt's last wave: stands off and casts back, and raises the
+    /// fallen. It never comes in at a gate (`lich.rs`).
+    Lich,
 }
 
 impl Kind {
+    /// The kinds that come in at the gates: not the lich, which rises at its
+    /// slab.
     pub const ALL: [Kind; 5] = [
         Kind::Walker,
         Kind::Runner,
@@ -79,6 +84,7 @@ impl Kind {
             Kind::Brute => "brute",
             Kind::Spitter => "spitter",
             Kind::Knight => "knight",
+            Kind::Lich => "lich",
         }
     }
 
@@ -87,7 +93,9 @@ impl Kind {
     /// in it. Its bulk is in its sprite, its shadow and the room it keeps.
     pub fn size(self) -> (i32, i32) {
         match self {
-            Kind::Walker | Kind::Brute | Kind::Spitter | Kind::Knight => (ZOMBIE_W, ZOMBIE_H),
+            Kind::Walker | Kind::Brute | Kind::Spitter | Kind::Knight | Kind::Lich => {
+                (ZOMBIE_W, ZOMBIE_H)
+            }
             Kind::Runner => (5, 4),
         }
     }
@@ -97,7 +105,7 @@ impl Kind {
         match self {
             Kind::Walker | Kind::Spitter => 6,
             Kind::Runner => 5,
-            Kind::Brute => 10,
+            Kind::Brute | Kind::Lich => 10,
             Kind::Knight => 8,
         }
     }
@@ -108,7 +116,7 @@ impl Kind {
         match self {
             Kind::Walker | Kind::Spitter => APART / 2.0,
             Kind::Runner => 3.0,
-            Kind::Brute | Kind::Knight => 4.0,
+            Kind::Brute | Kind::Knight | Kind::Lich => 4.0,
         }
     }
 
@@ -119,13 +127,14 @@ impl Kind {
             Kind::Runner => 9,
             Kind::Brute => 15,
             Kind::Knight => 14,
+            Kind::Lich => 19,
         }
     }
 
     /// How near its middle comes to a wizard's to bite.
     pub fn bite_reach(self) -> f32 {
         match self {
-            Kind::Brute => BITE_REACH + 2.0,
+            Kind::Brute | Kind::Lich => BITE_REACH + 2.0,
             _ => BITE_REACH,
         }
     }
@@ -137,6 +146,7 @@ impl Kind {
             Kind::Runner => 5,
             Kind::Brute => 16,
             Kind::Spitter => 12,
+            Kind::Lich => 18,
         }
     }
 }
@@ -276,6 +286,12 @@ pub struct Zombie {
     /// Steps left of the glint of a hit that its armor took.
     #[serde(default)]
     pub clink: u32,
+    /// The lich's casts so far, and its steps until it may raise the dead;
+    /// its steps until it may cast are in `spit`.
+    #[serde(default)]
+    pub casts: u32,
+    #[serde(default)]
+    pub raise: u32,
 }
 
 impl Zombie {
@@ -308,6 +324,8 @@ impl Zombie {
             facing_left: false,
             spit: 0,
             clink: 0,
+            casts: 0,
+            raise: 0,
         }
     }
 
@@ -450,8 +468,14 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             index += 1;
             continue;
         }
-        let (by, id, feet) = (zombie.last_by, zombie.id, zombie.feet());
-        world.bursts.push(Burst::new(DUST, feet, tick, id));
+        let (by, id, feet, kind) = (zombie.last_by, zombie.id, zombie.feet(), zombie.kind);
+        let fall = if kind == Kind::Lich {
+            crate::lich::FALL
+        } else {
+            DUST
+        };
+        world.bursts.push(Burst::new(fall, feet, tick, id));
+        crate::lich::grave(world, kind, feet);
         world.waves.downed += 1;
         events.push(Event::ZombieDown { by, zombie: id });
         world.zombies.remove(index);
@@ -494,6 +518,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     walk(world);
     spit(world, events);
     fly_bile(world, events);
+    crate::lich::step(world, events);
     bite(world, events);
 }
 
@@ -536,6 +561,8 @@ fn walk(world: &mut World) {
         let chase = match (&field, world.map.cell_at(*center)) {
             // A spitter in range stands and spits.
             _ if zombie.kind == Kind::Spitter && near <= tuning.spit.range => Vec2::ZERO,
+            // So does the lich, and casts.
+            _ if zombie.kind == Kind::Lich && near <= tuning.cast.range => Vec2::ZERO,
             (Some(field), Some(cell)) => match field.step_from(cell) {
                 Some(next) => (world.map.cell_rect(next).center() - *center).normalized(),
                 // On a wizard's own cell: straight at the nearest there.
@@ -587,6 +614,10 @@ fn walk(world: &mut World) {
     let bounds = world.bounds();
     for (zombie, want) in world.zombies.iter_mut().zip(wants) {
         zombie.vel += (want - zombie.vel) * TURN;
+        // Spells do not throw the lich.
+        if zombie.kind == Kind::Lich {
+            zombie.knock = Vec2::ZERO;
+        }
         let moved = zombie.vel + zombie.knock;
         zombie.knock *= KNOCK_KEEP;
         if zombie.knock.length() < 1.0 {

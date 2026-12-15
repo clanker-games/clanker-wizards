@@ -267,7 +267,9 @@ The undead are the only green in the palette. M1 has the walker; the runner
 and the brute are built (2026-12-15) and come from waves 5 and 6, in the
 town; the spitter and the bone knight are built too, and come from waves 9
 and 10, in the keep (the town holds waves 4 to 7, the keep from 8). The lich
-is to come:
+is built too (2026-12-15), wave 15, the crypt's fourth: it stands off and
+casts rings and fans of hexes, raises the dead where they fell, and takes
+them with it when it goes down, and the run ends in the dawn:
 
 | Zombie | Chapter | What it does |
 |---|---|---|
@@ -293,6 +295,6 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | How many waves a chapter | 3 on the farm, 4 later |
 | Does a lone wizard get a free stand-up | no |
 | Can a wizard swap which slot a spell is in at a breather | not in M2: a new spell goes where the player says |
-| Does a run end after the crypt, or go on endless | ends, with an endless mode later |
+| Does a run end after the crypt, or go on endless | ends in the dawn when the lich is down (built); `crypt = 0` is endless |
 | Does friendly fire hurt | no |
 | Do picks show for the others to see | yes, as a line in the HUD |

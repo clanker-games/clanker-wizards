@@ -157,3 +157,28 @@ preset = "explosion"
 seed = 37
 pitch = 0.35
 stretch = 1.2
+
+# The lich rises at its slab, casts its hexes, raises the dead, and goes
+# down at the dawn: everyone hears each.
+[lich_rose]
+preset = "bell"
+seed = 41
+pitch = 0.3
+stretch = 2.5
+
+[hex]
+preset = "laser"
+seed = 43
+pitch = 0.4
+
+[raised]
+preset = "jump"
+seed = 45
+pitch = 0.35
+stretch = 1.5
+
+[dawn]
+preset = "powerup"
+seed = 47
+pitch = 0.8
+stretch = 2.5

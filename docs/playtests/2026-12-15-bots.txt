@@ -133,6 +133,17 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    about fifteen waves, the crypt's three and a last one, so four
    wizards would reach the lich as the bots play now; one and two not.
 
+10. The lich (wave 15, after the crypt's three), its health grown for the
+    wizards as a wave's size is.
+    with picks:  1 wizard middle 10; 2 wizards 12 (9 to 12), neither
+                 reaches the lich; 4 wizards beat it in all five runs,
+                 in 59, 75, 102, 108 and 118 seconds
+    no picks:    1 wizard 7; 2 wizards 6; 4 wizards 9
+    Read: the bots do not step round hexes, and four still win easily:
+    the lich may want more health for four, or the crypt's waves are
+    the real test. A play will tell; levers in `[zombie.lich]` and
+    `[zombie.cast]`.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

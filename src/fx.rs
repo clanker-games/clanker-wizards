@@ -15,6 +15,17 @@ use crate::{Kind, World, zombies};
 pub const MOST_BURN_LIGHTS: usize = 24;
 pub const MOST_BLAST_LIGHTS: usize = 40;
 
+/// The lich's hexes: a violet halo round a sickly pale core, so they read as
+/// the dead's and not a wizard's arcane.
+pub const HEX: [Color; 3] = [
+    Color::hex(0x7a2aa8),
+    Color::hex(0xc070e8),
+    Color::hex(0xe0f0a0),
+];
+
+/// The most hexes that light the dark: the rest only glow.
+pub const MOST_HEX_LIGHTS: usize = 16;
+
 /// Bile: dark, its glow, and its pale core. Its own sickly green, apart from
 /// the spells' colors.
 pub const BILE: [Color; 3] = [
@@ -185,6 +196,22 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("bile_light", bile.id);
     }
+    for hex in world.hexes.iter().take(MOST_HEX_LIGHTS) {
+        d.light(hex.pos, 14.0, HEX[1])
+            .bands(3)
+            .dither()
+            .tag("hex_light", hex.id);
+    }
+    // The lich's staff burns violet, brighter as it is about to cast.
+    if let Some(lich) = crate::lich::lich(world) {
+        let tip = crate::lich::staff_tip(lich);
+        let soon = 1.0 - lich.spit.min(30) as f32 / 30.0;
+        d.light(tip, 30.0 + 14.0 * soon, HEX[1])
+            .bands(4)
+            .dither()
+            .shadows(&world.map)
+            .tag("lich_light", lich.id);
+    }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
         d.light(orb.pos(), 18.0 + pulse, colors_of(orb.spell)[1])
@@ -298,6 +325,34 @@ pub fn glow(d: &mut DrawList, world: &World) {
             BILE[2],
         )
         .tag("bile", bile.id);
+    }
+
+    // Hexes: a pale core in a violet halo, with a short tail behind.
+    for hex in &world.hexes {
+        let back = hex.vel.normalized();
+        for step in 1..=3u32 {
+            let at = hex.pos - back * (2.0 * step as f32);
+            d.rect(Rect::centered(at, 1.0, 1.0), HEX[0])
+                .blend(Blend::Add)
+                .tag("hex", hex.id);
+        }
+        let pulse = if (tick / 4).wrapping_add(hex.id).is_multiple_of(2) {
+            2.5
+        } else {
+            2.0
+        };
+        d.circle(hex.pos, pulse, HEX[0]).tag("hex", hex.id);
+        d.circle(hex.pos, 1.5, HEX[1]).tag("hex", hex.id);
+        d.rect(Rect::centered(hex.pos, 1.0, 1.0), HEX[2])
+            .tag("hex", hex.id);
+    }
+    // The lich's staff tip, and a gathering spark there before it casts.
+    if let Some(lich) = crate::lich::lich(world) {
+        let tip = crate::lich::staff_tip(lich);
+        let size = if lich.spit < 20 { 3.0 } else { 2.0 };
+        d.circle(tip, size, HEX[0]).tag("lich_staff", lich.id);
+        d.rect(Rect::centered(tip, 1.0, 1.0), HEX[2])
+            .tag("lich_staff", lich.id);
     }
 
     // A knight's armor that took a hit: a glint off its front.

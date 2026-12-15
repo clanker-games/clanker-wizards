@@ -72,6 +72,10 @@ pub const BONE: Color = Color::hex(0xefe6cf);
 pub const HEART: Color = Color::hex(0xc8524a);
 pub const HEART_GONE: Color = Color::hex(0x3e3d57);
 pub const DIM: Color = Color::hex(0x636381);
+/// The lich's own violet, for its name and its health.
+pub const LICH: Color = Color::hex(0xc070e8);
+/// The dawn's gold.
+pub const DAWN: Color = Color::hex(0xe0b040);
 
 /// The bar of keys at the bottom. When three long spell words leave no room,
 /// walking goes first: every button that casts keeps its word.
@@ -439,6 +443,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             waves.wave + 1,
             seconds(waves.timer)
         ),
+        Phase::Wave if waves.last => format!("WAVE {}  THE LICH", waves.wave),
         Phase::Wave => {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
@@ -453,6 +458,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             format!("TO THE GATE  ALL GO IN {}", seconds(left))
         }
         Phase::Way => format!("{} IS OPEN", chapters::chapter(world).way),
+        Phase::Dawn => format!("THE DAWN  {} WAVES HELD", waves.wave),
     };
     d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
 
@@ -491,6 +497,24 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             .tag("teammate", index as u32);
     }
 
+    // The lich's health, under the top line while it stands.
+    let mut below = 12.0;
+    if let Some(lich) = crate::lich::lich(world) {
+        let most = crate::lich::health_for(world).max(1);
+        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
+        d.rect(
+            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
+            INK,
+        )
+        .tag("lich_bar", 1);
+        d.text(vec2(bar.x - 40.0, 13.0), "LICH".to_string(), LICH)
+            .tag("lich_bar", 0);
+        let left = (bar.w * lich.health.min(most) as f32 / most as f32).ceil();
+        d.rect(Rect::new(bar.x, bar.y, left, bar.h), LICH)
+            .tag("lich_bar", 2);
+        below = 22.0;
+    }
+
     // What a teammate took off its card, for a few seconds: the newest.
     let newest = (world.seats.iter().enumerate())
         .filter(|(index, slot)| *index != seat && slot.here)
@@ -500,11 +524,11 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     if let Some((index, took)) = newest {
         let line = format!("{} TOOK {}", NAMES[index], took.choice.name());
         let x = ((CANVAS_W - 8.0 * line.len() as f32) / 2.0).floor();
-        let band = Rect::new(x - 4.0, 12.0, 8.0 * line.len() as f32 + 8.0, 11.0);
+        let band = Rect::new(x - 4.0, below, 8.0 * line.len() as f32 + 8.0, 11.0);
         d.rect(band, INK.with_alpha(170)).tag("took", index as u32);
-        d.text(vec2(x + 1.0, 15.0), line.clone(), INK)
+        d.text(vec2(x + 1.0, below + 3.0), line.clone(), INK)
             .tag("took", index as u32);
-        d.text(vec2(x, 14.0), line, ROBE_COLORS[index])
+        d.text(vec2(x, below + 2.0), line, ROBE_COLORS[index])
             .tag("took", index as u32);
     }
 
@@ -539,6 +563,16 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         centered(d, 72.0, "THIS WAVE ENDS".to_string(), 1, BONE);
     } else {
         match waves.phase {
+            Phase::Wave if waves.last && waves.in_phase < 150 => {
+                centered(d, 52.0, "THE LICH RISES".to_string(), 2, LICH);
+                centered(
+                    d,
+                    76.0,
+                    "STRIKE IT DOWN AND THE DEAD FALL".to_string(),
+                    1,
+                    BONE,
+                );
+            }
             Phase::Wave if waves.in_phase < 100 => {
                 centered(d, 52.0, format!("WAVE {}", waves.wave), 2, BONE);
             }
@@ -566,6 +600,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 );
                 let again = waves.timer.div_ceil(60);
                 centered(d, 76.0, format!("AGAIN IN {again}"), 1, BONE);
+            }
+            Phase::Dawn => {
+                centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
+                centered(d, 76.0, format!("{} WAVES HELD", waves.wave), 1, BONE);
+                let again = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
             }
             _ => {}
         }

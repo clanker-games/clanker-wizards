@@ -58,6 +58,8 @@ pub struct ChaptersTuning {
     pub town_ambient: Color,
     pub keep_ambient: Color,
     pub crypt_ambient: Color,
+    /// What the dark lifts to when the lich is down.
+    pub dawn_ambient: Color,
 }
 
 impl ChaptersTuning {
@@ -74,14 +76,30 @@ impl ChaptersTuning {
 
 /// The light over the chapter the team is in where no lamp reaches: the
 /// farm's dusk, the town's night, the keep's darker night, the crypt's dark.
+/// In the dawn, the dark lifts toward `dawn_ambient` over its first
+/// `DAWN_RISE` steps.
 pub fn ambient(world: &World) -> Color {
-    match world.chapter {
+    let dark = match world.chapter {
         0 => world.tuning.ambient,
         1 => world.tuning.chapters.town_ambient,
         2 => world.tuning.chapters.keep_ambient,
         _ => world.tuning.chapters.crypt_ambient,
+    };
+    if world.waves.phase != Phase::Dawn {
+        return dark;
     }
+    let t = (world.waves.in_phase as f32 / DAWN_RISE as f32).min(1.0);
+    let dawn = world.tuning.chapters.dawn_ambient;
+    let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
+    Color::rgb(
+        mix(dark.r, dawn.r),
+        mix(dark.g, dawn.g),
+        mix(dark.b, dawn.b),
+    )
 }
+
+/// The steps the dark takes to lift in the dawn.
+pub const DAWN_RISE: u32 = 240;
 
 /// The chapter the team is in.
 pub fn chapter(world: &World) -> &'static Chapter {
@@ -180,6 +198,8 @@ pub fn load(world: &mut World) {
     world.bolts.clear();
     world.orbs.clear();
     world.biles.clear();
+    world.hexes.clear();
+    world.graves.clear();
     world.patches.clear();
     world.blasts.clear();
 }

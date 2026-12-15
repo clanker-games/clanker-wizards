@@ -50,6 +50,7 @@ v0.3, dated today, and commits nothing. -->
 - Hold the farm for three waves and the road to town opens in its east wall. Walk through together, or the rest come along a few seconds after the first one gets there. The gate shuts behind you and the town's waves begin.
 - Hold the town for four waves and the way up to the keep opens at the north end of the high street. In the keep, zombies come at you from two sides, by the front gate and by the postern, and braziers light its yard.
 - Hold the keep for four waves and its tower's door opens on the stairs down to the crypt, the darkest place yet, where the dead come up from the side chapels.
+- After the crypt's third wave the lich rises at the slab: it stands off and casts rings and fans of hexes, and raises the dead where they fell. Strike it down and the dead fall with it, the dawn comes, and the run is won.
 
 ## Interface
 

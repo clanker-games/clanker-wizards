@@ -205,6 +205,25 @@
   open. `sim check` of `start=way` walking into the way (1,300 frames, the
   move to the town at frame 797) holds its determinism and restores at every
   frame.
+- Done: M7's second half, the lich and the end of a run (2026-12-15,
+  overnight, by the agent's own choice; design.md's one line on the lich
+  made whole in `lich.rs`). The crypt holds three waves; the fourth, wave
+  15, is the lich's: a wave as any other, and the lich rises at its slab
+  (`L` in `crypt.map`). It walks in until a wizard is within 96 pixels,
+  stands there and casts every 100 steps, a ring of 12 hexes and a fan of 5
+  at the nearest by turns, each ring turned half a gap from the last; a hex
+  wounds a wizard it meets and throws it a little, and fades at a wall.
+  Every 6 seconds it raises up to 4 of the dead that fell in the crypt,
+  where they fell, the newest first. Spells do not throw it. Its health is
+  30 walkers' of the wave, grown for each wizard past the first as a wave
+  is, and shows as a bar under the top line. When it goes down every zombie
+  goes down with it, the wave is held, and the run ends in the dawn: the
+  dark lifts to `dawn_ambient` over four seconds, THE DAWN and the waves
+  held show for twelve, and a new run starts at the farm. `crypt = 0` keeps
+  the old endless crypt. Starts `lich` and `dawn`. Bots: one wizard 10, two
+  12 (both fall in the crypt's waves), four beat the lich in all five runs,
+  in 59 to 118 seconds (step 10 of the playtest file). Not yet played in a
+  window, nor its sounds heard.
 - Done: M7's first half, the crypt (2026-12-15, overnight, by the agent's
   own choice). The keep now holds four waves (8 to 11); then its tower's
   door opens as the way down. `crypt.map`, 42 by 26 cells, the smallest and
@@ -220,12 +239,10 @@
   25, the crypt), step 9 of the playtest file. Not yet played in a window.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
-- Next: a play in a window of the run as it now goes, farm, town, keep and
-  crypt, with the new kinds and M3's spells. Then M7's second half: the
-  lich's last wave and the end of a run and its screen, which design.md
-  leaves to be designed (what the lich casts, how it raises the fallen). The
-  bots: one wizard falls in the keep, two reach the crypt, four end there
-  about wave 19.
+- Next: a play in a window of a whole run, farm to dawn, with the new kinds,
+  M3's spells and the lich: whether its hexes can be read and stepped round,
+  and whether four players beat it as easily as four bots do. Then M8. The
+  bots: one wizard falls in the keep, two in the crypt, four reach the dawn.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -325,8 +342,8 @@ light, and the kinds starting by chapter rather than by wave, still to do.
 
 ### M7: the crypt and the end
 
-Chapter 4, the lich, the end of a run and its screen. The crypt's map and
-the way down to it done 2026-12-15; the lich and the end still to do.
+Chapter 4, the lich, the end of a run and its screen. Done 2026-12-15: the
+crypt and the way down to it, then the lich's wave and the dawn.
 
 ### M8: a release
 

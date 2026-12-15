@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod chapters;
 pub mod fx;
+pub mod lich;
 pub mod picks;
 pub mod scenarios;
 pub mod spells;
@@ -256,9 +257,11 @@ pub struct ZombieTuning {
     pub brute: zombies::KindTuning,
     pub spitter: zombies::KindTuning,
     pub knight: zombies::KindTuning,
-    /// What a spitter's bile does, and a knight's armor.
+    pub lich: zombies::KindTuning,
+    /// What a spitter's bile does, a knight's armor, and what the lich casts.
     pub spit: zombies::SpitTuning,
     pub armor: zombies::ArmorTuning,
+    pub cast: lich::CastTuning,
 }
 
 impl ZombieTuning {
@@ -270,6 +273,7 @@ impl ZombieTuning {
             Kind::Brute => Some(&self.brute),
             Kind::Spitter => Some(&self.spitter),
             Kind::Knight => Some(&self.knight),
+            Kind::Lich => Some(&self.lich),
         }
     }
 }
@@ -394,6 +398,14 @@ pub enum Event {
     /// A spitter spat, and its bile landed.
     Spat,
     Splat,
+    /// The lich rose at its slab, cast, raised `dead` of the fallen, and
+    /// went down, and the run ended in the dawn.
+    LichRose,
+    Hexed,
+    Raised {
+        dead: u32,
+    },
+    LichDown,
     /// Seat `by` took `choice` off its card; a new spell went in `slot`.
     Picked {
         by: u32,
@@ -422,6 +434,11 @@ pub struct World {
     /// Spitters' bile in the air.
     #[serde(default)]
     pub biles: Vec<zombies::Bile>,
+    /// The lich's hexes in the air, and where the dead fell for it to raise.
+    #[serde(default)]
+    pub hexes: Vec<lich::Hex>,
+    #[serde(default)]
+    pub graves: Vec<Vec2>,
     /// Fire and holy rings on the ground.
     pub patches: Vec<Patch>,
     /// Flashes of light where a spell burst, for show.
@@ -536,6 +553,8 @@ impl Game for World {
             bolts: Vec::new(),
             orbs: Vec::new(),
             biles: Vec::new(),
+            hexes: Vec::new(),
+            graves: Vec::new(),
             patches: Vec::new(),
             blasts: Vec::new(),
             bursts: Vec::new(),
@@ -630,6 +649,10 @@ impl Game for World {
             Event::WayOpen { .. } => Some("way_open"),
             Event::WentOn { .. } => Some("went_on"),
             Event::Splat => Some("splat"),
+            Event::LichRose => Some("lich_rose"),
+            Event::Hexed => Some("hex"),
+            Event::Raised { .. } => Some("raised"),
+            Event::LichDown => Some("dawn"),
             _ => None,
         }
     }
@@ -680,6 +703,18 @@ impl Game for World {
                     zombie.id, zombie.body.x, zombie.body.y
                 ));
             }
+        }
+        if self.hexes.len() > lich::MOST_HEXES || self.graves.len() > lich::MOST_GRAVES {
+            return Err(format!(
+                "{} hexes and {} graves, more than {} and {}",
+                self.hexes.len(),
+                self.graves.len(),
+                lich::MOST_HEXES,
+                lich::MOST_GRAVES
+            ));
+        }
+        if self.zombies.iter().filter(|z| z.kind == Kind::Lich).count() > 1 {
+            return Err("two liches".to_string());
         }
         if self.biles.len() > zombies::MOST_BILES {
             return Err(format!(

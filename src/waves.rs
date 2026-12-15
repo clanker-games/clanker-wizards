@@ -1,11 +1,11 @@
 //! The run: a lead-in, waves of zombies at the gates, a breather after each
-//! wave held, and a fall when every wizard is down, after which the section is
-//! played again from wave 1.
+//! wave held, and a fall when every wizard is down, or the dawn when the lich
+//! is down, after which the run is played again from wave 1.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, chapters, picks, wizards};
+use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, chapters, lich, picks, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +22,9 @@ pub enum Phase {
     /// The chapter's waves are held and the way to the next is open, until
     /// the team goes through it.
     Way,
+    /// The lich is down and the run is won: the dawn, until the run starts
+    /// again when the timer ends.
+    Dawn,
 }
 
 /// The run's waves, and what has happened in it, for goals and tests.
@@ -59,6 +62,12 @@ pub struct Waves {
     /// Steps since the first wizard stood in the open way, 0 before.
     #[serde(default)]
     pub gathering: u32,
+    /// Whether the wave on now, or last, is the lich's, the run's last.
+    #[serde(default)]
+    pub last: bool,
+    /// Runs won, over the whole game.
+    #[serde(default)]
+    pub won: u32,
 }
 
 impl Waves {
@@ -81,6 +90,8 @@ impl Waves {
             revives: 0,
             chapter_from: 0,
             gathering: 0,
+            last: false,
+            won: 0,
         }
     }
 
@@ -121,6 +132,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             {
                 if world.waves.phase == Phase::Breather && chapters::done(world) {
                     chapters::open(world, events);
+                } else if world.waves.phase == Phase::Breather && lich::due(world) {
+                    start_last(world, events);
                 } else {
                     start_wave(world, events);
                 }
@@ -137,6 +150,19 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     wave: world.waves.wave,
                 });
                 world.waves.enter(Phase::Fallen, tuning.fallen);
+                return;
+            }
+            if world.waves.last && lich::lich(world).is_none() {
+                lich::fall(world, events);
+                world.waves.to_come = 0;
+                world.waves.held += 1;
+                world.waves.won += 1;
+                events.push(Event::WaveHeld {
+                    wave: world.waves.wave,
+                });
+                let dawn = world.tuning.zombie.cast.dawn;
+                world.waves.enter(Phase::Dawn, dawn);
+                stand_everyone_up(world, events);
                 return;
             }
             world.waves.next_in = world.waves.next_in.saturating_sub(1);
@@ -158,7 +184,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 stand_everyone_up(world, events);
             }
         }
-        Phase::Fallen => {
+        Phase::Fallen | Phase::Dawn => {
             world.waves.timer = world.waves.timer.saturating_sub(1);
             if world.waves.timer == 0 {
                 start_over(world);
@@ -173,6 +199,13 @@ pub fn held_for_a_pick(world: &World) -> bool {
     world.waves.phase == Phase::Breather
         && world.waves.in_phase < world.tuning.picks.hold
         && picks::anyone_owes(world)
+}
+
+/// The run's last wave: a wave as any other, and the lich rises at its slab.
+pub fn start_last(world: &mut World, events: &mut Vec<Event>) {
+    start_wave(world, events);
+    world.waves.last = true;
+    lich::rise(world, events);
 }
 
 fn start_wave(world: &mut World, events: &mut Vec<Event>) {
@@ -283,6 +316,7 @@ fn start_over(world: &mut World) {
     let waves = &mut world.waves;
     waves.wave = 0;
     waves.level = 0;
+    waves.last = false;
     waves.to_come = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);

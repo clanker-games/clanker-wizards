@@ -22,6 +22,8 @@ pub const STARTS: &[&str] = &[
     "town",
     "keep_in",
     "crypt_in",
+    "lich",
+    "dawn",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -126,6 +128,18 @@ pub fn build(world: &mut World, name: &str) {
         "keep_in" => just_in(world, 2),
         // Two wizards just come down into the crypt from the keep.
         "crypt_in" => just_in(world, 3),
+        // Two wizards in the crypt with its waves held, and the lich just
+        // risen at its slab: the run's last wave.
+        "lich" => lich_wave(world),
+        // The lich's wave, the lich all but down and burning: it falls in
+        // half a second and the dawn comes, for screenshots of the end.
+        "dawn" => {
+            lich_wave(world);
+            let lich = world.zombies.iter_mut().find(|z| z.kind == Kind::Lich);
+            let lich = lich.expect("the lich rose");
+            lich.health = 1;
+            lich.burn = 31;
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -155,6 +169,20 @@ fn just_in(world: &mut World, chapter: u32) {
     }
     let lead = world.tuning.chapters.lead;
     world.waves.enter(Phase::Lead, lead);
+}
+
+/// Two wizards in the crypt, its waves held and every pick taken, and the
+/// lich's wave begun.
+fn lich_wave(world: &mut World) {
+    just_in(world, 3);
+    let held = world.waves.chapter_from + world.tuning.chapters.crypt.max(1);
+    world.waves.wave = held;
+    world.waves.held = held;
+    world.waves.level = held;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = held;
+    }
+    waves::start_last(world, &mut Vec::new());
 }
 
 /// The farm's waves held, every seat with the picks they brought.
