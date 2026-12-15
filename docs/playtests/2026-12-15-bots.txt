@@ -208,3 +208,15 @@ what four meet; the per-wizard share (0.6) could grow with the wave; brutes
 and runners in larger shares for larger teams. A run is meant to be about
 fifteen waves over four sections (design.md), so the farm alone is a test of
 waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
+
+14. Whether any run sticks: `no_run_sticks` (ignored, release) plays eight
+    seeds for each team size, 32 whole runs to the dawn or the fall, with
+    picks, and stops a run that goes ninety seconds in a wave with nothing
+    falling, coming in or being hurt, or any other phase past ninety
+    seconds. `RUNS=n` sets the seeds, `STUCK=dir` saves a snapshot of a
+    stuck run. None stuck (65 s for the 32).
+    1 wizard:  fell in waves 8 to 13
+    2 wizards: fell in waves 11 to 15
+    3 wizards: one dawn, the rest fell in waves 11 to 15
+    4 wizards: six dawns of eight, two fell to the lich
+

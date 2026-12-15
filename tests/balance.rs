@@ -628,3 +628,91 @@ fn film_of_a_four_wizard_run() {
     }
     println!("wave {} won {}", world.waves.wave, world.waves.won);
 }
+
+/// A run that has stopped going anywhere: a wave with nobody falling, no
+/// zombie going down and none coming in, or a phase other than a wave that
+/// lasts longer than its own rules let it.
+fn stuck(world: &World, quiet: u32) -> Option<String> {
+    let waves = &world.waves;
+    let long = 60 * 90;
+    match waves.phase {
+        Phase::Wave if quiet > long => Some(format!(
+            "wave {} quiet for {} s: {} zombies on the map, {} to come",
+            waves.wave,
+            quiet / 60,
+            world.zombies.len(),
+            waves.to_come
+        )),
+        Phase::Wave => None,
+        phase if waves.in_phase > long => Some(format!(
+            "{phase:?} for {} s in wave {}",
+            waves.in_phase / 60,
+            waves.wave
+        )),
+        _ => None,
+    }
+}
+
+/// Bots play whole runs, many seeds and every team size, to the dawn or the
+/// fall, and any run that stops going anywhere is told with where its
+/// zombies stand, and a snapshot in `STUCK` if set. `RUNS` seeds a size (8).
+#[test]
+#[ignore]
+fn no_run_sticks() {
+    let runs: u64 = std::env::var("RUNS").map_or(8, |runs| runs.parse().unwrap());
+    let folder = std::env::var("STUCK").ok();
+    let mut found = 0;
+    for seats in 1..=SEATS {
+        for seed in 100..100 + runs {
+            let mut world = World::new(seed, Tuning::default());
+            let mut bots: Vec<Bot> = (0..SEATS)
+                .map(|seat| Bot {
+                    luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+                    ..Bot::default()
+                })
+                .collect();
+            let mut events = Vec::new();
+            let mut quiet = 0;
+            let mut end = String::new();
+            for step in 0..MOST_STEPS {
+                let inputs: Vec<Input> = (0..SEATS)
+                    .map(|seat| {
+                        if seat < seats {
+                            think(&world, seat, &mut bots[seat], true)
+                        } else {
+                            Input::AWAY
+                        }
+                    })
+                    .collect();
+                world.step_players(&inputs, &mut events);
+                let moving = events.iter().any(|event| {
+                    matches!(
+                        event,
+                        Event::ZombieDown { .. } | Event::Hurt { .. } | Event::Raised { .. }
+                    )
+                }) || world.waves.came > 0 && world.waves.to_come > 0;
+                quiet = if moving { 0 } else { quiet + 1 };
+                events.clear();
+                if let Some(why) = stuck(&world, quiet) {
+                    found += 1;
+                    println!("STUCK {seats} wizards seed {seed} step {step}: {why}");
+                    for zombie in &world.zombies {
+                        println!("  {:?} at {:?}", zombie.kind, zombie.body.center());
+                    }
+                    if let Some(folder) = &folder {
+                        std::fs::create_dir_all(folder).unwrap();
+                        let path = format!("{folder}/stuck_{seats}_{seed}.json");
+                        std::fs::write(&path, snapshot_json(&world, step as u64)).unwrap();
+                    }
+                    break;
+                }
+                if matches!(world.waves.phase, Phase::Fallen | Phase::Dawn) {
+                    end = format!("{:?} in wave {}", world.waves.phase, world.waves.wave);
+                    break;
+                }
+            }
+            println!("{seats} wizards seed {seed}: {end}");
+        }
+    }
+    assert_eq!(found, 0, "{found} runs stuck");
+}

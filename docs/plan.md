@@ -249,6 +249,9 @@
   run's lich fight. And a fourth: a player who leaves in a breather and
   comes back in the next wave, and a new one who comes in during it and
   watches, on four clients over the link in memory (not yet in a match).
+- Done: no run sticks: 32 bot runs (eight seeds, one to four wizards) all
+  end at the dawn or a fall, none quiet for ninety seconds in a wave or
+  held in a breather or the Way (`no_run_sticks`, playtest step 14).
 - Measured (2026-12-15, `tests/stress.rs`, release, this container): the
   lich casting every step it may, 64 hexes in the air at once, with four
   wizards at full ranks in the crypt: a step 0.08 ms (0.36 at most), the
