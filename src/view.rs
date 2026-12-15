@@ -65,6 +65,7 @@ pub const STORM: [Color; 4] = [
 ];
 
 pub const TORCH_LIGHT: Color = Color::hex(0xff9a3c);
+pub const BRAZIER_LIGHT: Color = Color::hex(0xff7a30);
 pub const STAFF_LIGHT: Color = Color::hex(0x9a8cb8);
 pub const INK: Color = Color::hex(0x140f1f);
 pub const BONE: Color = Color::hex(0xefe6cf);
@@ -105,6 +106,7 @@ enum Figure {
     Wizard(usize),
     Zombie(usize),
     Torch(usize),
+    Brazier(usize),
 }
 
 fn wizard_frame(wizard: &Wizard) -> u32 {
@@ -122,6 +124,7 @@ fn wizard_frame(wizard: &Wizard) -> u32 {
 pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     let tick = world.tick;
     let torches: Vec<Cell> = world.map.spawns_of("torch").collect();
+    let braziers: Vec<Cell> = world.map.spawns_of("brazier").collect();
     d.clear(world.tuning.bg_color);
     d.camera(camera_of(world, seat));
     d.tiles(&world.map).tag("farm", 0);
@@ -184,6 +187,10 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         let y = world.map.cell_rect(*cell).bottom();
         figures.push((y, index as u32, Figure::Torch(index)));
     }
+    for (index, cell) in braziers.iter().enumerate() {
+        let y = world.map.cell_rect(*cell).bottom();
+        figures.push((y, 50 + index as u32, Figure::Brazier(index)));
+    }
     figures.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     for (_, _, figure) in &figures {
         match *figure {
@@ -228,6 +235,13 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
                     .frame((tick / 9 + index as u32) % 2)
                     .tag("torch", index as u32);
             }
+            Figure::Brazier(index) => {
+                let square = world.map.cell_rect(braziers[index]);
+                let foot = vec2(square.center().x, square.bottom());
+                d.sprite("brazier", foot)
+                    .frame((tick / 7 + index as u32) % 2)
+                    .tag("brazier", index as u32);
+            }
         }
     }
 
@@ -267,6 +281,16 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .dither()
             .shadows(&world.map)
             .tag("torch_light", index as u32);
+    }
+    // A brazier throws a wider, redder light than a torch.
+    for (index, cell) in braziers.iter().enumerate() {
+        let center = world.map.cell_rect(*cell).center() - vec2(0.0, 6.0);
+        let flicker = [0.0, 4.0, 2.0, 5.0][((tick / 6 + index as u32 * 5) % 4) as usize];
+        d.light(center, 84.0 + flicker, BRAZIER_LIGHT)
+            .bands(5)
+            .dither()
+            .shadows(&world.map)
+            .tag("brazier_light", index as u32);
     }
     // The open way glows gold, a beat on the beat of its stripes.
     if chapters::way_open(world) {

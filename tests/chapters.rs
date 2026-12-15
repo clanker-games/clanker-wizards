@@ -295,3 +295,19 @@ fn every_chapter_s_map_lets_its_zombies_reach_its_starts() {
         }
     }
 }
+
+#[test]
+fn the_keep_s_yard_is_lit_by_braziers() {
+    let mut world = World::new(1, Tuning::default());
+    world.chapter = 2;
+    chapters::load(&mut world);
+    assert_eq!(world.map.spawns_of("brazier").count(), 4);
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    assert_eq!(list.tagged("brazier").count(), 4);
+    assert_eq!(list.tagged("brazier_light").count(), 4);
+    assert!(
+        chapters::ambient(&world) != world.tuning.ambient,
+        "the keep is darker than the farm"
+    );
+}

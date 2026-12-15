@@ -402,6 +402,34 @@ yx.
 .f.
 .E.
 
+# A brazier in the keep's yard: an iron bowl on three legs, its fire
+# flickering in two frames, its origin under its middle leg.
+sprite brazier
+origin 4 9
+shade topleft
+outline ramp k
+...y.y...
+..yxyxy..
+.yxOxOxy.
+.xOOyOOx.
+444444444
+.3333333.
+..3.3.3..
+..3.3.3..
+.3..3..3.
+.3..3..3.
+
+..y...y..
+...yxy...
+.yxyOxy..
+.xOOyOOx.
+444444444
+.3333333.
+..3.3.3..
+..3.3.3..
+.3..3..3.
+.3..3..3.
+
 # The stone of the walls, the farmhouse and the barn: fill, outer, across,
 # down and inner.
 sprite stone

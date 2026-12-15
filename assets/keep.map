@@ -1,7 +1,7 @@
 # The keep, chapter 3's section, at night: 44 by 30 cells of 8, 352 by 240
 # pixels, smaller than the town. The team comes up from the town by the south
 # gate, which shuts behind it, into the outer ward. The keep's tower stands
-# in the north, a flagged yard before it with torches and a well, and two
+# in the north, a flagged yard before it with braziers and a well, and two
 # inner walls close the yard off from the ward to the west and east. The
 # zombies come in two ways: the front gate in the west wall (z), straight at
 # the gap in the west inner wall, and the postern in the east wall (Z), which
@@ -22,6 +22,7 @@ legend T = paving + torch
 legend z = paving + gate
 legend Z = cobble + gate
 legend G = wall + shut_gate
+legend B = paving + brazier
 ############################################
 #..........................................#
 #..............##############..............#
@@ -34,7 +35,7 @@ legend G = wall + shut_gate
 #.....##.......##############.......##.....#
 #.....##......t..............t......##.....#
 #.....##::::::::::::::::::::::::::::##.....#
-#.....##::T::::::::::::::::::::::T::##.....#
+#.....##::B::::::::::::::::::::::B::##.....#
 #.....##::::::::::::::::::::::::::::##.....#
 z:::::::::::::::::::::::::::::::::::##.....#
 z:T:::::::::::::::::::::::::::::::::##.....#
@@ -47,7 +48,7 @@ z:T:::::::::::::::::::::::::::::::::##.....#
 #.....##::::::::::::::::::::::::::::##.....#
 #.....##::::::::::::::::::::::::::::##.....#
 #.....##::::::::::::::::::::::::::::##.....#
-#..t..##::T::::::::::::::::::::::T::##..t..#
+#..t..##::B::::::::::::::::::::::B::##..t..#
 #.....##::::::::::::::::::::::::::::##.....#
 #...................@::@...................#
 #...................@::@...................#

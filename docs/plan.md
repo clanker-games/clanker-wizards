@@ -199,12 +199,16 @@
   playtest file). Not yet played in a window. Each chapter is a little
   darker than the last: `[chapters] town_ambient` and `keep_ambient` take
   the place of the farm's dusk (a frame about 7% and 10% darker), kept
-  light enough to see the zombies by.
+  light enough to see the zombies by; the keep's yard has four braziers
+  (sprite `brazier`, an iron bowl of fire on three legs) whose light is
+  wider and redder than a torch's. `tests/chapters.rs` 12 tests. `sim
+  check` of `start=way` walking into the way (1,300 frames, the move to the
+  town at frame 797) holds its determinism and restores at every frame.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
 - Next: a play in a window of the run as it now goes, farm, town and keep,
-  of the keep's kinds and of M3's spells. Then braziers for the keep's
-  yard, and M7, the crypt and the lich. The
+  of the keep's kinds and of M3's spells. Then M7, the crypt and the lich.
+  The
   bots hold one wizard 10 waves, two 11 and four 27: the farm's three waves
   and the town's four are passed by most teams, and the keep is where runs
   end.
