@@ -143,6 +143,12 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     the lich may want more health for four, or the crypt's waves are
     the real test. A play will tell; levers in `[zombie.lich]` and
     `[zombie.cast]`.
+    Seen: `FILM=dir cargo test --release --test balance
+    film_of_a_four_wizard_run -- --ignored` writes snapshots of seed 1's
+    run, each drawn with `cargo sim run --from FILE --frames 1 --shot
+    every:1`. The lich and its hexes read through the bots' fire, and
+    the bots fight it from the east chapel; it fell 108 seconds after it
+    rose.
 
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per

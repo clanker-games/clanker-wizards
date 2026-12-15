@@ -491,3 +491,58 @@ fn waves_held_by_bots() {
         false,
     );
 }
+
+/// A film of a run of four bots with picks, seed `SEED` (1 by default):
+/// snapshots in the folder `FILM` at the start of each chapter, then every
+/// two seconds from when the lich rises to the dawn or the fall, each to be
+/// drawn with `cargo sim run --from FILE --frames 1 --shot every:1`.
+#[test]
+#[ignore]
+fn film_of_a_four_wizard_run() {
+    let Ok(folder) = std::env::var("FILM") else {
+        println!("set FILM to a folder for the snapshots");
+        return;
+    };
+    let seed = std::env::var("SEED").map_or(1, |seed| seed.parse().unwrap());
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut world = World::new(seed, Tuning::default());
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let mut since_rose = None;
+    for step in 0..MOST_STEPS {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| think(&world, seat, &mut bots[seat], true))
+            .collect();
+        world.step_players(&inputs, &mut events);
+        let went_on = events.iter().any(|e| matches!(e, Event::WentOn { .. }));
+        if events.contains(&Event::LichRose) {
+            since_rose = Some(0);
+        }
+        events.clear();
+        let take = match since_rose.as_mut() {
+            Some(since) => {
+                *since += 1;
+                *since % 120 == 1
+            }
+            None => went_on,
+        };
+        if take {
+            let path = format!("{folder}/state_{step:06}.json");
+            std::fs::write(&path, snapshot_json(&world, step as u64)).unwrap();
+        }
+        if matches!(world.waves.phase, Phase::Fallen) && since_rose.is_some() {
+            break;
+        }
+        if world.waves.phase == Phase::Dawn && world.waves.in_phase == 300 {
+            let path = format!("{folder}/state_{step:06}.json");
+            std::fs::write(&path, snapshot_json(&world, step as u64)).unwrap();
+            break;
+        }
+    }
+    println!("wave {} won {}", world.waves.wave, world.waves.won);
+}
