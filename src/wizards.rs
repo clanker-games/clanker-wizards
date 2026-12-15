@@ -127,6 +127,9 @@ pub struct Wizard {
     /// A ward on it, if a ward was cast on it and has hits and steps left.
     #[serde(default)]
     pub ward: Option<Ward>,
+    /// Steps its player's view shakes yet, from a hurt.
+    #[serde(default)]
+    pub shake: u32,
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -162,6 +165,7 @@ impl Wizard {
             cast_show: 0,
             cast_spell: Spell::Firebolt,
             ward: None,
+            shake: 0,
         }
     }
 
@@ -275,6 +279,9 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             *wait = wait.saturating_sub(1);
         }
         wizard.guard = wizard.guard.saturating_sub(1);
+        // After the camera was read for the pointer: the view drawn before
+        // this step shook as much as the camera above did.
+        wizard.shake = wizard.shake.saturating_sub(1);
         if let Some(ward) = wizard.ward.as_mut() {
             ward.steps = ward.steps.saturating_sub(1);
             if ward.steps == 0 || wizard.down {

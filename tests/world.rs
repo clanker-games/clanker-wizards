@@ -681,3 +681,55 @@ fn the_light_layer_holds_overlapping_lights_at_the_most() {
         "one light layer, with the most and room past it"
     );
 }
+
+#[test]
+fn a_hurt_wizard_s_view_shakes_a_little_then_settles() {
+    for shake in [2.0, 0.0] {
+        let mut world = quiet();
+        world.tuning.wizard.shake = shake;
+        run(&mut world, 2, inputs(2, Input::NONE));
+        let still = wizards::view::camera_of(&world, 0);
+        let other = wizards::view::camera_of(&world, 1);
+        zombies::wound(&mut world, 0, Vec2::ZERO, &mut Vec::new());
+        let steps = world.tuning.wizard.shake_steps;
+        let mut moved = 0;
+        for _ in 0..steps {
+            let off = wizards::view::camera_of(&world, 0) - still;
+            assert!(off.x.abs() <= 2.0 && off.y.abs() <= 2.0, "{off:?}");
+            if off != Vec2::ZERO {
+                moved += 1;
+            }
+            // Only the hurt wizard's player's view shakes.
+            assert_eq!(wizards::view::camera_of(&world, 1), other);
+            run(&mut world, 1, inputs(2, Input::NONE));
+        }
+        if shake > 0.0 {
+            assert!(moved > steps / 2, "shook in {moved} of {steps}");
+        } else {
+            assert_eq!(moved, 0);
+        }
+        assert_eq!(wizards::view::camera_of(&world, 0), still);
+    }
+}
+
+#[test]
+fn a_cast_aimed_while_the_view_shakes_goes_where_the_pointer_was_drawn() {
+    let mut world = quiet();
+    run(&mut world, 2, inputs(1, Input::NONE));
+    zombies::wound(&mut world, 0, Vec2::ZERO, &mut Vec::new());
+    // To a step where the view is off its still place.
+    while wizards::view::shake_of(&world, 0) == Vec2::ZERO {
+        assert!(world.seats[0].wizard.shake > 0, "never shook");
+        run(&mut world, 1, inputs(1, Input::NONE));
+    }
+    // The pointer is put on a point of the ground as this frame draws it.
+    let target = world.seats[0].wizard.center() + vec2(40.0, 10.0);
+    let mut held = inputs(1, Input::NONE);
+    held[0].pointer = Some(on_screen(&world, target + wizards::wizards::HAND));
+    run(&mut world, 1, held);
+    let aim = world.seats[0].wizard.aim_ground();
+    assert!(
+        aim.distance(target) < 1.5,
+        "aimed at {aim:?}, not {target:?}"
+    );
+}

@@ -693,6 +693,8 @@ pub fn wound(world: &mut World, seat: usize, knock: Vec2, events: &mut Vec<Event
     }
     wizard.hearts = wizard.hearts.saturating_sub(1);
     wizard.guard = guard;
+    let shake = world.tuning.wizard.shake_steps;
+    wizard.shake = if wizard.hearts == 0 { shake * 2 } else { shake };
     events.push(Event::Hurt {
         on: seat as u32,
         hearts: wizard.hearts,

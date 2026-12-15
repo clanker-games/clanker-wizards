@@ -119,7 +119,29 @@ pub fn camera_of(world: &World, seat: usize) -> Vec2 {
         bounds.y - BAR_H,
         bounds.bottom() - CANVAS_H + BAR_H,
     );
-    vec2(x.round(), y.round())
+    vec2(x.round(), y.round()) + shake_of(world, seat)
+}
+
+/// How far a seat's view is shaken now: by its wizard's hurt, a whole pixel
+/// or more each way while it lasts and none after. It is worked from the
+/// shake left and the seat alone, so the step that reads the pointer sees
+/// the camera the frame was drawn with.
+pub fn shake_of(world: &World, seat: usize) -> Vec2 {
+    let Some(own) = world.seats.get(seat).filter(|own| own.in_play()) else {
+        return Vec2::ZERO;
+    };
+    let tuning = &world.tuning.wizard;
+    let left = own.wizard.shake;
+    if left == 0 || tuning.shake <= 0.0 || tuning.shake_steps == 0 {
+        return Vec2::ZERO;
+    }
+    let share = (left as f32 / tuning.shake_steps as f32).min(1.0);
+    let most = (tuning.shake * share).ceil() as u32;
+    let span = 2 * most + 1;
+    let roll = crate::fx::wobble(left, seat as u32 + 1);
+    let x = (roll % span) as f32 - most as f32;
+    let y = ((roll >> 11) % span) as f32 - most as f32;
+    vec2(x, y)
 }
 
 enum Figure {

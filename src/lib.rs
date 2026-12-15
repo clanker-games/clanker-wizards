@@ -79,6 +79,10 @@ pub struct WizardTuning {
     /// how near, in pixels.
     pub revive_steps: u32,
     pub revive_reach: f32,
+    /// The most a hurt wizard's player's view shakes, in pixels (0: never),
+    /// and the steps it shakes for; twice as long when it goes down.
+    pub shake: f32,
+    pub shake_steps: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -254,6 +254,12 @@
   dealt beside a heart more and drawn on the card in bone and heart; the
   stand-up bar fills to the fastest friend beside it. `tests/picks.rs` 31.
   Screenshot `card-of-the-three-boons.png`. Not yet played in a window.
+- Done: a hurt wizard's view shakes (2026-12-15): up to 2 pixels for 12
+  steps, twice as long when it goes down, only that player's view, and none
+  with `[wizard] shake = 0`. The shake is the world's (`Wizard::shake`), and
+  the step that reads the pointer sees the camera the frame was drawn with,
+  so aim and rollback hold (`tests/world.rs`, two tests). Whether 2 pixels
+  is too much or too little wants a play.
 - Done: the starting spells' own upgrades (2026-12-15), dealt once a slot
   holds two ranks (`[picks] own_from`): Burst, a firebolt that bursts where
   it strikes for half its damage a rank round it, under a knight's armor;

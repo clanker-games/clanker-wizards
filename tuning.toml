@@ -17,6 +17,10 @@ guard = 40
 # Steps a teammate stands beside one who is down to stand them up, and how near.
 revive_steps = 120
 revive_reach = 16.0
+# A hurt wizard's player's view shakes, this many pixels at most (0: never),
+# for this many steps, twice as long when the wizard goes down.
+shake = 2.0
+shake_steps = 12
 
 [spells.firebolt]
 # Damage is in the points of a zombie's health.
