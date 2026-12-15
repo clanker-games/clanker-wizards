@@ -529,6 +529,7 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             }
             let slot = world.seats[seat].slots[index];
             let spell = slot.spell;
+            let patches = world.patches.len();
             if cast_one(world, seat, slot) {
                 let tick = world.tick;
                 let hand = world.seats[seat].wizard.hand();
@@ -541,10 +542,16 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 wizard.cast_spell = spell;
                 wizard.waits[index] = wait;
                 wizard.cast_show = CAST_SHOW;
-                events.push(Event::Cast {
-                    by: seat as u32,
-                    spell,
-                });
+                // A nova that pulls is heard drawing in now, and its throw
+                // when the pull ends.
+                if spell == Spell::Nova && world.patches.len() > patches {
+                    events.push(Event::Pull { by: seat as u32 });
+                } else {
+                    events.push(Event::Cast {
+                        by: seat as u32,
+                        spell,
+                    });
+                }
             }
         }
     }
@@ -1046,6 +1053,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             if patch.age >= patch.life {
                 let (pos, reach, damage, push) = (patch.pos, patch.reach, patch.damage, patch.push);
                 nova_throw(world, pos, reach, damage, push, patch.by);
+                events.push(Event::Burst {
+                    by: patch.by,
+                    spell: Spell::Nova,
+                });
                 return false;
             }
             return true;

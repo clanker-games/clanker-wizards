@@ -339,7 +339,12 @@ pub enum Event {
         by: u32,
         spell: Spell,
     },
-    /// A lobbed spell of seat `by` landed and burst.
+    /// Seat `by` cast a nova that pulls: it draws in now, and its throw is a
+    /// `Burst` of the nova when the pull ends.
+    Pull {
+        by: u32,
+    },
+    /// A lobbed spell of seat `by` landed and burst, or a pulling nova threw.
     Burst {
         by: u32,
         spell: Spell,
@@ -643,7 +648,9 @@ impl Game for World {
                 Spell::Blink => "blink",
                 Spell::Ward => "ward",
             }),
+            Event::Pull { by } if by == seat => Some("pull"),
             Event::Burst { by, spell } if by == seat => Some(match spell {
+                Spell::Nova => "nova",
                 Spell::Pot => "pot_burst",
                 Spell::Thunder => "thunder_burst",
                 _ => "frost_burst",

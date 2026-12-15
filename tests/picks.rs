@@ -1046,7 +1046,8 @@ fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
     world.tuning.zombie.speed = 0.0;
     let wizard = world.seats[0].wizard.center();
     let before = world.zombies[index].body.center().distance(wizard);
-    cast_at(&mut world, vec2(40.0, 0.0));
+    let events = cast_at(&mut world, vec2(40.0, 0.0));
+    assert!(events.contains(&Event::Pull { by: 0 }), "{events:?}");
     assert_eq!(world.zombies[index].health, 1000, "no throw yet");
     let pulling = world.tuning.spells.nova.pull_steps;
     let mut list = DrawList::new();
@@ -1055,8 +1056,19 @@ fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
     run(&mut world, pulling - 2, inputs(1, Input::NONE));
     let pulled = world.zombies[index].body.center().distance(wizard);
     assert!(pulled < before - 4.0, "pulled from {before} to {pulled}");
-    run(&mut world, 3, inputs(1, Input::NONE));
+    let events = run(&mut world, 3, inputs(1, Input::NONE));
     assert!(world.zombies[index].health < 1000, "thrown and hurt");
+    let throw = Event::Burst {
+        by: 0,
+        spell: Spell::Nova,
+    };
+    assert!(events.contains(&throw), "{events:?}");
+    // Each is heard: the pull's sound, then the nova's.
+    let sounds = std::fs::read_to_string("assets/sounds.toml").unwrap();
+    for event in [Event::Pull { by: 0 }, throw] {
+        let sound = World::sound_seat(&event, 0).expect("a sound");
+        assert!(sounds.contains(&format!("[{sound}]")), "{sound}");
+    }
     run(&mut world, 20, inputs(1, Input::NONE));
     let thrown = world.zombies[index].body.center().distance(wizard);
     assert!(thrown > pulled, "thrown out to {thrown}");

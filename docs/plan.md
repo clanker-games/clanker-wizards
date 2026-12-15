@@ -270,8 +270,9 @@
   `tests/picks.rs` 35. Screenshots `rime-ice-and-a-nova-pulling-in.png`,
   `bursting-firebolts-on-the-ice.png`. Stress at full ranks, now with all
   three: a step 0.12 ms (0.29 at most), pixels 13 ms (16 at the 95th, 20 at
-  most). The pull's throw has no sound of its own; the cast's plays. Not yet
-  played in a window.
+  most). A pulling nova is heard drawing in (`pull`, a low rising sweep,
+  never listened to) and its throw is the nova's own sound. Not yet played
+  in a window.
 - Done: no run sticks: 32 bot runs (eight seeds, one to four wizards) all
   end at the dawn or a fall, none quiet for ninety seconds in a wave or
   held in a breather or the Way (`no_run_sticks`, playtest step 14).

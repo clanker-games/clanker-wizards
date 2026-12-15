@@ -21,6 +21,13 @@ seed = 2
 preset = "explosion"
 seed = 7
 
+# A nova that pulls, drawing in before its throw (the throw is `nova`).
+[pull]
+preset = "powerup"
+seed = 47
+pitch = 0.6
+stretch = 0.6
+
 # A zombie of this seat's is down.
 [zombie_down]
 preset = "thud"
