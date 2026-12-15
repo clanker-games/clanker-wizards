@@ -375,3 +375,110 @@ fn players_who_come_late_and_leave_and_come_back_end_on_the_world_sim_gives() {
         "seat 3 watching"
     );
 }
+
+/// What player `seat` holds at frame `frame` by the way on: seats 0 and 1,
+/// two cells short of it, walk right into it, casting and their mouse going
+/// round as in the crowd; seats 2 and 3 come in at the farm's starts and
+/// play as in the crowd, never near the way.
+fn into_the_way(seat: u32, frame: u64) -> Input {
+    let input = held(seat, frame);
+    if seat < 2 {
+        Input {
+            right: true,
+            left: false,
+            up: false,
+            down: false,
+            ..input
+        }
+    } else {
+        input
+    }
+}
+
+#[test]
+fn four_wizards_going_on_through_the_way_end_on_the_world_sim_gives() {
+    // The farm's way open, two wizards walking into it and two more coming
+    // in away from it: the team waits for them, then goes on to the town,
+    // its map loaded and all four brought to its starts, while every frame
+    // is stepped again across the move.
+    let tuning = Tuning {
+        start: "at_way".into(),
+        ..Tuning::default()
+    };
+    let end = 600;
+    let hub = PacketHub::new(SEATS as u32, 15, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, into_the_way));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+    }
+    println!(
+        "chapter {}, wave {} {:?}",
+        state.chapter, state.waves.wave, state.waves.phase
+    );
+    assert_eq!(state.chapter, 1, "the team went on to the town");
+    assert_eq!(state.in_play().count(), 4);
+}
+
+#[test]
+fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
+    // The lich falls in half a second, the dawn comes, and the run starts
+    // again at the farm, its map loaded again and its first wave coming in,
+    // with four wizards walking and casting through all of it.
+    let mut tuning = Tuning {
+        start: "dawn".into(),
+        ..Tuning::default()
+    };
+    tuning.zombie.cast.dawn = 180;
+    let end = 720;
+    let hub = PacketHub::new(SEATS as u32, 16, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+    }
+    println!(
+        "chapter {}, wave {} {:?}, runs won {}",
+        state.chapter, state.waves.wave, state.waves.phase, state.waves.won
+    );
+    assert_eq!(state.chapter, 0, "the run started again at the farm");
+    assert!(state.waves.won > 0, "{:?}", state.waves);
+    assert!(wizards::lich::lich(&state).is_none());
+    assert_eq!(state.in_play().count(), 4);
+}

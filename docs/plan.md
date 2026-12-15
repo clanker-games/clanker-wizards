@@ -282,6 +282,13 @@
   four wizards holding all ten spells among them at full ranks (Burst, Rime
   and Pull included), four clients over a late, lossy link, each ending on
   the world `sim` gives. Screenshot `every-spell-at-full-ranks-four-wizards.png`.
+- Done: rollback across the run's two map loads (2026-12-15,
+  `tests/rollback.rs`): start `at_way` (as `way`, both wizards two cells
+  short of it), two walking in while two more come in at the farm's starts,
+  the team going on to the town after the wait for stragglers; and start
+  `dawn`, the lich falling, the dawn and the run starting again at the farm,
+  its first wave coming in. Four clients over a late, lossy link, each
+  ending on the world `sim` gives.
 - Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
   its halo and tail still glowing below, so a ring of hexes reads over
   burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the

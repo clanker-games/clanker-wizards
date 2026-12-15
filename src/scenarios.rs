@@ -20,6 +20,7 @@ pub const STARTS: &[&str] = &[
     "keep",
     "last_spells",
     "way",
+    "at_way",
     "town",
     "keep_in",
     "crypt_in",
@@ -134,6 +135,19 @@ pub fn build(world: &mut World, name: &str) {
             wizards::bring_in(world, 1);
             held_farm(world);
             crate::chapters::open(world, &mut Vec::new());
+        }
+        // As `way`, with both wizards two cells short of the way's first cell
+        // on its left, so walking right takes them in.
+        "at_way" => {
+            build(world, "way");
+            let way = crate::chapters::way_cells(world);
+            let short = Cell::new(way[0].col - 2, way[0].row);
+            let square = world.map.cell_rect(short);
+            let feet = vec2(square.center().x, square.bottom() - 2.0);
+            for seat in 0..2 {
+                let hearts = world.seats[seat].wizard.hearts;
+                world.seats[seat].wizard = crate::Wizard::new(feet, hearts);
+            }
         }
         // Two wizards just come into the town, its first wave on the way.
         "town" => {
