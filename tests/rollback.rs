@@ -514,7 +514,7 @@ fn leaving_down(seat: u32, frame: u64) -> Input {
     let leave = LEAVE_AT.load(std::sync::atomic::Ordering::Relaxed);
     match seat {
         0 => held(seat, frame),
-        1 if (leave..leave + AWAY_FOR).contains(&frame) => Input::AWAY,
+        1 if (leave..leave.saturating_add(AWAY_FOR)).contains(&frame) => Input::AWAY,
         1 => Input::NONE,
         _ => Input::AWAY,
     }
