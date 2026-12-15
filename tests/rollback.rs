@@ -226,3 +226,47 @@ fn four_wizards_picking_at_once_end_on_the_world_sim_gives() {
         "no new spell was put in a slot"
     );
 }
+
+#[test]
+fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
+    // The lich's wave from its first step: its hexes in the air, the dead it
+    // raises from graves, and four wizards walking and casting through it.
+    let tuning = Tuning {
+        start: "lich".into(),
+        ..Tuning::default()
+    };
+    let end = 900;
+    let hub = PacketHub::new(SEATS as u32, 13, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 600, "{} stepped again", client.again);
+    }
+    // All four played, and the lich cast at them, or went down.
+    assert_eq!(state.in_play().count(), 4);
+    let cast = wizards::lich::lich(&state).map_or(0, |lich| lich.casts);
+    println!(
+        "lich casts {cast}, graves {}, waves {:?}",
+        state.graves.len(),
+        state.waves
+    );
+    assert!(cast > 0 || state.waves.won > 0, "{:?}", state.waves);
+}

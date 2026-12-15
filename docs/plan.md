@@ -243,6 +243,10 @@
 - Done: the balance bots step round hexes (hearts to hexes halved, 42 down to
   22 over five four-wizard runs) and the table has three wizards: two of
   five beat the lich, four beat it every time. Playtest file step 11.
+- Done: `tests/rollback.rs` plays the lich's wave on four clients (hexes,
+  graves and the raised dead under rollback) and ends on the world `sim`
+  gives; `sim check` passes from every start and from a snapshot of a bot
+  run's lich fight.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
