@@ -644,7 +644,12 @@ fn a_new_seat_watches_a_wave_out_and_one_who_left_comes_straight_back() {
     run(&mut world, steps, inputs(2, Input::NONE));
     down_them_all(&mut world);
     let events = run(&mut world, 2, inputs(2, Input::NONE));
-    assert!(events.contains(&Event::Joined { seat: 1 }), "{events:?}");
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Joined { seat: 1, .. })),
+        "{events:?}"
+    );
     assert!(world.seats[1].in_play());
 
     // It leaves, and its wizard is gone.
@@ -658,7 +663,12 @@ fn a_new_seat_watches_a_wave_out_and_one_who_left_comes_straight_back() {
     run(&mut world, steps, inputs(1, Input::NONE));
     assert_eq!(world.waves.phase, Phase::Wave);
     let events = run(&mut world, 1, inputs(2, Input::NONE));
-    assert!(events.contains(&Event::Joined { seat: 1 }), "{events:?}");
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Joined { seat: 1, .. })),
+        "{events:?}"
+    );
     assert!(world.seats[1].in_play());
 }
 
@@ -988,7 +998,10 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         },
         Event::WaveHeld { wave: 1 },
         Event::Fallen { wave: 1 },
-        Event::Joined { seat: 1 },
+        Event::Joined {
+            seat: 1,
+            heard: true,
+        },
         Event::Watching { seat: 1 },
         Event::Left { seat: 1 },
         Event::WayOpen { chapter: 0 },
@@ -1028,4 +1041,64 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
     for sound in &named {
         assert!(made.contains(sound), "nothing makes {sound}");
     }
+}
+
+#[test]
+fn a_lone_stand_up_is_not_hurried_or_kept_by_a_friend_coming_and_going() {
+    // Seat 1 played before, so it comes back at once in a wave.
+    let mut world = alone_and_bitten(2, 2);
+    world.seats[1].wizard.hearts = 5;
+    run(&mut world, 2, inputs(1, Input::NONE));
+    assert!(!world.seats[1].in_play(), "seat 1 left");
+    assert!(world.seats[0].wizard.down);
+    let steps = world.tuning.wizard.revive_steps;
+    run(&mut world, steps - 10, inputs(1, Input::NONE));
+    assert_eq!(world.waves.lone_stood, 1, "spent as the lying down starts");
+    // A friend comes in and goes: the lying down starts over, as a second.
+    run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(world.seats[1].in_play());
+    let events = run(&mut world, 1, inputs(1, Input::NONE));
+    assert!(!fell(&events), "{events:?}");
+    let events = run(&mut world, 20, inputs(1, Input::NONE));
+    assert!(
+        !events.contains(&Event::Revived { on: 0 }),
+        "not hurried: {events:?}"
+    );
+    assert_eq!(world.waves.lone_stood, 2);
+    // Its player leaves while down and comes back: the stand-up stays spent,
+    // and with none left the next lone fall is a fall.
+    run(&mut world, 1, inputs(0, Input::NONE));
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let wizard = &world.seats[0].wizard;
+    assert!(!wizard.down);
+    assert_eq!(world.waves.lone_stood, 2);
+    world.seats[0].wizard.hearts = 1;
+    world.seats[0].wizard.guard = 0;
+    zombie_near(&mut world, vec2(0.0, 0.0));
+    let events = run(&mut world, 3, inputs(1, Input::NONE));
+    assert!(fell(&events), "{events:?}");
+}
+
+#[test]
+fn one_drop_in_is_heard_once_and_a_match_s_start_not_at_all() {
+    let heard = |events: &[Event]| {
+        (events.iter())
+            .filter(|event| World::sound_seat(event, 0) == Some("joined"))
+            .count()
+    };
+    // Two at the start: no drop-in sound.
+    let mut world = quiet();
+    let events = run(&mut world, 1, inputs(2, Input::NONE));
+    assert_eq!(heard(&events), 0, "{events:?}");
+    // A third comes in a wave to watch: heard then, not again when it plays.
+    let mut world = World::new(1, starting("wave"));
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Wave);
+    let mut events = run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(events.contains(&Event::Watching { seat: 1 }), "{events:?}");
+    world.zombies.clear();
+    world.waves.to_come = 0;
+    events.extend(run(&mut world, 2, inputs(2, Input::NONE)));
+    assert!(world.seats[1].in_play());
+    assert_eq!(heard(&events), 1, "{events:?}");
 }

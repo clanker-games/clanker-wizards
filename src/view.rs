@@ -502,8 +502,12 @@ pub fn gates(world: &World) -> Vec<Vec2> {
 /// first moments. Not before the way on opens, when no wave comes.
 pub fn warning(world: &World) -> bool {
     let waves = &world.waves;
-    // The lich's wave when none comes with it (`[zombie.cast] wave_share`).
-    let lich_alone = world.tuning.zombie.cast.wave_share < 0.01;
+    // The lich's wave when none comes with it (`[zombie.cast] wave_share`):
+    // its share of the next wave rounds to none.
+    let share = world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0);
+    let wizards = world.in_play().count() as u32;
+    let whole = crate::waves::size_of(&world.tuning.waves, waves.wave + 1, wizards);
+    let lich_alone = (whole as f32 * share).round() < 1.0;
     match waves.phase {
         Phase::Lead => waves.timer <= WARN_BEFORE,
         Phase::Breather => {
@@ -795,7 +799,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
         if own.in_play() && own.wizard.down && waves.phase != Phase::Fallen {
             centered(d, 120.0, "YOU ARE DOWN".to_string(), 1, HEART);
-            centered(d, 132.0, "A FRIEND CAN STAND YOU UP".to_string(), 1, BONE);
+            // Alone and lying down for a stand-up of their own.
+            let line = if world.waves.lone_down > 0 {
+                "YOU WILL STAND UP"
+            } else {
+                "A FRIEND CAN STAND YOU UP"
+            };
+            centered(d, 132.0, line.to_string(), 1, BONE);
         }
     }
 

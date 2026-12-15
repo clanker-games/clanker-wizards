@@ -247,11 +247,15 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 events.push(Event::Watching { seat: id });
             } else {
                 bring_in(world, seat);
-                events.push(Event::Joined { seat: id });
+                let heard = world.tick > 1;
+                events.push(Event::Joined { seat: id, heard });
             }
         } else if slot.watching && !in_wave {
             bring_in(world, seat);
-            events.push(Event::Joined { seat: id });
+            events.push(Event::Joined {
+                seat: id,
+                heard: false,
+            });
         }
     }
 }

@@ -68,8 +68,9 @@ pub struct Waves {
     /// Runs won, over the whole game.
     #[serde(default)]
     pub won: u32,
-    /// The stand-ups a wizard alone has had in this chapter, and the steps
-    /// the one alone has lain down for one (`[wizard] lone_stands`).
+    /// The stand-ups a wizard alone has had (or is lying down for) in this
+    /// chapter, and the steps the one alone has lain down for the one under
+    /// way (`[wizard] lone_stands`); 0 whenever anyone is up.
     #[serde(default)]
     pub lone_stood: u32,
     #[serde(default)]
@@ -152,6 +153,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         }
         Phase::Wave => {
             let in_play = world.in_play().count();
+            if world.up().next().is_some() {
+                // A lone wizard's lie-down is over once anyone stands.
+                world.waves.lone_down = 0;
+            }
             if in_play > 0 && world.up().next().is_none() && !lone_stand(world, events) {
                 world.waves.lone_down = 0;
                 world.waves.falls += 1;
@@ -211,8 +216,13 @@ fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
     let [seat] = alone[..] else {
         return false;
     };
-    if world.waves.lone_stood >= tuning.lone_stands {
-        return false;
+    // A stand-up is spent as the lying down starts, so leaving and coming
+    // back while down does not keep it.
+    if world.waves.lone_down == 0 {
+        if world.waves.lone_stood >= tuning.lone_stands {
+            return false;
+        }
+        world.waves.lone_stood += 1;
     }
     world.waves.lone_down += 1;
     let steps = tuning.revive_steps.max(1);
@@ -225,7 +235,6 @@ fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
         wizard.hearts = wizards::STAND_UP_HEARTS.min(tuning.hearts.max(1));
         wizard.guard = wizards::STAND_UP_GUARD;
         world.waves.lone_down = 0;
-        world.waves.lone_stood += 1;
         world.waves.revives += 1;
         events.push(Event::Revived { on: seat as u32 });
     }

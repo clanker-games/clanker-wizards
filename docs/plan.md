@@ -359,8 +359,11 @@
 - Built, off (2026-12-15): design.md's open question, a lone wizard's
   stand-up: `[wizard] lone_stands` (0 as built), the times a chapter a
   wizard alone in play who goes down lies for a friend's stand-up time and
-  stands with two hearts, the bar over them filling; a new chapter gives
-  them back, two down still fall (`tests/world.rs`). The bots (playtest step
+  stands with two hearts, the bar over them filling and "YOU WILL STAND
+  UP" under them; the stand-up is spent as the lying down starts, so a
+  friend coming and going or leaving and coming back does not hurry or
+  keep it; a new chapter gives them back, two down still fall
+  (`tests/world.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
   12. An owner call, with what a stand-up should do to the crowd round it.
 - Measured (2026-12-15, playtest step 21): two bots fall in the keep or
@@ -368,7 +371,8 @@
   knights, without spitters, or with `per_wizard` 0.4 they reach the lich
   three or four runs of five. Nothing changed: a play with two first.
 - Done (2026-12-15): a friend dropping in, to play or to watch, is heard
-  by everyone (`joined`, a light rising pickup) and one leaving too
+  by everyone (`joined`, a light rising pickup), once (not again when a
+  watcher comes into play, nor at a match's start), and one leaving too
   (`left`, a low blip); never listened to. A test in `tests/world.rs` holds
   every sound an event makes to `sounds.toml`, and every sound there to an
   event that makes it.

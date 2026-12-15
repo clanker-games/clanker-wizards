@@ -386,9 +386,11 @@ pub enum Event {
     Fallen {
         wave: u32,
     },
-    /// Seat `seat`'s wizard came into play.
+    /// Seat `seat`'s wizard came into play; `heard` unless it was watching
+    /// (its coming was heard then) or the match is just starting.
     Joined {
         seat: u32,
+        heard: bool,
     },
     /// Seat `seat` came in during a wave and watches until it ends.
     Watching {
@@ -679,7 +681,7 @@ impl Game for World {
             Event::Hexed => Some("hex"),
             Event::Raised { .. } => Some("raised"),
             Event::LichDown => Some("dawn"),
-            Event::Joined { .. } | Event::Watching { .. } => Some("joined"),
+            Event::Joined { heard: true, .. } | Event::Watching { .. } => Some("joined"),
             Event::Left { .. } => Some("left"),
             _ => None,
         }
@@ -860,7 +862,9 @@ impl Game for World {
         place.quality("held", self.waves.held as i32);
         place.quality("downed", self.waves.downed as i32);
         place.quality("hearts", first.map_or(0, |wizard| wizard.hearts as i32));
-        // Its dot on the search's picture: the map squeezed to the canvas.
+        // Its dot on the search's picture: the map squeezed to the canvas, a
+        // plan of where the places are, not over the panel's drawn frame,
+        // which is one state's own view.
         let bounds = self.bounds();
         let dot = vec2(
             (feet.x - bounds.x) * view::CANVAS_W / bounds.w.max(1.0),
