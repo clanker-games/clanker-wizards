@@ -336,12 +336,38 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
 
     // The spells' glow, drawn bright over the dusk.
     d.layer();
+    flames(world, &torches, &braziers, d);
     fx::glow(d, world);
     d.end_layer().glow(3, 150).tag("glow", 0);
     fx::shockwaves(d, world);
 
     d.camera(Vec2::ZERO);
     hud(world, seat, d);
+}
+
+/// The flames of the torches and braziers, drawn bright over the dark as a
+/// spell's glow is, so a torch reads as a fire on a post and not as one more
+/// post of a fence: a hot core in a ring of orange, flickering.
+fn flames(world: &World, torches: &[Cell], braziers: &[Cell], d: &mut DrawList) {
+    let tick = world.tick;
+    let fires = (torches.iter().map(|cell| (*cell, 8.0, 0u32)))
+        .chain(braziers.iter().map(|cell| (*cell, 8.0, 1u32)));
+    for (index, (cell, rise, brazier)) in fires.enumerate() {
+        let square = world.map.cell_rect(cell);
+        let foot = vec2(square.center().x, square.bottom());
+        let lick = ((tick / 5 + index as u32 * 3) % 3) as f32 - 1.0;
+        let flame = foot - vec2(0.0, rise + brazier as f32);
+        let (wide, tall) = if brazier == 1 { (5.0, 3.0) } else { (3.0, 3.0) };
+        d.rect(Rect::centered(flame, wide, tall), FIRE[1].with_alpha(150))
+            .blend(Blend::Add)
+            .tag("flame", index as u32);
+        d.rect(
+            Rect::centered(flame + vec2(lick * 0.5, -1.0), 1.0, 2.0),
+            FIRE[3],
+        )
+        .blend(Blend::Add)
+        .tag("flame", index as u32);
+    }
 }
 
 /// Text in the middle of the canvas across, its top at `y`.

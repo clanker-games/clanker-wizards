@@ -246,8 +246,9 @@
   bots: one wizard falls in the keep, two in the crypt, four reach the dawn.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
-  each. Torches and upright fences read alike at a glance. The sounds are
-  presets, never listened to.
+  each. The sounds are presets, never listened to. (Torches and upright
+  fences read alike at a glance: fixed 2026-12-15, a torch's and a
+  brazier's flame now drawn bright over the dark, as a spell's glow is.)
 
 ## Milestones
 
