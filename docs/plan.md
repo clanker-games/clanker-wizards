@@ -402,6 +402,9 @@
   more over twenty runs, three to five more won than Power first), Reach
   next; no boon moves a bot much either way. Not changed: Twin's weight or
   share is an owner call, and the boons want a play to say.
+  With two bots (`WIZARDS=2`, ten runs) Twin first held 147 waves and
+  won once, against 120 and none for damage picks alone, so it carries
+  a pair furthest too.
 - Soaked (2026-12-15): `no_run_sticks` with `RUNS=40`, 160 whole runs of
   one to four bots, none stuck (37 to the dawn); `sim fuzz` 40 runs of a
   minute from each of farm, town, keep_in, crypt_in, lich and picks, no
