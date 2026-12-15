@@ -231,3 +231,16 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     A person chooses, so this says little of play; if play agrees, the
     boons' weight (1 each) is the lever.
 
+16. The table again (`waves_held_by_bots`, five seeds a size) with the two
+    new boons and Burst, Rime and Pull in the cards, at 2d0b264:
+    with picks:  1 wizard 9, two 11, three 14, four 15 (before: 10, 12, 14, 15)
+    the lich:    two wizards reached it once of five and fell in two minutes;
+                 three reached it in three runs of five and lost each;
+                 four beat it three times of five, in 65 to 100 s, and
+                 fell to it twice
+    no picks:    7, 6, 9, 9 (as before)
+    Read: much as before. The bots choose blind, so the boons take picks
+    from damage while the spells' own upgrades add to it; the two about
+    cancel. Three wizards did not beat the lich this time (two of five
+    before), a matter of five seeds; not tuned.
+
