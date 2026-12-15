@@ -54,24 +54,41 @@ pub enum Spell {
     Firebolt,
     Frost,
     Nova,
+    /// Fired, storm: jumps from zombie to zombie.
+    Spark,
+    /// Fired, frost: goes through a row of them and slows them.
+    Lance,
+    /// Lobbed, fire: bursts and leaves a patch that burns.
+    Pot,
+    /// A blast, arcane: a ring on the ground that hurts the undead in it.
+    Holy,
 }
 
 impl Spell {
-    pub const ALL: [Spell; 3] = [Spell::Firebolt, Spell::Frost, Spell::Nova];
+    pub const ALL: [Spell; 7] = [
+        Spell::Firebolt,
+        Spell::Frost,
+        Spell::Nova,
+        Spell::Spark,
+        Spell::Lance,
+        Spell::Pot,
+        Spell::Holy,
+    ];
 
     pub fn shape(self) -> Shape {
         match self {
-            Spell::Firebolt => Shape::Fired,
-            Spell::Frost => Shape::Lobbed,
-            Spell::Nova => Shape::Blast,
+            Spell::Firebolt | Spell::Spark | Spell::Lance => Shape::Fired,
+            Spell::Frost | Spell::Pot => Shape::Lobbed,
+            Spell::Nova | Spell::Holy => Shape::Blast,
         }
     }
 
     pub fn glow(self) -> Glow {
         match self {
-            Spell::Firebolt => Glow::Fire,
-            Spell::Frost => Glow::Frost,
-            Spell::Nova => Glow::Arcane,
+            Spell::Firebolt | Spell::Pot => Glow::Fire,
+            Spell::Frost | Spell::Lance => Glow::Frost,
+            Spell::Spark => Glow::Storm,
+            Spell::Nova | Spell::Holy => Glow::Arcane,
         }
     }
 
@@ -86,6 +103,23 @@ impl Spell {
             Spell::Firebolt => "FIREBOLT",
             Spell::Frost => "FROST ORB",
             Spell::Nova => "ARCANE NOVA",
+            Spell::Spark => "CHAIN SPARK",
+            Spell::Lance => "ICE LANCE",
+            Spell::Pot => "FIRE POT",
+            Spell::Holy => "HOLY GROUND",
+        }
+    }
+
+    /// What it does, in two lines of twelve letters at most, for its panel.
+    pub fn says(self) -> [&'static str; 2] {
+        match self {
+            Spell::Firebolt => ["A FAST BOLT", "AT THE MOUSE"],
+            Spell::Frost => ["SLOWS ALL IN", "ITS BURST"],
+            Spell::Nova => ["THROWS BACK", "ALL AROUND"],
+            Spell::Spark => ["JUMPS FROM", "ONE TO NEXT"],
+            Spell::Lance => ["GOES THROUGH", "AND SLOWS"],
+            Spell::Pot => ["LEAVES A", "FIRE BEHIND"],
+            Spell::Holy => ["A RING THAT", "HURTS INSIDE"],
         }
     }
 
@@ -95,30 +129,25 @@ impl Spell {
             Spell::Firebolt => "fire",
             Spell::Frost => "frost",
             Spell::Nova => "nova",
+            Spell::Spark => "spark",
+            Spell::Lance => "lance",
+            Spell::Pot => "pot",
+            Spell::Holy => "holy",
         }
     }
 
-    /// The sparks off the hand that casts it.
+    /// The sparks off the hand that casts it, in its glow.
     pub fn cast_sparks(self) -> Emitter {
-        match self {
-            Spell::Firebolt => Emitter {
-                count: 6,
-                life: 10,
-                color: Color::hex(0xffc24a),
-                ..HAND_SPARKS
-            },
-            Spell::Frost => Emitter {
-                count: 6,
-                life: 12,
-                color: Color::hex(0xbff4ff),
-                ..HAND_SPARKS
-            },
-            Spell::Nova => Emitter {
-                count: 10,
-                life: 12,
-                color: Color::hex(0xe07bff),
-                ..HAND_SPARKS
-            },
+        let (count, life) = match self.shape() {
+            Shape::Fired => (6, 10),
+            Shape::Lobbed => (6, 12),
+            Shape::Blast => (10, 12),
+        };
+        Emitter {
+            count,
+            life,
+            color: crate::fx::colors_of(self)[2],
+            ..HAND_SPARKS
         }
     }
 }
@@ -130,6 +159,10 @@ impl SpellsTuning {
             Spell::Firebolt => self.firebolt.wait,
             Spell::Frost => self.frost.wait,
             Spell::Nova => self.nova.wait,
+            Spell::Spark => self.spark.wait,
+            Spell::Lance => self.lance.wait,
+            Spell::Pot => self.pot.wait,
+            Spell::Holy => self.holy.wait,
         }
     }
 }
@@ -174,11 +207,13 @@ pub fn holds(slot: usize, input: &Input) -> bool {
     }
 }
 
-/// A firebolt in the air, flying at the height of the hand that threw it.
+/// A fired spell in the air, flying at the height of the hand that threw it:
+/// a firebolt, a chain spark or an ice lance.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Bolt {
     pub id: u32,
     pub by: u32,
+    pub spell: Spell,
     /// Where it is over the ground: it strikes what stands there, and is drawn
     /// a hand's height above it.
     pub pos: Vec2,
@@ -192,14 +227,21 @@ pub struct Bolt {
     pub struck: Vec<u32>,
     /// Steps what it hurts burns for.
     pub burn: u32,
+    /// Times it may still jump to another zombie, and how far.
+    pub jumps: u32,
+    pub jump_reach: f32,
+    /// Steps what it hurts is slowed for, and the share of its speed it keeps.
+    pub slow_steps: u32,
+    pub slow: f32,
 }
 
-/// A frost orb thrown from a wizard's hand to land on `to`; `from` is the
+/// A lobbed spell, a frost orb or a fire pot, thrown from a wizard's hand to land on `to`; `from` is the
 /// ground under the hand.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Orb {
     pub id: u32,
     pub by: u32,
+    pub spell: Spell,
     pub from: Vec2,
     pub to: Vec2,
     pub age: u32,
@@ -211,6 +253,10 @@ pub struct Orb {
     pub slow_steps: u32,
     /// The speed it slows to, as a share of a zombie's own.
     pub slow: f32,
+    /// Steps what it hurts burns for.
+    pub burn: u32,
+    /// What it leaves where it lands, put there when it does.
+    pub leaves: Option<Patch>,
 }
 
 impl Orb {
@@ -238,6 +284,10 @@ pub enum BlastKind {
     Fire,
     Frost,
     Arcane,
+    /// Where a chain spark jumped: a bolt of light from `pos` to `to`.
+    Storm,
+    /// Where a fire pot burst.
+    Pot,
 }
 
 /// A flash of light where a spell burst.
@@ -247,6 +297,49 @@ pub struct Blast {
     pub pos: Vec2,
     pub reach: f32,
     pub age: u32,
+    /// Where a spark's jump went to; `pos` for any other blast.
+    pub to: Vec2,
+}
+
+impl Blast {
+    pub fn at(kind: BlastKind, pos: Vec2, reach: f32) -> Blast {
+        Blast {
+            kind,
+            pos,
+            reach,
+            age: 0,
+            to: pos,
+        }
+    }
+}
+
+/// The most patches on the ground; a cast past it leaves none.
+pub const MOST_PATCHES: usize = 12;
+
+/// Ground that hurts for a while: the fire a pot leaves, or a holy ring. Every
+/// `every` steps from the first it hurts each zombie in reach, sets it
+/// burning, and throws it outward.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Patch {
+    pub id: u32,
+    pub by: u32,
+    pub spell: Spell,
+    pub pos: Vec2,
+    pub reach: f32,
+    pub age: u32,
+    pub life: u32,
+    pub damage: u32,
+    pub every: u32,
+    pub burn: u32,
+    /// The speed it throws a zombie outward at, in pixels a second.
+    pub push: f32,
+}
+
+impl Patch {
+    /// What is left of its life, 1 new and 0 gone.
+    pub fn left(&self) -> f32 {
+        1.0 - self.age as f32 / self.life.max(1) as f32
+    }
 }
 
 /// The sparks of each spell.
@@ -281,6 +374,25 @@ pub const NOVA_SPARKS: Emitter = Emitter {
     gravity: 0.0,
     size: 1.0,
     color: Color::hex(0xe07bff),
+    fade: true,
+};
+
+/// The small spray where an ice lance strikes.
+pub const FROST_SPARKS_SMALL: Emitter = Emitter {
+    count: 6,
+    life: 12,
+    ..FROST_SPARKS
+};
+
+pub const STORM_SPARKS: Emitter = Emitter {
+    count: 8,
+    life: 10,
+    speed: 90.0,
+    angle: 0.0,
+    spread: std::f32::consts::TAU,
+    gravity: 0.0,
+    size: 1.0,
+    color: Color::hex(0xfff07a),
     fade: true,
 };
 
@@ -358,121 +470,285 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     }
 }
 
+/// What a fired spell is cast with, before Twin fans it out.
+struct Fired {
+    spell: Spell,
+    damage: u32,
+    speed: f32,
+    life: u32,
+    fan: f32,
+    pierce: u32,
+    burn: u32,
+    jumps: u32,
+    jump_reach: f32,
+    slow_steps: u32,
+    slow: f32,
+}
+
+/// What a lobbed spell is cast with, before Twin adds orbs beside it.
+struct Lobbed {
+    spell: Spell,
+    damage: u32,
+    reach: f32,
+    range: f32,
+    flight: u32,
+    slow_steps: u32,
+    slow: f32,
+    burn: u32,
+    leaves: Option<Patch>,
+}
+
 /// Casts the spell in `slot` for `seat`, or nothing when the air is full.
 /// What it puts in the air is given its numbers here, from the tuning as it
 /// is now and the slot's ranks.
 fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
-    let wizard = world.seats[seat].wizard.clone();
     let by = seat as u32;
     let tuned = &world.tuning;
+    let spells = &tuned.spells;
+    let count = 1 + slot.more(tuned, Upgrade::Twin);
+    let chill = |base: u32, share: f32| {
+        let steps = slot.grown(tuned, Upgrade::DeepChill, base as f32).round() as u32;
+        (steps, share / slot.grown(tuned, Upgrade::DeepChill, 1.0))
+    };
     match slot.spell {
         Spell::Firebolt => {
-            if world.bolts.len() >= MOST_BOLTS {
-                return false;
-            }
-            let tuning = tuned.spells.firebolt.clone();
-            let damage = slot.damage(tuned, tuning.damage);
-            let pierce = slot.more(tuned, Upgrade::Pierce);
-            let burn = slot.more(tuned, Upgrade::Burning);
-            let count = 1 + slot.more(tuned, Upgrade::Twin);
-            let aim = wizard.aim();
-            // Twin's bolts fan out about the aim, the middle one on it: as many
-            // as the air has room for.
-            for index in 0..count {
-                if world.bolts.len() >= MOST_BOLTS {
-                    break;
-                }
-                let turn = (index as f32 - (count - 1) as f32 / 2.0) * tuning.fan;
-                let way = turned(aim, turn);
-                world.bolts.push(Bolt {
-                    id: world.ids.next_id(),
-                    by,
-                    pos: wizard.center() + way * 3.0,
-                    vel: way * tuning.speed,
-                    age: 0,
-                    damage,
-                    life: tuning.life,
-                    pierce,
-                    struck: Vec::new(),
-                    burn,
-                });
-            }
+            let tuning = &spells.firebolt;
+            let fired = Fired {
+                spell: Spell::Firebolt,
+                damage: slot.damage(tuned, tuning.damage),
+                speed: tuning.speed,
+                life: tuning.life,
+                fan: tuning.fan,
+                pierce: slot.more(tuned, Upgrade::Pierce),
+                burn: slot.more(tuned, Upgrade::Burning),
+                jumps: 0,
+                jump_reach: 0.0,
+                slow_steps: 0,
+                slow: 1.0,
+            };
+            fire(world, seat, fired, count)
+        }
+        Spell::Spark => {
+            let tuning = &spells.spark;
+            let fired = Fired {
+                spell: Spell::Spark,
+                damage: slot.damage(tuned, tuning.damage),
+                speed: tuning.speed,
+                life: tuning.life,
+                fan: tuning.fan,
+                pierce: slot.more(tuned, Upgrade::Pierce),
+                burn: 0,
+                jumps: tuning.jumps + slot.more(tuned, Upgrade::Arc),
+                jump_reach: tuning.jump_reach,
+                slow_steps: 0,
+                slow: 1.0,
+            };
+            fire(world, seat, fired, count)
+        }
+        Spell::Lance => {
+            let tuning = &spells.lance;
+            let (slow_steps, slow) = chill(tuning.slow_steps, tuning.slow);
+            let fired = Fired {
+                spell: Spell::Lance,
+                damage: slot.damage(tuned, tuning.damage),
+                speed: tuning.speed,
+                life: tuning.life,
+                fan: tuning.fan,
+                pierce: tuning.pierce + slot.more(tuned, Upgrade::Pierce),
+                burn: 0,
+                jumps: 0,
+                jump_reach: 0.0,
+                slow_steps,
+                slow,
+            };
+            fire(world, seat, fired, count)
         }
         Spell::Frost => {
-            if world.orbs.len() >= MOST_ORBS {
-                return false;
-            }
-            // Thrown at the feet under the mouse, no farther than its range.
-            let from = wizard.center();
-            let at = wizard.aim_ground();
-            let toward = at - from;
-            let tuning = tuned.spells.frost.clone();
-            let damage = slot.damage(tuned, tuning.damage);
+            let tuning = &spells.frost;
+            let (slow_steps, slow) = chill(tuning.slow_steps, tuning.slow);
+            let lobbed = Lobbed {
+                spell: Spell::Frost,
+                damage: slot.damage(tuned, tuning.damage),
+                reach: slot.reach(tuned, tuning.reach),
+                range: tuning.range,
+                flight: tuning.flight,
+                slow_steps,
+                slow,
+                burn: 0,
+                leaves: None,
+            };
+            lob(world, seat, lobbed, count)
+        }
+        Spell::Pot => {
+            let tuning = &spells.pot;
             let reach = slot.reach(tuned, tuning.reach);
-            let slow_steps = slot.grown(tuned, Upgrade::DeepChill, tuning.slow_steps as f32);
-            let slow = tuning.slow / slot.grown(tuned, Upgrade::DeepChill, 1.0);
-            let count = 1 + slot.more(tuned, Upgrade::Twin);
-            let to = if toward.length() > tuning.range {
-                from + toward.normalized() * tuning.range
-            } else {
-                at
+            let burn = tuning.burn + slot.more(tuned, Upgrade::Burning);
+            let patch = Patch {
+                id: 0,
+                by,
+                spell: Spell::Pot,
+                pos: vec2(0.0, 0.0),
+                reach,
+                age: 0,
+                life: tuning.patch_steps,
+                damage: slot.damage(tuned, tuning.patch_damage),
+                every: tuning.patch_every.max(1),
+                burn,
+                push: 0.0,
             };
-            // Twin's orbs land beside the first, across the throw, one each side.
-            let across = if toward.length() > 0.5 {
-                let way = toward.normalized();
-                vec2(-way.y, way.x)
-            } else {
-                vec2(0.0, 1.0)
+            let lobbed = Lobbed {
+                spell: Spell::Pot,
+                damage: slot.damage(tuned, tuning.damage),
+                reach,
+                range: tuning.range,
+                flight: tuning.flight,
+                slow_steps: 0,
+                slow: 1.0,
+                burn,
+                leaves: Some(patch),
             };
-            for index in 0..count {
-                if world.orbs.len() >= MOST_ORBS {
-                    break;
-                }
-                let side = if index % 2 == 1 { 1.0 } else { -1.0 };
-                let step = index.div_ceil(2) as f32 * side;
-                world.orbs.push(Orb {
-                    id: world.ids.next_id(),
-                    by,
-                    from,
-                    to: to + across * (step * reach * 1.6),
-                    age: 0,
-                    flight: tuning.flight,
-                    damage,
-                    reach,
-                    slow_steps: slow_steps.round() as u32,
-                    slow,
-                });
-            }
+            lob(world, seat, lobbed, count)
         }
         Spell::Nova => {
-            let tuning = tuned.spells.nova.clone();
+            let tuning = &spells.nova;
             let damage = slot.damage(tuned, tuning.damage);
             let reach = slot.reach(tuned, tuning.reach);
             let push = slot.grown(tuned, Upgrade::Force, tuning.push);
-            let center = wizard.center();
+            let center = world.seats[seat].wizard.center();
             let tick = world.tick;
             world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
-            world.blasts.push(Blast {
-                kind: BlastKind::Arcane,
-                pos: center,
-                reach,
-                age: 0,
-            });
+            world
+                .blasts
+                .push(Blast::at(BlastKind::Arcane, center, reach));
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - center;
                 let distance = away.length();
                 if distance > reach {
                     continue;
                 }
-                let way = if distance > 0.0 {
-                    away * (1.0 / distance)
-                } else {
-                    vec2(1.0, 0.0)
-                };
-                world.zombies[index].knock = way * push;
+                world.zombies[index].knock = outward(away) * push;
                 zombies::hurt(world, index, damage, by);
             }
+            true
         }
+        Spell::Holy => {
+            if world.patches.len() >= MOST_PATCHES {
+                return false;
+            }
+            let tuning = &spells.holy;
+            let center = world.seats[seat].wizard.center();
+            let patch = Patch {
+                id: world.ids.next_id(),
+                by,
+                spell: Spell::Holy,
+                pos: center,
+                reach: slot.reach(tuned, tuning.reach),
+                age: 0,
+                life: tuning.patch_steps,
+                damage: slot.damage(tuned, tuning.damage),
+                every: tuning.patch_every.max(1),
+                burn: 0,
+                push: slot.grown(tuned, Upgrade::Force, tuning.push),
+            };
+            let tick = world.tick;
+            world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
+            world
+                .blasts
+                .push(Blast::at(BlastKind::Arcane, center, patch.reach * 0.6));
+            world.patches.push(patch);
+            true
+        }
+    }
+}
+
+/// The way out from a point `away` from a middle, or to the right from on it.
+fn outward(away: Vec2) -> Vec2 {
+    let distance = away.length();
+    if distance > 0.0 {
+        away * (1.0 / distance)
+    } else {
+        vec2(1.0, 0.0)
+    }
+}
+
+/// Fires `count` bolts of `fired` from `seat`'s wizard, fanned about its aim
+/// with the middle one on it: as many as the air has room for.
+fn fire(world: &mut World, seat: usize, fired: Fired, count: u32) -> bool {
+    if world.bolts.len() >= MOST_BOLTS {
+        return false;
+    }
+    let wizard = &world.seats[seat].wizard;
+    let (aim, center) = (wizard.aim(), wizard.center());
+    for index in 0..count {
+        if world.bolts.len() >= MOST_BOLTS {
+            break;
+        }
+        let turn = (index as f32 - (count - 1) as f32 / 2.0) * fired.fan;
+        let way = turned(aim, turn);
+        world.bolts.push(Bolt {
+            id: world.ids.next_id(),
+            by: seat as u32,
+            spell: fired.spell,
+            pos: center + way * 3.0,
+            vel: way * fired.speed,
+            age: 0,
+            damage: fired.damage,
+            life: fired.life,
+            pierce: fired.pierce,
+            struck: Vec::new(),
+            burn: fired.burn,
+            jumps: fired.jumps,
+            jump_reach: fired.jump_reach,
+            slow_steps: fired.slow_steps,
+            slow: fired.slow,
+        });
+    }
+    true
+}
+
+/// Throws `count` orbs of `lobbed` from `seat`'s wizard at the feet under the
+/// mouse, no farther than its range; Twin's land beside the first, across the
+/// throw, one each side.
+fn lob(world: &mut World, seat: usize, lobbed: Lobbed, count: u32) -> bool {
+    if world.orbs.len() >= MOST_ORBS {
+        return false;
+    }
+    let wizard = &world.seats[seat].wizard;
+    let from = wizard.center();
+    let at = wizard.aim_ground();
+    let toward = at - from;
+    let to = if toward.length() > lobbed.range {
+        from + toward.normalized() * lobbed.range
+    } else {
+        at
+    };
+    let across = if toward.length() > 0.5 {
+        let way = toward.normalized();
+        vec2(-way.y, way.x)
+    } else {
+        vec2(0.0, 1.0)
+    };
+    for index in 0..count {
+        if world.orbs.len() >= MOST_ORBS {
+            break;
+        }
+        let side = if index % 2 == 1 { 1.0 } else { -1.0 };
+        let step = index.div_ceil(2) as f32 * side;
+        world.orbs.push(Orb {
+            id: world.ids.next_id(),
+            by: seat as u32,
+            spell: lobbed.spell,
+            from,
+            to: to + across * (step * lobbed.reach * 1.6),
+            age: 0,
+            flight: lobbed.flight,
+            damage: lobbed.damage,
+            reach: lobbed.reach,
+            slow_steps: lobbed.slow_steps,
+            slow: lobbed.slow,
+            burn: lobbed.burn,
+            leaves: lobbed.leaves.clone(),
+        });
     }
     true
 }
@@ -487,49 +763,11 @@ pub fn turned(way: Vec2, angle: f32) -> Vec2 {
     vec2(way.x * cos - way.y * sin, way.x * sin + way.y * cos)
 }
 
-/// Bolts fly and strike, orbs land and burst, and blasts fade.
+/// Bolts fly and strike, orbs land and burst, patches hurt what stands in
+/// them, and blasts fade.
 pub fn step(world: &mut World, events: &mut Vec<Event>) {
     let mut bolts = std::mem::take(&mut world.bolts);
-    bolts.retain_mut(|bolt| {
-        bolt.pos += bolt.vel * DT;
-        bolt.age += 1;
-        let struck = (0..world.zombies.len()).find(|&index| {
-            let zombie = &world.zombies[index];
-            zombie.health > 0
-                && zombie.body.center().distance(bolt.pos) < BOLT_REACH
-                && !bolt.struck.contains(&zombie.id)
-        });
-        let wall = match world.map.cell_at(bolt.pos) {
-            Some(cell) => world.map.is_solid(cell),
-            None => true,
-        };
-        if struck.is_some() || wall {
-            let tick = world.tick;
-            let at = bolt.pos + HAND;
-            world
-                .bursts
-                .push(Burst::new(FIRE_SPARKS, at, tick, bolt.id));
-            world.bursts.push(Burst::new(SMOKE, at, tick, bolt.id));
-            world.blasts.push(Blast {
-                kind: BlastKind::Fire,
-                pos: at,
-                reach: 6.0,
-                age: 0,
-            });
-        }
-        if let Some(index) = struck {
-            if bolt.burn > 0 {
-                zombies::burn(world, index, bolt.burn, bolt.by);
-            }
-            bolt.struck.push(world.zombies[index].id);
-            zombies::hurt(world, index, bolt.damage, bolt.by);
-            if bolt.pierce == 0 {
-                return false;
-            }
-            bolt.pierce -= 1;
-        }
-        !wall && bolt.age < bolt.life
-    });
+    bolts.retain_mut(|bolt| step_bolt(world, bolt));
     world.bolts = bolts;
 
     let mut orbs = std::mem::take(&mut world.orbs);
@@ -538,31 +776,145 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         if orb.age < orb.flight {
             return true;
         }
-        let at = orb.to;
-        let tick = world.tick;
-        world
-            .bursts
-            .push(Burst::new(FROST_SPARKS, at, tick, orb.id));
-        world.blasts.push(Blast {
-            kind: BlastKind::Frost,
-            pos: at,
-            reach: orb.reach,
-            age: 0,
-        });
-        for index in 0..world.zombies.len() {
-            if world.zombies[index].body.center().distance(at) <= orb.reach {
-                world.zombies[index].slow = orb.slow_steps;
-                world.zombies[index].slow_share = orb.slow;
-                zombies::hurt(world, index, orb.damage, orb.by);
-            }
-        }
-        events.push(Event::FrostBurst { by: orb.by });
+        land(world, orb, events);
         false
     });
     world.orbs = orbs;
 
+    let mut patches = std::mem::take(&mut world.patches);
+    patches.retain_mut(|patch| {
+        patch.age += 1;
+        if patch.age % patch.every == 1 % patch.every {
+            for index in 0..world.zombies.len() {
+                let away = world.zombies[index].body.center() - patch.pos;
+                if away.length() > patch.reach {
+                    continue;
+                }
+                if patch.burn > 0 {
+                    zombies::burn(world, index, patch.burn, patch.by);
+                }
+                if patch.push > 0.0 {
+                    world.zombies[index].knock = outward(away) * patch.push;
+                }
+                zombies::hurt(world, index, patch.damage, patch.by);
+            }
+        }
+        patch.age < patch.life
+    });
+    world.patches = patches;
+
     world.blasts.retain_mut(|blast| {
         blast.age += 1;
         blast.age < BLAST_LIFE
+    });
+}
+
+/// One step of a bolt: it flies, and strikes the first zombie it reaches that
+/// it has not struck. Then it jumps if it may, goes on if it pierces, or ends.
+/// Whether it is still in the air.
+fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
+    bolt.pos += bolt.vel * DT;
+    bolt.age += 1;
+    let struck = (0..world.zombies.len()).find(|&index| {
+        let zombie = &world.zombies[index];
+        zombie.health > 0
+            && zombie.body.center().distance(bolt.pos) < BOLT_REACH
+            && !bolt.struck.contains(&zombie.id)
+    });
+    let wall = match world.map.cell_at(bolt.pos) {
+        Some(cell) => world.map.is_solid(cell),
+        None => true,
+    };
+    if struck.is_some() || wall {
+        let tick = world.tick;
+        let at = bolt.pos + HAND;
+        let (sparks, kind) = match bolt.spell.glow() {
+            Glow::Fire => (FIRE_SPARKS, BlastKind::Fire),
+            Glow::Storm => (STORM_SPARKS, BlastKind::Fire),
+            _ => (FROST_SPARKS_SMALL, BlastKind::Fire),
+        };
+        world.bursts.push(Burst::new(sparks, at, tick, bolt.id));
+        if bolt.spell.glow() == Glow::Fire {
+            world.bursts.push(Burst::new(SMOKE, at, tick, bolt.id));
+        }
+        world.blasts.push(Blast::at(kind, at, 6.0));
+    }
+    let Some(index) = struck else {
+        return !wall && bolt.age < bolt.life;
+    };
+    if bolt.burn > 0 {
+        zombies::burn(world, index, bolt.burn, bolt.by);
+    }
+    if bolt.slow_steps > 0 {
+        let zombie = &mut world.zombies[index];
+        zombie.slow = zombie.slow.max(bolt.slow_steps);
+        zombie.slow_share = zombie.slow_share.min(bolt.slow);
+    }
+    bolt.struck.push(world.zombies[index].id);
+    zombies::hurt(world, index, bolt.damage, bolt.by);
+    if bolt.jumps > 0 {
+        let here = world.zombies[index].body.center();
+        let next = world
+            .zombies
+            .iter()
+            .filter(|zombie| zombie.health > 0 && !bolt.struck.contains(&zombie.id))
+            .map(|zombie| (zombie.body.center(), zombie.body.center().distance(here)))
+            .filter(|(_, distance)| *distance <= bolt.jump_reach)
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((there, _)) = next {
+            let speed = bolt.vel.length();
+            bolt.vel = outward(there - here) * speed;
+            bolt.pos = here;
+            bolt.age = 0;
+            bolt.jumps -= 1;
+            world.blasts.push(Blast {
+                to: there + HAND,
+                ..Blast::at(BlastKind::Storm, here + HAND, 0.0)
+            });
+            return true;
+        }
+    }
+    if bolt.pierce == 0 {
+        return false;
+    }
+    bolt.pierce -= 1;
+    !wall && bolt.age < bolt.life
+}
+
+/// An orb lands: it hurts, slows and sets burning all in its reach, and leaves
+/// its patch if it has one and the ground has room.
+fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
+    let at = orb.to;
+    let tick = world.tick;
+    let (sparks, kind) = match orb.spell.glow() {
+        Glow::Fire => (FIRE_SPARKS, BlastKind::Pot),
+        _ => (FROST_SPARKS, BlastKind::Frost),
+    };
+    world.bursts.push(Burst::new(sparks, at, tick, orb.id));
+    world.blasts.push(Blast::at(kind, at, orb.reach));
+    for index in 0..world.zombies.len() {
+        if world.zombies[index].body.center().distance(at) <= orb.reach {
+            if orb.slow_steps > 0 {
+                world.zombies[index].slow = orb.slow_steps;
+                world.zombies[index].slow_share = orb.slow;
+            }
+            if orb.burn > 0 {
+                zombies::burn(world, index, orb.burn, orb.by);
+            }
+            zombies::hurt(world, index, orb.damage, orb.by);
+        }
+    }
+    if let Some(patch) = &orb.leaves
+        && world.patches.len() < MOST_PATCHES
+    {
+        world.patches.push(Patch {
+            id: world.ids.next_id(),
+            pos: at,
+            ..patch.clone()
+        });
+    }
+    events.push(Event::Burst {
+        by: orb.by,
+        spell: orb.spell,
     });
 }

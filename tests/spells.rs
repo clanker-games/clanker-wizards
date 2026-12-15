@@ -1,0 +1,255 @@
+//! The four spells M2 adds: the chain spark jumps from zombie to zombie, the
+//! ice lance goes through a row and slows it, the fire pot leaves fire on the
+//! ground, and holy ground is a ring that hurts what stands in it. The fire
+//! and the ring are patches, held to a most.
+
+use engine::prelude::*;
+use wizards::spells::MOST_PATCHES;
+use wizards::{Event, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
+
+fn inputs(input: Input) -> [Input; SEATS] {
+    std::array::from_fn(|seat| if seat == 0 { input } else { Input::AWAY })
+}
+
+fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
+    let mut events = Vec::new();
+    for _ in 0..steps {
+        world.step_players(&held, &mut events);
+        if let Err(problem) = world.check_invariants() {
+            panic!("step {}: {problem}", world.tick);
+        }
+    }
+    events
+}
+
+/// A world whose first wave waits, with seat 0's slot 0 holding `spell` at
+/// `rank` of `upgrade`, and its zombies hard to down.
+fn world_with(spell: Spell, upgrade: Upgrade, rank: u8) -> World {
+    let mut tuning = Tuning::default();
+    tuning.waves.first = 100_000;
+    tuning.zombie.health = 1000;
+    let mut world = World::new(5, tuning);
+    let mut slot = Slot::of(spell);
+    slot.ranks[upgrade.index()] = rank;
+    world.seats[0].slots[0] = slot;
+    run(&mut world, 1, inputs(Input::NONE));
+    world
+}
+
+/// A zombie with its middle `offset` from seat 0's wizard; its id.
+fn zombie_near(world: &mut World, offset: Vec2) -> u32 {
+    let center = world.seats[0].wizard.center() + offset;
+    let cell = world.map.cell_at(center).expect("on the map");
+    assert!(!world.map.is_solid(cell), "{offset:?} is in a fence");
+    let id = world.ids.next_id();
+    let health = world.tuning.zombie.health;
+    world
+        .zombies
+        .push(Zombie::at(&world.map, cell, id, health, 0));
+    id
+}
+
+fn zombie(world: &World, id: u32) -> &Zombie {
+    world
+        .zombies
+        .iter()
+        .find(|zombie| zombie.id == id)
+        .expect("still here")
+}
+
+fn hurt(world: &World, id: u32) -> bool {
+    zombie(world, id).health < world.tuning.zombie.health
+}
+
+/// Seat 0 presses the left button once, aimed at the ground `toward` from its
+/// wizard.
+fn cast_at(world: &mut World, toward: Vec2) -> Vec<Event> {
+    let ground = world.seats[0].wizard.center() + toward + wizards::wizards::HAND;
+    let at = ground - wizards::view::camera_of(world, 0);
+    let mut held = inputs(Input::NONE);
+    held[0].pointer = Some((at.x as i32, at.y as i32));
+    held[0].mouse_left = true;
+    let mut events = run(world, 1, held);
+    held[0].mouse_left = false;
+    events.extend(run(world, 1, held));
+    events
+}
+
+#[test]
+fn a_chain_spark_jumps_from_the_one_it_strikes_to_the_next() {
+    let struck = |arc: u8| {
+        let mut world = world_with(Spell::Spark, Upgrade::Arc, arc);
+        let ids = [
+            zombie_near(&mut world, vec2(30.0, 0.0)),
+            zombie_near(&mut world, vec2(30.0, 24.0)),
+            zombie_near(&mut world, vec2(54.0, 24.0)),
+            zombie_near(&mut world, vec2(54.0, 0.0)),
+        ];
+        let events = cast_at(&mut world, vec2(30.0, 0.0));
+        assert!(events.contains(&Event::Cast {
+            by: 0,
+            spell: Spell::Spark
+        }));
+        run(&mut world, 40, inputs(Input::NONE));
+        ids.iter().filter(|id| hurt(&world, **id)).count()
+    };
+    // It strikes the first, and jumps twice of its own; Arc adds a jump.
+    assert_eq!(struck(0), 3);
+    assert_eq!(struck(1), 4);
+}
+
+#[test]
+fn an_ice_lance_goes_through_a_row_and_slows_each() {
+    let mut world = world_with(Spell::Lance, Upgrade::Power, 0);
+    let ids: Vec<u32> = [20.0, 34.0, 48.0, 62.0, 76.0]
+        .iter()
+        .map(|x| zombie_near(&mut world, vec2(*x, 0.0)))
+        .collect();
+    cast_at(&mut world, vec2(90.0, 0.0));
+    run(&mut world, 20, inputs(Input::NONE));
+    // Three pierces: four struck, and the fifth not.
+    let struck: Vec<bool> = ids.iter().map(|id| hurt(&world, *id)).collect();
+    assert_eq!(struck, [true, true, true, true, false]);
+    for id in &ids[..4] {
+        assert!(zombie(&world, *id).slow > 0, "zombie {id} is slowed");
+        assert!(zombie(&world, *id).slow_share < 1.0);
+    }
+}
+
+#[test]
+fn a_fire_pot_leaves_fire_that_burns_what_stands_in_it_then_goes_out() {
+    let mut world = world_with(Spell::Pot, Upgrade::Power, 0);
+    let id = zombie_near(&mut world, vec2(50.0, 0.0));
+    zombie_near(&mut world, vec2(-40.0, 0.0));
+    let events = cast_at(&mut world, vec2(50.0, 0.0));
+    assert_eq!(world.orbs.len(), 1);
+    let flight = world.tuning.spells.pot.flight;
+    let events = [events, run(&mut world, flight, inputs(Input::NONE))].concat();
+    assert!(events.contains(&Event::Burst {
+        by: 0,
+        spell: Spell::Pot
+    }));
+    assert_eq!(world.patches.len(), 1);
+    assert!(zombie(&world, id).burn > 0, "the burst sets it burning");
+    let after_burst = zombie(&world, id).health;
+    // Held in the fire: each tick of the patch and of the burn hurts.
+    let at = world.patches[0].pos;
+    for _ in 0..60 {
+        let index = world.zombies.iter().position(|z| z.id == id).unwrap();
+        let body = &mut world.zombies[index].body;
+        let off = body.center() - vec2(body.x as f32, body.y as f32);
+        body.x = (at.x - off.x) as i32;
+        body.y = (at.y - off.y) as i32;
+        run(&mut world, 1, inputs(Input::NONE));
+    }
+    let pot = &world.tuning.spells.pot;
+    let ticks = 60 / pot.patch_every;
+    assert!(
+        after_burst - zombie(&world, id).health >= ticks * pot.patch_damage,
+        "{after_burst} to {}",
+        zombie(&world, id).health
+    );
+    let life = world.tuning.spells.pot.patch_steps;
+    run(&mut world, life, inputs(Input::NONE));
+    assert!(world.patches.is_empty(), "the fire goes out");
+}
+
+#[test]
+fn holy_ground_hurts_what_stands_in_it_and_pushes_it_out() {
+    let mut world = world_with(Spell::Holy, Upgrade::Force, 0);
+    let id = zombie_near(&mut world, vec2(14.0, 0.0));
+    let far = zombie_near(&mut world, vec2(-80.0, 0.0));
+    cast_at(&mut world, vec2(30.0, 0.0));
+    assert_eq!(world.patches.len(), 1);
+    let ring = world.patches[0].clone();
+    assert_eq!(ring.pos, world.seats[0].wizard.center());
+    assert!(hurt(&world, id), "it strikes at once");
+    assert!(zombie(&world, id).knock.x > 0.0, "and throws it outward");
+    assert!(!hurt(&world, far), "but only in the ring");
+    // It stays where it was cast, and strikes again.
+    let mut held = inputs(Input::NONE);
+    held[0].pointer = Some((160, 90));
+    held[0].right = true;
+    let before = zombie(&world, id).health;
+    run(&mut world, ring.every * 3, held);
+    assert_eq!(world.patches[0].pos, ring.pos);
+    assert!(zombie(&world, id).health < before, "it strikes again");
+    let life = ring.life;
+    run(&mut world, life, inputs(Input::NONE));
+    assert!(world.patches.is_empty(), "the ring fades");
+}
+
+#[test]
+fn force_throws_harder_from_holy_ground() {
+    let thrown = |rank: u8| {
+        let mut world = world_with(Spell::Holy, Upgrade::Force, rank);
+        let id = zombie_near(&mut world, vec2(14.0, 0.0));
+        cast_at(&mut world, vec2(30.0, 0.0));
+        zombie(&world, id).knock.length()
+    };
+    assert!(thrown(3) > thrown(0) * 1.5);
+}
+
+#[test]
+fn patches_are_held_to_their_most() {
+    let mut world = world_with(Spell::Pot, Upgrade::Twin, 2);
+    world.tuning.spells.pot.wait = 1;
+    world.tuning.spells.pot.patch_steps = 100_000;
+    let ground = world.seats[0].wizard.center() + vec2(40.0, 0.0) + wizards::wizards::HAND;
+    let at = ground - wizards::view::camera_of(&world, 0);
+    let mut held = inputs(Input::NONE);
+    held[0].pointer = Some((at.x as i32, at.y as i32));
+    held[0].mouse_left = true;
+    run(&mut world, 200, held);
+    assert_eq!(world.patches.len(), MOST_PATCHES);
+}
+
+#[test]
+fn every_spell_has_a_name_words_a_wait_and_a_sound() {
+    let sounds = include_str!("../assets/sounds.toml");
+    let tuning = Tuning::default();
+    for spell in Spell::ALL {
+        assert!(spell.name().len() <= 12, "{spell:?}");
+        for line in spell.says() {
+            assert!(line.len() <= 12, "{spell:?}: {line}");
+        }
+        assert!(tuning.spells.wait_of(spell) > 0);
+        let cast = Event::Cast { by: 0, spell };
+        let sound = World::sound_seat(&cast, 0).expect("a sound");
+        assert!(sounds.contains(&format!("[{sound}]")), "{sound}");
+    }
+    let burst = Event::Burst {
+        by: 0,
+        spell: Spell::Pot,
+    };
+    let sound = World::sound_seat(&burst, 0).expect("a sound");
+    assert!(sounds.contains(&format!("[{sound}]")), "{sound}");
+}
+
+#[test]
+fn every_upgrade_now_has_a_spell_it_fits() {
+    for upgrade in Upgrade::ALL {
+        assert!(
+            Spell::ALL.iter().any(|spell| upgrade.fits(*spell)),
+            "{upgrade:?}"
+        );
+    }
+}
+
+#[test]
+fn each_new_spell_is_drawn_in_its_glow() {
+    for (spell, tag, steps) in [
+        (Spell::Spark, "spark", 2),
+        (Spell::Lance, "lance", 2),
+        (Spell::Pot, "pot", 4),
+        (Spell::Pot, "flame", 50),
+        (Spell::Holy, "holy_ring", 4),
+    ] {
+        let mut world = world_with(spell, Upgrade::Power, 0);
+        cast_at(&mut world, vec2(60.0, 0.0));
+        run(&mut world, steps, inputs(Input::NONE));
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        assert!(list.tagged(tag).count() > 0, "{spell:?}: no {tag}");
+    }
+}

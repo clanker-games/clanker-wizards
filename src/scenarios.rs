@@ -55,6 +55,16 @@ pub fn build(world: &mut World, name: &str) {
             crowd(world, 36, 10);
             rank_up(world);
         }
+        // The crowd, with seat 0 holding the chain spark, the fire pot and
+        // holy ground: for screenshots of the spells a breather brings.
+        "new_spells" => {
+            crowd(world, 36, 10);
+            world.seats[0].slots = [
+                crate::Slot::of(crate::Spell::Spark),
+                crate::Slot::of(crate::Spell::Pot),
+                crate::Slot::of(crate::Spell::Holy),
+            ];
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }

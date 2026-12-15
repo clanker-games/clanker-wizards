@@ -29,6 +29,14 @@ pub const PANELS: [Rect; CHOICES] = [
     Rect::new(215.0, 42.0, 100.0, 76.0),
 ];
 
+/// The three slots under the card while a new spell is chosen, in the order
+/// of their buttons: a click of the left button on one puts the spell there.
+pub const SLOT_BOXES: [Rect; SLOTS] = [
+    Rect::new(5.0, 123.0, 100.0, 33.0),
+    Rect::new(110.0, 123.0, 100.0, 33.0),
+    Rect::new(215.0, 123.0, 100.0, 33.0),
+];
+
 /// An upgrade to the spell in a slot. Each fits spells by shape or glow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -160,6 +168,8 @@ pub enum Choice {
     Upgrade { slot: u8, upgrade: Upgrade },
     /// A rank of a boon for the wizard.
     Boon { boon: Boon },
+    /// A spell the seat does not hold, for the slot its player says.
+    Spell { spell: Spell },
 }
 
 impl Choice {
@@ -168,6 +178,7 @@ impl Choice {
         match self {
             Choice::Upgrade { upgrade, .. } => upgrade.name(),
             Choice::Boon { boon } => boon.name(),
+            Choice::Spell { spell } => spell.name(),
         }
     }
 }
@@ -176,6 +187,20 @@ impl Choice {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Card {
     pub choices: Vec<Choice>,
+    /// The panel of a new spell chosen and waiting for a slot.
+    #[serde(default)]
+    pub chosen: Option<u8>,
+}
+
+impl Card {
+    /// The new spell chosen and waiting for a slot, if one is.
+    pub fn chosen_spell(&self) -> Option<Spell> {
+        let index = usize::from(self.chosen?);
+        match self.choices.get(index)? {
+            Choice::Spell { spell } => Some(*spell),
+            _ => None,
+        }
+    }
 }
 
 /// The numbers of each upgrade, from `[upgrades.NAME]` of `tuning.toml`.
@@ -265,10 +290,24 @@ impl UpgradesTuning {
 pub struct PicksTuning {
     /// The most steps a breather lasts while a wizard in play owes a pick.
     pub hold: u32,
+    /// How often a new spell is dealt against the upgrades, each spell.
+    pub spell_weight: u32,
 }
 
 /// What a slot's ranks make of its spell's numbers.
 impl Slot {
+    /// The slot with `spell` in place of its own: the ranks that fit the new
+    /// spell stay and the rest are lost.
+    pub fn with(&self, spell: Spell) -> Slot {
+        let mut slot = Slot::of(spell);
+        for upgrade in Upgrade::ALL {
+            if upgrade.fits(spell) {
+                slot.ranks[upgrade.index()] = self.rank(upgrade);
+            }
+        }
+        slot
+    }
+
     /// The ranks of `upgrade` in this slot.
     pub fn rank(&self, upgrade: Upgrade) -> u8 {
         self.ranks[upgrade.index()]
@@ -350,6 +389,15 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
             could.push((Choice::Boon { boon }, tuning.weight));
         }
     }
+    let held = world.seats[seat].slots.map(|slot| slot.spell);
+    let weight = world.tuning.picks.spell_weight;
+    if weight > 0 {
+        for spell in Spell::ALL {
+            if !held.contains(&spell) {
+                could.push((Choice::Spell { spell }, weight));
+            }
+        }
+    }
     for (index, slot) in world.seats[seat].slots.iter().enumerate() {
         for upgrade in Upgrade::ALL {
             let tuning = upgrades.of(upgrade);
@@ -366,9 +414,31 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
 }
 
 /// Draws a card for seat `seat` from the world's `Rng`: up to three of what
-/// it could be dealt, by weight, none twice.
+/// it could be dealt, by weight, none twice, and at most one new spell. A
+/// spell on another seat's card is not dealt while there are others to deal,
+/// so a team spreads out.
 fn draw_card(world: &mut World, seat: usize) -> Card {
     let mut could = could_deal(world, seat);
+    let elsewhere: Vec<Spell> = (0..SEATS)
+        .filter(|other| *other != seat)
+        .filter_map(|other| world.seats[other].card.as_ref())
+        .flat_map(|card| card.choices.iter())
+        .filter_map(|choice| match choice {
+            Choice::Spell { spell } => Some(*spell),
+            _ => None,
+        })
+        .collect();
+    let fresh = |choice: &Choice| match choice {
+        Choice::Spell { spell } => !elsewhere.contains(spell),
+        _ => true,
+    };
+    let is_spell = |choice: &Choice| matches!(choice, Choice::Spell { .. });
+    if could
+        .iter()
+        .any(|(choice, _)| is_spell(choice) && fresh(choice))
+    {
+        could.retain(|(choice, _)| fresh(choice));
+    }
     let mut choices = Vec::new();
     while choices.len() < CHOICES && !could.is_empty() {
         let total: u32 = could.iter().map(|(_, weight)| *weight).sum();
@@ -378,9 +448,16 @@ fn draw_card(world: &mut World, seat: usize) -> Card {
             roll -= could[at].1;
             at += 1;
         }
-        choices.push(could.remove(at).0);
+        let choice = could.remove(at).0;
+        if is_spell(&choice) {
+            could.retain(|(other, _)| !is_spell(other));
+        }
+        choices.push(choice);
     }
-    Card { choices }
+    Card {
+        choices,
+        chosen: None,
+    }
 }
 
 /// In a breather, every seat in play that owes a pick and has no card is
@@ -406,38 +483,71 @@ pub fn deal(world: &mut World) {
     }
 }
 
-/// Every seat whose card is up takes the panel it clicks: a press of the left
-/// button this step that was not held the last, over a panel. The buttons
-/// held as it takes it are not read until they are let go, so the press that
-/// took a card casts nothing.
+/// The slot box under `pointer`, while a new spell is chosen.
+pub fn slot_box_at(pointer: Option<(i32, i32)>) -> Option<usize> {
+    let (x, y) = pointer?;
+    let at = vec2(x as f32, y as f32);
+    SLOT_BOXES.iter().position(|slot| slot.contains(at))
+}
+
+/// Every seat whose card is up takes what it presses. A press is a button
+/// down this step that was not the last. The left button on a panel of an
+/// upgrade or a boon takes it, and on a panel of a new spell chooses it; with
+/// a spell chosen, the button of a slot puts it there (the left button on a
+/// slot's box puts it in that slot). The buttons held as the card goes are
+/// not read until they are let go, so the press that took it casts nothing.
 pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
         if !card_up(world, seat) {
             continue;
         }
-        let pressed = input.mouse_left && !world.prev[seat].mouse_left;
-        let Some(card) = &world.seats[seat].card else {
+        let prev = world.prev[seat];
+        let pressed: [bool; SLOTS] =
+            std::array::from_fn(|button| holds(button, input) && !holds(button, &prev));
+        let Some(card) = world.seats[seat].card.as_mut() else {
             continue;
         };
-        let Some(index) = panel_at(input.pointer, card.choices.len()).filter(|_| pressed) else {
+        let panel = panel_at(input.pointer, card.choices.len()).filter(|_| pressed[0]);
+        let mut taken = None;
+        if let Some(index) = panel {
+            match card.choices[index] {
+                Choice::Spell { .. } => card.chosen = Some(index as u8),
+                choice => taken = Some((choice, None)),
+            }
+        } else if let Some(spell) = card.chosen_spell() {
+            let slot = if pressed[0] {
+                Some(slot_box_at(input.pointer).unwrap_or(0))
+            } else {
+                (1..SLOTS).find(|button| pressed[*button])
+            };
+            if let Some(slot) = slot {
+                taken = Some((Choice::Spell { spell }, Some(slot as u8)));
+            }
+        }
+        let Some((choice, slot)) = taken else {
             continue;
         };
-        let choice = card.choices[index];
-        apply(world, seat, choice);
-        let slot = &mut world.seats[seat];
-        slot.card = None;
-        slot.picked += 1;
-        slot.latched = std::array::from_fn(|button| holds(button, input));
+        apply(world, seat, choice, slot);
+        let seated = &mut world.seats[seat];
+        seated.card = None;
+        seated.picked += 1;
+        seated.latched = std::array::from_fn(|button| holds(button, input));
         events.push(Event::Picked {
             by: seat as u32,
             choice,
+            slot,
         });
     }
 }
 
 /// What a choice does to the seat that takes it.
-fn apply(world: &mut World, seat: usize, choice: Choice) {
+fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
     match choice {
+        Choice::Spell { spell } => {
+            let index = usize::from(slot.unwrap_or(0)) % SLOTS;
+            let had = world.seats[seat].slots[index];
+            world.seats[seat].slots[index] = had.with(spell);
+        }
         Choice::Upgrade { slot, upgrade } => {
             let most = world.tuning.upgrades.of(upgrade).most;
             let rank = &mut world.seats[seat].slots[slot as usize % SLOTS].ranks[upgrade.index()];

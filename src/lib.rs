@@ -24,7 +24,7 @@ pub mod wizards;
 pub mod zombies;
 
 pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
-pub use spells::{Blast, Bolt, Glow, Orb, SLOTS, Shape, Slot, Spell};
+pub use spells::{Blast, Bolt, Glow, Orb, Patch, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
 pub use zombies::Zombie;
@@ -83,6 +83,71 @@ pub struct SpellsTuning {
     pub firebolt: FireboltTuning,
     pub frost: FrostTuning,
     pub nova: NovaTuning,
+    pub spark: SparkTuning,
+    pub lance: LanceTuning,
+    pub pot: PotTuning,
+    pub holy: HolyTuning,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SparkTuning {
+    pub damage: u32,
+    pub speed: f32,
+    pub wait: u32,
+    pub life: u32,
+    pub fan: f32,
+    /// The jumps it makes from a zombie it struck to the nearest one it has
+    /// not, and the farthest a jump goes.
+    pub jumps: u32,
+    pub jump_reach: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LanceTuning {
+    pub damage: u32,
+    pub speed: f32,
+    pub wait: u32,
+    pub life: u32,
+    pub fan: f32,
+    /// Zombies it goes through before it stops, with no Pierce.
+    pub pierce: u32,
+    /// How long it slows what it strikes, and the share of its speed kept.
+    pub slow_steps: u32,
+    pub slow: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PotTuning {
+    /// What the burst does where it lands, and how far it reaches.
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub flight: u32,
+    pub wait: u32,
+    /// Steps what it hurts burns for.
+    pub burn: u32,
+    /// The fire it leaves: how long it lasts, and its damage every so many
+    /// steps to each zombie in it.
+    pub patch_steps: u32,
+    pub patch_damage: u32,
+    pub patch_every: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HolyTuning {
+    /// The damage it does every `patch_every` steps to each zombie in it.
+    pub damage: u32,
+    pub reach: f32,
+    pub wait: u32,
+    /// How long the ring lasts.
+    pub patch_steps: u32,
+    pub patch_every: u32,
+    /// The speed it throws a zombie in it outward at, in pixels a second.
+    pub push: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -177,8 +242,8 @@ impl Default for Tuning {
 pub enum Event {
     /// Seat `by` cast `spell`.
     Cast { by: u32, spell: Spell },
-    /// A frost orb of seat `by` landed and burst.
-    FrostBurst { by: u32 },
+    /// A lobbed spell of seat `by` landed and burst.
+    Burst { by: u32, spell: Spell },
     /// Zombie `zombie` is down, last hurt by seat `by`.
     ZombieDown { by: u32, zombie: u32 },
     /// Seat `on`'s wizard was bitten and has `hearts` left.
@@ -203,8 +268,12 @@ pub enum Event {
     Watching { seat: u32 },
     /// Seat `seat`'s player left, and its wizard is gone.
     Left { seat: u32 },
-    /// Seat `by` took `choice` off its card.
-    Picked { by: u32, choice: Choice },
+    /// Seat `by` took `choice` off its card; a new spell went in `slot`.
+    Picked {
+        by: u32,
+        choice: Choice,
+        slot: Option<u8>,
+    },
 }
 
 /// The whole state of the game.
@@ -221,6 +290,8 @@ pub struct World {
     pub zombies: Vec<Zombie>,
     pub bolts: Vec<Bolt>,
     pub orbs: Vec<Orb>,
+    /// Fire and holy rings on the ground.
+    pub patches: Vec<Patch>,
     /// Flashes of light where a spell burst, for show.
     pub blasts: Vec<Blast>,
     /// Sparks for show, computed when drawn.
@@ -319,6 +390,7 @@ impl Game for World {
             zombies: Vec::new(),
             bolts: Vec::new(),
             orbs: Vec::new(),
+            patches: Vec::new(),
             blasts: Vec::new(),
             bursts: Vec::new(),
             ids: Ids::new(),
@@ -384,8 +456,15 @@ impl Game for World {
                 Spell::Firebolt => "firebolt",
                 Spell::Frost => "frost_throw",
                 Spell::Nova => "nova",
+                Spell::Spark => "spark",
+                Spell::Lance => "lance",
+                Spell::Pot => "pot_throw",
+                Spell::Holy => "holy",
             }),
-            Event::FrostBurst { by } if by == seat => Some("frost_burst"),
+            Event::Burst { by, spell } if by == seat => Some(match spell {
+                Spell::Pot => "pot_burst",
+                _ => "frost_burst",
+            }),
             Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
             Event::Hurt { on, .. } if on == seat => Some("hurt"),
             Event::Downed { on } if on == seat => Some("downed"),
@@ -485,6 +564,9 @@ impl Game for World {
                     seat.picked, self.waves.level
                 ));
             }
+        }
+        if self.patches.len() > spells::MOST_PATCHES {
+            return Err(format!("{} patches on the ground", self.patches.len()));
         }
         if let Some(burst) = self.bursts.iter().find(|burst| burst.finished(self.tick)) {
             return Err(format!("a finished burst is kept: {burst:?}"));

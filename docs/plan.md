@@ -70,7 +70,23 @@
   a walker's health each wave. `--set start=ranked` is the crowd with every
   spell at its most. `tests/picks.rs` has 19 tests. Not yet played in a
   window; the numbers are first guesses.
-- Next: M2's step 4, four spells and the choice of a slot.
+- Done: M2's step 4, four spells and the choice of a slot (2026-12-15).
+  Chain spark (fired, storm: jumps twice to the nearest zombie it has not
+  struck within 48 px, Arc adds a jump), ice lance (fired, frost: goes
+  through 3, slows each), fire pot (lobbed, fire: a burst that sets burning
+  and a patch of fire for 4 s), holy ground (a blast, arcane: a ring about
+  the wizard for 5 s that hurts and pushes out each half second, Force
+  pushes harder). Patches are `World::patches`, held to `MOST_PATCHES` (12).
+  A card has at most one new spell (`[picks] spell_weight` 2 each), never
+  one the seat holds, and while the pool allows not one on another seat's
+  card. The first click chooses it, and the three slots stand under the
+  card with the ranks that would stay; a slot's button, or a left click on
+  its box, puts it there (`Slot::with` keeps the ranks that fit). Each
+  spell's look in `fx.rs` and its sound. `Event::FrostBurst` became
+  `Event::Burst { by, spell }`; `Picked` has the slot. `--set
+  start=new_spells`. `tests/spells.rs` 9 tests, `tests/picks.rs` 24. Not yet
+  played in a window.
+- Next: M2's step 5, coming and going.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -130,7 +146,7 @@ game that plays:
    Force, a heart more, and `[waves] tougher`. A check for each: two bolts
    leave the hand, one bolt hurts two in a row, a zombie burns after the
    hit. Bolts of Twin count toward the most in the air.
-4. Four spells, chain spark, ice lance, fire pot and holy ground, with the
+4. Done 2026-12-15. Four spells, chain spark, ice lance, fire pot and holy ground, with the
    patch that lasts on the ground; the new spell's panel, the choice of a
    slot, and the ranks that stay. Each spell's light and trail in `fx.rs`,
    its sound, and a test. Checks: a new spell goes in the slot whose button

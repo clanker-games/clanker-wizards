@@ -6,7 +6,7 @@ use engine::prelude::*;
 use engine::trig;
 
 use crate::World;
-use crate::spells::{BLAST_LIFE, BlastKind, Glow, Spell};
+use crate::spells::{BLAST_LIFE, BlastKind, Bolt, Glow, Orb, Patch, Spell};
 use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
 
@@ -19,6 +19,8 @@ pub fn glow_of(emitter: &Emitter) -> Option<[Color; 4]> {
         Some(FROST)
     } else if emitter.color == ARCANE[2] {
         Some(ARCANE)
+    } else if emitter.color == STORM[2] {
+        Some(STORM)
     } else {
         None
     }
@@ -105,10 +107,32 @@ pub fn lights(d: &mut DrawList, world: &World) {
     }
     for bolt in &world.bolts {
         let flicker = (wobble(tick / 3, bolt.id) % 5) as f32;
-        d.light(bolt.pos + HAND, 24.0 + flicker, FIRE[1])
+        let (radius, color) = match bolt.spell {
+            Spell::Spark => (18.0 + flicker * 1.5, STORM[1]),
+            Spell::Lance => (20.0, FROST[1]),
+            _ => (24.0 + flicker, FIRE[1]),
+        };
+        d.light(bolt.pos + HAND, radius, color)
             .bands(4)
             .dither()
             .tag("bolt_light", bolt.id);
+    }
+    for patch in &world.patches {
+        let left = patch.left().min(0.25) * 4.0;
+        let (radius, color) = match patch.spell {
+            Spell::Holy => {
+                let pulse = [0.0, 2.0, 4.0, 2.0][((patch.age / 6) % 4) as usize];
+                (patch.reach * 1.6 + pulse, ARCANE[0])
+            }
+            _ => {
+                let flicker = (wobble(tick / 4, patch.id) % 6) as f32;
+                (patch.reach * 2.0 + flicker, FIRE[1])
+            }
+        };
+        d.light(patch.pos, radius * left.max(0.3), color)
+            .bands(3)
+            .dither()
+            .tag("patch_light", patch.id);
     }
     for zombie in &world.zombies {
         if zombie.burn > 0 {
@@ -121,7 +145,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
     }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
-        d.light(orb.pos(), 18.0 + pulse, FROST[1])
+        d.light(orb.pos(), 18.0 + pulse, colors_of(orb.spell)[1])
             .bands(4)
             .dither()
             .tag("orb_light", orb.id);
@@ -132,6 +156,8 @@ pub fn lights(d: &mut DrawList, world: &World) {
             BlastKind::Fire => (FIRE[1], 30.0),
             BlastKind::Frost => (FROST[1], blast.reach * 2.0 + 10.0),
             BlastKind::Arcane => (ARCANE[1], blast.reach * 2.2 + 10.0),
+            BlastKind::Storm => (STORM[1], 22.0),
+            BlastKind::Pot => (FIRE[1], blast.reach * 2.2 + 12.0),
         };
         d.light(blast.pos, reach * left.max(0.25), color)
             .bands(4)
@@ -143,6 +169,13 @@ pub fn lights(d: &mut DrawList, world: &World) {
 /// The bright part of each spell, drawn in the glow layer.
 pub fn glow(d: &mut DrawList, world: &World) {
     let tick = world.tick;
+
+    for patch in &world.patches {
+        match patch.spell {
+            Spell::Holy => holy_ground(d, patch),
+            _ => fire_patch(d, patch, tick),
+        }
+    }
 
     // A burning zombie: a few licks of flame that flicker up its body.
     for zombie in &world.zombies {
@@ -169,7 +202,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
         d.stroke(
             &ring(orb.to, reach, reach * 0.55, 20),
             1.0,
-            FROST[0].with_alpha(alpha),
+            colors_of(orb.spell)[0].with_alpha(alpha),
         )
         .closed()
         .blend(Blend::Add)
@@ -188,52 +221,27 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
     }
 
-    // Firebolts: a flickering head and a tail that cools behind it, with
-    // embers that rise off it.
     for bolt in &world.bolts {
-        let at = bolt.pos + HAND;
-        let way = bolt.vel.normalized();
-        let side = vec2(-way.y, way.x);
-        for back in (1..=7u32).rev() {
-            if back > bolt.age + 1 {
-                continue;
-            }
-            let shake = (wobble(tick + back, bolt.id) % 3) as f32 - 1.0;
-            let at = at - way * (back as f32 * 1.5) + side * (shake * 0.25 * back as f32);
-            let left = 1.0 - back as f32 / 8.0;
-            let size = if back <= 2 { 2.0 } else { 1.0 };
-            d.rect(Rect::centered(at, size, size), cool(&FIRE, left))
-                .blend(Blend::Add)
-                .tag("bolt", bolt.id);
+        match bolt.spell {
+            Spell::Spark => spark(d, bolt, tick),
+            Spell::Lance => lance(d, bolt),
+            _ => firebolt(d, bolt, tick),
         }
-        for ember in 0..2u32 {
-            let age = (bolt.age + ember * 5) % 10;
-            let drift = (wobble(bolt.age / 10 + ember, bolt.id) % 5) as f32 - 2.0;
-            let at = at - way * (age as f32 * 1.5) + vec2(drift, -(age as f32) * 0.6);
-            d.rect(
-                Rect::centered(at, 1.0, 1.0),
-                FIRE[1].with_alpha(255 - 20 * age as u8),
-            )
-            .blend(Blend::Add)
-            .tag("ember", bolt.id);
-        }
-        let head = 1.5 + (wobble(tick, bolt.id) % 2) as f32 * 0.5;
-        d.circle(at, head, FIRE[1])
-            .blend(Blend::Add)
-            .tag("bolt", bolt.id);
-        d.rect(Rect::centered(at, 1.0, 1.0), FIRE[3])
-            .tag("bolt", bolt.id);
     }
 
     // Frost orbs: a cold core, three shards that turn round it, and a trail of
     // motes along the arc it came by.
     for orb in &world.orbs {
+        if orb.spell == Spell::Pot {
+            pot(d, orb, tick);
+            continue;
+        }
         let at = orb.pos();
         for back in 1..=4u32 {
             if orb.age < back * 2 {
                 break;
             }
-            let then = crate::spells::Orb {
+            let then = Orb {
                 age: orb.age - back * 2,
                 ..orb.clone()
             };
@@ -296,6 +304,43 @@ pub fn glow(d: &mut DrawList, world: &World) {
                         .blend(Blend::Add)
                         .tag("spike", spike);
                 }
+            }
+            BlastKind::Storm => {
+                if blast.age < 8 {
+                    let fade = 255 - 30 * blast.age as u8;
+                    let way = blast.to - blast.pos;
+                    let side = vec2(-way.y, way.x).normalized();
+                    let mut last = blast.pos;
+                    for bend in 1..=4u32 {
+                        let t = bend as f32 / 4.0;
+                        let jag = if bend == 4 {
+                            0.0
+                        } else {
+                            (wobble(bend + blast.age / 2, index as u32) % 7) as f32 - 3.0
+                        };
+                        let next = blast.pos + way * t + side * jag;
+                        d.line(last, next, STORM[2].with_alpha(fade))
+                            .blend(Blend::Add)
+                            .tag("zap", index as u32);
+                        last = next;
+                    }
+                }
+            }
+            BlastKind::Pot => {
+                if blast.age < 5 {
+                    d.circle(blast.pos, 4.0 - 0.5 * blast.age as f32, FIRE[2])
+                        .blend(Blend::Add)
+                        .tag("flash", index as u32);
+                }
+                let reach = blast.reach * (0.35 + 0.65 * t);
+                d.stroke(
+                    &ring(blast.pos, reach, reach * 0.55, 24),
+                    1.0,
+                    FIRE[1].with_alpha(fade),
+                )
+                .closed()
+                .blend(Blend::Add)
+                .tag("pot_ring", index as u32);
             }
             BlastKind::Arcane => {
                 // Eased out: fast at first, slowing as it reaches.
@@ -377,5 +422,189 @@ pub fn shockwaves(d: &mut DrawList, world: &World) {
                 amplitude: 3.0 * (1.0 - t),
             })
             .tag("shockwave", index as u32);
+    }
+}
+
+/// A firebolt: a flickering head and a tail that cools behind it, with embers
+/// that rise off it.
+fn firebolt(d: &mut DrawList, bolt: &Bolt, tick: u32) {
+    let at = bolt.pos + HAND;
+    let way = bolt.vel.normalized();
+    let side = vec2(-way.y, way.x);
+    for back in (1..=7u32).rev() {
+        if back > bolt.age + 1 {
+            continue;
+        }
+        let shake = (wobble(tick + back, bolt.id) % 3) as f32 - 1.0;
+        let at = at - way * (back as f32 * 1.5) + side * (shake * 0.25 * back as f32);
+        let left = 1.0 - back as f32 / 8.0;
+        let size = if back <= 2 { 2.0 } else { 1.0 };
+        d.rect(Rect::centered(at, size, size), cool(&FIRE, left))
+            .blend(Blend::Add)
+            .tag("bolt", bolt.id);
+    }
+    for ember in 0..2u32 {
+        let age = (bolt.age + ember * 5) % 10;
+        let drift = (wobble(bolt.age / 10 + ember, bolt.id) % 5) as f32 - 2.0;
+        let at = at - way * (age as f32 * 1.5) + vec2(drift, -(age as f32) * 0.6);
+        d.rect(
+            Rect::centered(at, 1.0, 1.0),
+            FIRE[1].with_alpha(255 - 20 * age as u8),
+        )
+        .blend(Blend::Add)
+        .tag("ember", bolt.id);
+    }
+    let head = 1.5 + (wobble(tick, bolt.id) % 2) as f32 * 0.5;
+    d.circle(at, head, FIRE[1])
+        .blend(Blend::Add)
+        .tag("bolt", bolt.id);
+    d.rect(Rect::centered(at, 1.0, 1.0), FIRE[3])
+        .tag("bolt", bolt.id);
+}
+
+/// A chain spark: a white-hot head and a short tail that zigzags.
+fn spark(d: &mut DrawList, bolt: &Bolt, tick: u32) {
+    let at = bolt.pos + HAND;
+    let way = bolt.vel.normalized();
+    let side = vec2(-way.y, way.x);
+    let mut last = at;
+    for back in 1..=4u32 {
+        if back > bolt.age + 1 {
+            break;
+        }
+        let jag = (wobble(tick + back, bolt.id) % 5) as f32 - 2.0;
+        let next = at - way * (back as f32 * 2.5) + side * jag;
+        let color = if back <= 2 { STORM[2] } else { STORM[1] };
+        d.line(last, next, color)
+            .blend(Blend::Add)
+            .tag("spark", bolt.id);
+        last = next;
+    }
+    d.circle(at, 1.5, STORM[1])
+        .blend(Blend::Add)
+        .tag("spark", bolt.id);
+    d.rect(Rect::centered(at, 1.0, 1.0), STORM[3])
+        .tag("spark", bolt.id);
+}
+
+/// An ice lance: a long shard of ice, bright at its point, with frost that
+/// falls behind it.
+fn lance(d: &mut DrawList, bolt: &Bolt) {
+    let at = bolt.pos + HAND;
+    let way = bolt.vel.normalized();
+    let tail = at - way * 7.0;
+    d.line(tail, at, FROST[1])
+        .blend(Blend::Add)
+        .tag("lance", bolt.id);
+    d.line(at - way * 3.0, at, FROST[3]).tag("lance", bolt.id);
+    for mote in 0..3u32 {
+        let age = (bolt.age + mote * 3) % 9;
+        let at = tail - way * (age as f32 * 1.2) + vec2(0.0, age as f32 * 0.4);
+        d.rect(
+            Rect::centered(at, 1.0, 1.0),
+            FROST[2].with_alpha(230 - 25 * age as u8),
+        )
+        .blend(Blend::Add)
+        .tag("lance_frost", bolt.id);
+    }
+}
+
+/// A fire pot in the air: a dark pot with a flame at its mouth.
+fn pot(d: &mut DrawList, orb: &Orb, tick: u32) {
+    let at = orb.pos();
+    d.circle(at, 2.0, FIRE[0]).tag("pot", orb.id);
+    let flick = (wobble(tick / 2, orb.id) % 3) as f32;
+    d.rect(
+        Rect::centered(at - vec2(0.0, 2.0 + flick * 0.5), 1.0, 2.0),
+        FIRE[2],
+    )
+    .blend(Blend::Add)
+    .tag("pot_flame", orb.id);
+    for back in 1..=3u32 {
+        if orb.age < back * 3 {
+            break;
+        }
+        let then = Orb {
+            age: orb.age - back * 3,
+            ..orb.clone()
+        };
+        d.rect(
+            Rect::centered(then.pos(), 1.0, 1.0),
+            FIRE[1].with_alpha(220 - 50 * back as u8),
+        )
+        .blend(Blend::Add)
+        .tag("pot_ember", orb.id);
+    }
+}
+
+/// Fire on the ground where a pot burst: flames scattered over it that rise
+/// and die, fewer as it burns out.
+fn fire_patch(d: &mut DrawList, patch: &Patch, tick: u32) {
+    let left = patch.left();
+    let strength = left.min(0.25) * 4.0;
+    d.ellipse(
+        patch.pos,
+        patch.reach,
+        patch.reach * 0.55,
+        FIRE[0].with_alpha((70.0 * strength) as u8),
+    )
+    .blend(Blend::Add)
+    .tag("fire_patch", patch.id);
+    let flames = ((10.0 + patch.reach) * left.max(0.35)) as u32;
+    for flame in 0..flames {
+        let roll = wobble(flame, patch.id);
+        let angle = (roll % 360) as f32 * std::f32::consts::TAU / 360.0;
+        let out = ((roll >> 9) % 100) as f32 / 100.0;
+        let (sin, cos) = trig::sin_cos(angle);
+        let base = patch.pos + vec2(cos, sin * 0.55) * (patch.reach * out.sqrt() * 0.9);
+        let phase = (tick / 3 + flame * 5) % 8;
+        let tall = 2.0 + (phase % 4) as f32;
+        d.rect(Rect::new(base.x - 1.0, base.y - 2.0, 2.0, 2.0), FIRE[0])
+            .blend(Blend::Add)
+            .tag("flame", patch.id);
+        d.rect(
+            Rect::new(base.x - 0.5, base.y - 2.0 - tall, 1.0, tall),
+            cool(&FIRE, 1.0 - phase as f32 / 10.0),
+        )
+        .blend(Blend::Add)
+        .tag("flame", patch.id);
+    }
+}
+
+/// Holy ground: a ring of light on the ground with runes that turn round it,
+/// brighter each time it strikes.
+fn holy_ground(d: &mut DrawList, patch: &Patch) {
+    let left = patch.left().min(0.2) * 5.0;
+    let since = (patch.age + patch.every - 1) % patch.every;
+    let flash = if since < 6 {
+        1.0 - since as f32 / 6.0
+    } else {
+        0.0
+    };
+    let alpha = ((110.0 + 120.0 * flash) * left) as u8;
+    d.stroke(
+        &ring(patch.pos, patch.reach, patch.reach * 0.55, 32),
+        1.0,
+        ARCANE[2].with_alpha(alpha),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("holy_ring", patch.id);
+    let inner = patch.reach * 0.7;
+    d.stroke(
+        &ring(patch.pos, inner, inner * 0.55, 24),
+        1.0,
+        ARCANE[0].with_alpha(alpha / 2),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("holy_ring", patch.id);
+    for rune in 0..6u32 {
+        let angle = rune as f32 * std::f32::consts::TAU / 6.0 + patch.age as f32 * 0.03;
+        let (sin, cos) = trig::sin_cos(angle);
+        let at = patch.pos + vec2(cos * patch.reach, sin * patch.reach * 0.55);
+        d.rect(Rect::centered(at, 2.0, 2.0), ARCANE[3].with_alpha(alpha))
+            .blend(Blend::Add)
+            .tag("holy_rune", rune);
     }
 }

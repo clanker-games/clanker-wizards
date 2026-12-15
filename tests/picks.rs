@@ -22,8 +22,15 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
     events
 }
 
-/// A world whose first wave waits for as long as a test needs.
+/// A world whose first wave waits for as long as a test needs, and whose
+/// cards deal upgrades and boons only: `with_spells` deals new spells too.
 fn quiet(seed: u64) -> World {
+    let mut world = with_spells(seed);
+    world.tuning.picks.spell_weight = 0;
+    world
+}
+
+fn with_spells(seed: u64) -> World {
     let mut tuning = Tuning::default();
     tuning.waves.first = 100_000;
     World::new(seed, tuning)
@@ -143,7 +150,8 @@ fn a_click_takes_a_panel_and_its_number_changes() {
     };
     assert!(events.contains(&Event::Picked {
         by: 0,
-        choice: dealt[0]
+        choice: dealt[0],
+        slot: None,
     }));
     assert!(world.seats[0].card.is_none());
     assert_eq!(world.seats[0].picked, 1);
@@ -536,11 +544,190 @@ fn waves_get_tougher() {
     assert!(fifth > first + first / 3, "{fifth}");
 }
 
-#[test]
-fn every_upgrade_has_a_spell_it_fits_or_waits_for_one() {
+/// A world whose cards deal new spells only: one choice a card.
+fn spells_only(seed: u64) -> World {
+    let mut world = with_spells(seed);
     for upgrade in Upgrade::ALL {
-        let fits = Spell::ALL.iter().any(|spell| upgrade.fits(*spell));
-        // Arc waits for a storm spell.
-        assert!(fits || upgrade == Upgrade::Arc, "{upgrade:?}");
+        world.tuning.upgrades.of_mut(upgrade).weight = 0;
     }
+    world.tuning.upgrades.heart.weight = 0;
+    world
+}
+
+/// A press of `button` (0 the left, 1 the right, 2 Space) at `pointer`, after
+/// a step without it, then let go.
+fn press(world: &mut World, button: usize, pointer: Option<(i32, i32)>) -> Vec<Event> {
+    let mut held = inputs(1, Input::NONE);
+    held[0].pointer = pointer;
+    let mut events = run(world, 1, held);
+    match button {
+        0 => held[0].mouse_left = true,
+        1 => held[0].mouse_right = true,
+        _ => held[0].a = true,
+    }
+    events.extend(run(world, 1, held));
+    events
+}
+
+#[test]
+fn a_new_spell_goes_in_the_slot_whose_button_was_pressed() {
+    for (button, pointer, slot) in [
+        (1, Some((160, 20)), 1),
+        (2, Some((160, 20)), 2),
+        (0, Some((160, 20)), 0),
+        // The left button on a slot's box puts it in that slot.
+        (0, Some((260, 140)), 2),
+    ] {
+        let mut world = spells_only(20);
+        hold_a_wave(&mut world, 1);
+        let dealt = choices(&world, 0);
+        let [Choice::Spell { spell }] = dealt[..] else {
+            panic!("{dealt:?}");
+        };
+        assert!(!Slot::START.iter().any(|held| held.spell == spell));
+        // The first press chooses it: nothing changes yet.
+        click(&mut world, 0, 1, 0);
+        assert_eq!(world.seats[0].slots, Slot::START);
+        let card = world.seats[0].card.as_ref().expect("still up");
+        assert_eq!(card.chosen_spell(), Some(spell));
+        // The second puts it in the slot.
+        let events = press(&mut world, button, pointer);
+        assert_eq!(world.seats[0].slots[slot].spell, spell, "button {button}");
+        assert!(events.contains(&Event::Picked {
+            by: 0,
+            choice: Choice::Spell { spell },
+            slot: Some(slot as u8),
+        }));
+        assert!(world.seats[0].card.is_none());
+        // And the press that put it casts nothing while it is held.
+        let mut held = inputs(1, Input::NONE);
+        held[0].pointer = pointer;
+        held[0].mouse_left = button == 0;
+        held[0].mouse_right = button == 1;
+        held[0].a = button == 2;
+        let events = run(&mut world, 30, held);
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::Cast { .. })),
+            "{events:?}"
+        );
+    }
+}
+
+#[test]
+fn the_ranks_that_fit_the_new_spell_stay_and_the_rest_go() {
+    let mut firebolt = Slot::of(Spell::Firebolt);
+    for (upgrade, rank) in [
+        (Upgrade::Power, 2),
+        (Upgrade::Pierce, 1),
+        (Upgrade::Burning, 2),
+        (Upgrade::Twin, 1),
+        (Upgrade::QuickHands, 3),
+    ] {
+        firebolt.ranks[upgrade.index()] = rank;
+    }
+    let lance = firebolt.with(Spell::Lance);
+    assert_eq!(lance.spell, Spell::Lance);
+    assert_eq!(lance.rank(Upgrade::Power), 2);
+    assert_eq!(lance.rank(Upgrade::Pierce), 1);
+    assert_eq!(lance.rank(Upgrade::Twin), 1);
+    assert_eq!(lance.rank(Upgrade::QuickHands), 3);
+    assert_eq!(
+        lance.rank(Upgrade::Burning),
+        0,
+        "burning is lost from fire to frost"
+    );
+    let holy = firebolt.with(Spell::Holy);
+    assert_eq!(holy.rank(Upgrade::Pierce), 0);
+    assert_eq!(holy.rank(Upgrade::Twin), 0);
+    assert_eq!(holy.rank(Upgrade::Power), 2);
+
+    // And through the card.
+    let mut world = spells_only(21);
+    world.seats[0].slots[0] = firebolt;
+    hold_a_wave(&mut world, 1);
+    let Choice::Spell { spell } = choices(&world, 0)[0] else {
+        panic!();
+    };
+    click(&mut world, 0, 1, 0);
+    press(&mut world, 0, Some((160, 20)));
+    assert_eq!(world.seats[0].slots[0], firebolt.with(spell));
+}
+
+#[test]
+fn a_click_on_another_panel_changes_the_choice() {
+    let mut world = with_spells(22);
+    world.tuning.upgrades.only(Upgrade::Power);
+    world.tuning.picks.spell_weight = 50;
+    hold_a_wave(&mut world, 1);
+    let dealt = choices(&world, 0);
+    let spell_at = dealt
+        .iter()
+        .position(|choice| matches!(choice, Choice::Spell { .. }))
+        .expect("a spell on the card");
+    let other = (spell_at + 1) % dealt.len();
+    click(&mut world, 0, 1, spell_at);
+    assert!(world.seats[0].card.as_ref().unwrap().chosen.is_some());
+    let events = click(&mut world, 0, 1, other);
+    assert!(events.contains(&Event::Picked {
+        by: 0,
+        choice: dealt[other],
+        slot: None,
+    }));
+    assert_eq!(
+        world.seats[0].slots.map(|slot| slot.spell),
+        Slot::START.map(|slot| slot.spell)
+    );
+}
+
+#[test]
+fn a_seat_is_never_dealt_a_spell_it_holds_and_a_card_has_one_spell_at_most() {
+    for seed in 0..60 {
+        let mut world = with_spells(seed);
+        world.tuning.picks.spell_weight = 20;
+        world.seats[0].slots[1] = Slot::of(Spell::Pot);
+        hold_a_wave(&mut world, 1);
+        let dealt = choices(&world, 0);
+        let spells: Vec<Spell> = dealt
+            .iter()
+            .filter_map(|choice| match choice {
+                Choice::Spell { spell } => Some(*spell),
+                _ => None,
+            })
+            .collect();
+        assert!(spells.len() <= 1, "seed {seed}: {dealt:?}");
+        for spell in spells {
+            assert!(
+                !world.seats[0].slots.iter().any(|slot| slot.spell == spell),
+                "seed {seed}: dealt {spell:?}, which it holds"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_new_spells_of_one_breather_differ_seat_to_seat() {
+    for seed in 0..20 {
+        let mut world = spells_only(seed);
+        hold_a_wave(&mut world, 4);
+        let mut dealt: Vec<Choice> = (0..4).map(|seat| choices(&world, seat)[0]).collect();
+        dealt.sort_by_key(|choice| format!("{choice:?}"));
+        dealt.dedup();
+        assert_eq!(dealt.len(), 4, "seed {seed}");
+    }
+}
+
+#[test]
+fn the_slots_stand_under_the_card_while_a_spell_is_chosen() {
+    let mut world = spells_only(23);
+    world.seats[0].slots[0].ranks[Upgrade::Burning.index()] = 2;
+    hold_a_wave(&mut world, 1);
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    assert_eq!(list.tagged("slot_box").count(), 0);
+    click(&mut world, 0, 1, 0);
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    assert!(list.tagged("slot_box").count() >= 3);
 }

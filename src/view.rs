@@ -6,7 +6,7 @@
 
 use engine::prelude::*;
 
-use crate::picks::{self, Choice, PANELS};
+use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
 use crate::spells::{BUTTONS, SLOTS};
 use crate::wizards::Wizard;
 use crate::{Phase, SEATS, World, fx, waves};
@@ -397,7 +397,10 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
         return;
     };
     let owed = picks::owed(world, seat);
-    let title = if owed > 1 {
+    let chosen = card.chosen_spell();
+    let title = if chosen.is_some() {
+        "LMB, RMB OR SPACE: WHICH SLOT".to_string()
+    } else if owed > 1 {
         format!("PICK ONE  ({owed} TO PICK)")
     } else {
         "PICK ONE".to_string()
@@ -428,9 +431,14 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
                 own.boons[boon.index()],
                 world.tuning.upgrades.of_boon(boon).most,
             ),
+            Choice::Spell { spell } => {
+                (spell.says(), fx::colors_of(spell), None, "NEW SPELL", 0, 0)
+            }
         };
+        let is_chosen = card.chosen == Some(index as u8);
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);
-        d.rect_outline(panel, glow[0]).tag("panel", index);
+        d.rect_outline(panel, if is_chosen { glow[2] } else { glow[0] })
+            .tag("panel", index);
 
         // The icon: an orb of the glow, its core bright.
         let icon = vec2(panel.center().x, panel.y + 11.0);
@@ -463,6 +471,42 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
             d.rect(at, color).tag("pip", index);
         }
     }
+    if let Some(spell) = chosen {
+        slot_boxes(world, seat, spell, d);
+    }
+}
+
+/// While a new spell waits for a slot: the three slots under the card, each
+/// with its button, the spell it holds, and the ranks that would stay.
+fn slot_boxes(world: &World, seat: usize, spell: crate::Spell, d: &mut DrawList) {
+    let own = &world.seats[seat];
+    for (index, (slot, at)) in own.slots.iter().zip(SLOT_BOXES).enumerate() {
+        let index = index as u32;
+        let glow = fx::colors_of(slot.spell);
+        d.rect(at, INK.with_alpha(235)).tag("slot_box", index);
+        d.rect_outline(at, glow[0]).tag("slot_box", index);
+        d.text(
+            vec2(at.x + 3.0, at.y + 3.0),
+            ["LMB", "RMB", "SPC"][index as usize],
+            DIM,
+        )
+        .tag("card_text", index);
+        panel_line(d, at, 12.0, slot.spell.name(), glow[2], index);
+        let ranks: u32 = slot.ranks.iter().map(|rank| u32::from(*rank)).sum();
+        let kept: u32 = Upgrade::ALL
+            .iter()
+            .filter(|upgrade| upgrade.fits(spell))
+            .map(|upgrade| u32::from(slot.rank(*upgrade)))
+            .sum();
+        let line = if ranks == 0 {
+            String::new()
+        } else if kept == ranks {
+            format!("KEEPS {kept} RANKS")
+        } else {
+            format!("KEEPS {kept} OF {ranks}")
+        };
+        panel_line(d, at, 22.0, &line, DIM, index);
+    }
 }
 
 /// Crosshairs where the mouse is, in the seat's robe, and the panel of the
@@ -477,8 +521,18 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
             .card
             .as_ref()
             .map_or(0, |card| card.choices.len());
-        if let Some(index) = picks::panel_at(pointer, count) {
-            let panel = PANELS[index];
+        let chosen = world.seats[seat]
+            .card
+            .as_ref()
+            .and_then(|card| card.chosen_spell());
+        let lit = match picks::panel_at(pointer, count) {
+            Some(index) => Some((PANELS[index], index)),
+            None if chosen.is_some() => {
+                picks::slot_box_at(pointer).map(|index| (SLOT_BOXES[index], index))
+            }
+            None => None,
+        };
+        if let Some((panel, index)) = lit {
             d.rect_outline(panel, BONE).tag("panel_lit", index as u32);
             let inner = Rect::new(panel.x + 1.0, panel.y + 1.0, panel.w - 2.0, panel.h - 2.0);
             d.rect_outline(inner, BONE.with_alpha(140))

@@ -45,6 +45,51 @@ reach = 30.0
 push = 140.0
 wait = 240
 
+# Chain spark: fired, storm. It jumps from what it strikes to the nearest
+# zombie it has not struck, within `jump_reach`.
+[spells.spark]
+damage = 15
+speed = 220.0
+wait = 22
+life = 40
+fan = 0.14
+jumps = 2
+jump_reach = 48.0
+
+# Ice lance: fired, frost. It goes through `pierce` zombies and slows each.
+[spells.lance]
+damage = 25
+speed = 260.0
+wait = 42
+life = 50
+fan = 0.1
+pierce = 3
+slow_steps = 60
+slow = 0.6
+
+# Fire pot: lobbed, fire. A burst that sets what it hurts burning, and a
+# patch of fire that lasts.
+[spells.pot]
+damage = 10
+reach = 18.0
+range = 100.0
+flight = 36
+wait = 150
+burn = 60
+patch_steps = 240
+patch_damage = 5
+patch_every = 20
+
+# Holy ground: a blast, arcane. A ring on the ground about the wizard that
+# hurts and pushes out what stands in it.
+[spells.holy]
+damage = 8
+reach = 34.0
+wait = 420
+patch_steps = 300
+patch_every = 30
+push = 40.0
+
 [zombie]
 health = 40
 speed = 22.0
@@ -76,6 +121,9 @@ tougher = 0.12
 # The most steps a breather lasts while a wizard in play still owes a pick:
 # the breather's own ten seconds, held to thirty while someone chooses.
 hold = 1800
+# How often each spell a seat does not hold is dealt, against the weights of
+# the upgrades below. At most one new spell is on a card.
+spell_weight = 2
 
 # Each upgrade: what a rank adds as a share of the spell's own number, the
 # most ranks a slot may hold, and how often it is dealt against the others.

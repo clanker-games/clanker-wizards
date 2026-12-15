@@ -61,3 +61,30 @@ stretch = 2.0
 [picked]
 preset = "powerup"
 seed = 6
+
+# The spells a breather may bring: a chain spark, an ice lance, a fire pot
+# thrown and bursting, and holy ground.
+[spark]
+preset = "laser"
+seed = 8
+pitch = 1.4
+
+[lance]
+preset = "laser"
+seed = 12
+pitch = 0.7
+
+[pot_throw]
+preset = "jump"
+seed = 9
+pitch = 0.8
+
+[pot_burst]
+preset = "explosion"
+seed = 3
+pitch = 1.3
+
+[holy]
+preset = "powerup"
+seed = 11
+pitch = 0.7
