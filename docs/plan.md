@@ -9,6 +9,12 @@
   smoke; a frost orb's turning shards, the ring where it will land, and a
   ring of ice where it bursts; the nova's rings, runes and a shockwave that
   bends the ground. `src/fx.rs` draws them all from the world as it is.
+- Done: a most for the light (2026-12-15), as `clanker-logger` holds its
+  light: the farm's light layer is `lights_max(ambient, light_max)`, so
+  however many lights overlap a pixel gets one full light over the dusk at
+  most, and a crowd of spells no longer burns the ground white. A little
+  more light where lights overlap, past one full light, needs the engine:
+  A158, `lights_soft`, is proposed on the engine's branch `light-room`.
 - Measured (2026-12-14, `tests/stress.rs`, release, this container, which
   varies by a third from run to run): a frame's pixels take about 3 to 5 ms
   with no spells, about 5 ms (8 ms at the 95th) with four wizards casting at
@@ -22,10 +28,9 @@
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
-  presets, never listened to. With every spell at once, far past the
-  game's waits, the lights pile up to white where the spells cross;
-  `lights_max` can't fix it without dimming the torches, so if upgrades
-  ever cast that much, light only some of the bolts.
+  presets, never listened to. Under the most, the warm pool four wizards'
+  lights made together is gone: where they meet is no brighter than one
+  light.
 
 ## Milestones
 

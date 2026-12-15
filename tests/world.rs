@@ -429,3 +429,23 @@ fn every_start_builds_and_holds_its_invariants() {
         run(&mut world, 120, inputs(1, Input::NONE));
     }
 }
+
+/// The frame lights the farm under the engine's most, as Logger does: however
+/// many lights overlap, a pixel gets no more than `light_max` over the dusk.
+#[test]
+fn the_light_layer_holds_overlapping_lights_at_the_most() {
+    let world = quiet();
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let layers: Vec<(Color, Option<Color>)> = (list.commands().iter())
+        .filter_map(|command| match command.op {
+            engine::Op::Lights { ambient, max, .. } => Some((ambient, max)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        layers,
+        vec![(world.tuning.ambient, Some(world.tuning.light_max))],
+        "one light layer, with the most"
+    );
+}

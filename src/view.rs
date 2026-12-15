@@ -204,7 +204,9 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     }
 
     // Dusk, and what lights it.
-    d.lights(world.tuning.ambient);
+    // The engine's most: overlapping lights add up to `light_max` over the
+    // dusk and no further, so a crowd of spells never burns the ground white.
+    d.lights_max(world.tuning.ambient, world.tuning.light_max);
     for (index, cell) in torches.iter().enumerate() {
         let center = world.map.cell_rect(*cell).center() - vec2(0.0, 3.0);
         let flicker = [0.0, 3.0, 1.0, 4.0][((tick / 7 + index as u32 * 3) % 4) as usize];
