@@ -143,3 +143,17 @@ pitch = 0.45
 preset = "hit"
 seed = 21
 pitch = 0.5
+
+# The way to the next chapter opens, and the gate shuts behind the team as it
+# goes on: everyone hears both.
+[way_open]
+preset = "powerup"
+seed = 35
+pitch = 0.6
+stretch = 1.5
+
+[went_on]
+preset = "explosion"
+seed = 37
+pitch = 0.35
+stretch = 1.2

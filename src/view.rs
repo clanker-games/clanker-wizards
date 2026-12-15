@@ -9,7 +9,7 @@ use engine::prelude::*;
 use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
 use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
-use crate::{Phase, SEATS, World, fx, waves};
+use crate::{Phase, SEATS, World, chapters, fx, waves};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -79,9 +79,14 @@ pub const BAR: HintBar = HintBar {
     ..HintBar::new(Rect::new(0.0, 169.0, 320.0, 11.0))
 };
 
+/// How far past the map's top and bottom edges the camera may look, so the
+/// cells on those edges (gates, and the way on) clear the bars over them.
+const BAR_H: f32 = 11.0;
+
 /// The top-left of the canvas on the map for `seat`: its own wizard in the
-/// middle, or the first wizard in play while it has none, kept to the map and
-/// to whole pixels so nothing on screen shimmers as the camera moves.
+/// middle, or the first wizard in play while it has none, kept to the map
+/// (and its top and bottom edge rows out from under the bars) and to whole
+/// pixels so nothing on screen shimmers as the camera moves.
 pub fn camera_of(world: &World, seat: usize) -> Vec2 {
     let own = &world.seats[seat.min(SEATS - 1)];
     let follow = if own.in_play() {
@@ -92,7 +97,7 @@ pub fn camera_of(world: &World, seat: usize) -> Vec2 {
     let bounds = world.bounds();
     let middle = follow.unwrap_or(bounds.center());
     let x = (middle.x - CANVAS_W / 2.0).clamp(bounds.x, bounds.right() - CANVAS_W);
-    let y = (middle.y - CANVAS_H / 2.0).clamp(bounds.y, bounds.bottom() - CANVAS_H);
+    let y = (middle.y - CANVAS_H / 2.0).clamp(bounds.y - BAR_H, bounds.bottom() - CANVAS_H + BAR_H);
     vec2(x.round(), y.round())
 }
 
@@ -120,6 +125,16 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     d.clear(world.tuning.bg_color);
     d.camera(camera_of(world, seat));
     d.tiles(&world.map).tag("farm", 0);
+
+    // The way on: a shut gate in the wall till it opens, then a lit road;
+    // and the gate the team came in by, shut behind it.
+    let open = chapters::way_open(world);
+    for cell in chapters::way_cells(world) {
+        gate(d, world.map.cell_rect(cell), open, tick);
+    }
+    for cell in world.map.spawns_of("shut_gate") {
+        gate(d, world.map.cell_rect(cell), false, tick);
+    }
 
     // Shadows on the ground: a step darker along each ramp.
     let shadow = Color::BLACK;
@@ -253,6 +268,17 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             .shadows(&world.map)
             .tag("torch_light", index as u32);
     }
+    // The open way glows gold, a beat on the beat of its stripes.
+    if chapters::way_open(world) {
+        for (index, cell) in chapters::way_cells(world).into_iter().enumerate() {
+            let center = world.map.cell_rect(cell).center();
+            let beat = ((tick / 8) % 4) as f32 * 2.0;
+            d.light(center, 40.0 + beat, Color::hex(0xe0b040))
+                .bands(4)
+                .dither()
+                .tag("way_light", index as u32);
+        }
+    }
     for (index, slot) in world.in_play() {
         let wizard = &slot.wizard;
         let radius = if wizard.down { 18.0 } else { 34.0 };
@@ -275,6 +301,77 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
 }
 
 /// Text in the middle of the canvas across, its top at `y`.
+/// A gate in a cell of the wall: two timber doors with iron bands while it is
+/// shut; open, a warm threshold whose light pulses outward.
+fn gate(d: &mut DrawList, cell: Rect, open: bool, tick: u32) {
+    const TIMBER: Color = Color::hex(0x80553a);
+    const TIMBER_DARK: Color = Color::hex(0x553529);
+    const IRON: Color = Color::hex(0x24223a);
+    if open {
+        // The gate swung back: a dark road with gold stripes that run out
+        // along it, two at a time.
+        let pulse = ((tick / 8) % 4) as f32 * 2.0;
+        d.rect(cell, Color::hex(0x2e2030)).tag("way", 1);
+        for step in [0.0, 4.0] {
+            let at = (pulse + step) % 8.0;
+            d.rect(
+                Rect::new(cell.x + at, cell.y + 1.0, 1.0, cell.h - 2.0),
+                Color::hex(0xe0b040),
+            )
+            .blend(Blend::Add)
+            .tag("way", 1);
+            d.rect(
+                Rect::new(cell.x + 1.0, cell.y + at, cell.w - 2.0, 1.0),
+                Color::hex(0x8a6a2a),
+            )
+            .blend(Blend::Add)
+            .tag("way", 1);
+        }
+        return;
+    }
+    d.rect(cell, TIMBER).tag("gate", 0);
+    for x in [cell.x + 2.0, cell.x + 5.0] {
+        d.rect(Rect::new(x, cell.y, 1.0, cell.h), TIMBER_DARK)
+            .tag("gate", 0);
+    }
+    for y in [cell.y + 1.0, cell.y + 6.0] {
+        d.rect(Rect::new(cell.x, y, cell.w, 1.0), IRON)
+            .tag("gate", 0);
+    }
+}
+
+/// While the way is open and off the screen, an arrow at the screen's edge
+/// that points to it.
+fn way_arrow(world: &World, seat: usize, d: &mut DrawList) {
+    let way = chapters::way_cells(world);
+    if way.is_empty() {
+        return;
+    }
+    let mut middle = Vec2::ZERO;
+    for cell in &way {
+        middle += world.map.cell_rect(*cell).center();
+    }
+    let on = middle / way.len() as f32 - camera_of(world, seat);
+    let screen = Rect::new(0.0, 11.0, CANVAS_W, 158.0);
+    if screen.contains(on) {
+        return;
+    }
+    let center = screen.center();
+    let way_to = (on - center).normalized();
+    let edge = vec2(
+        (center.x + way_to.x * 150.0).clamp(8.0, CANVAS_W - 8.0),
+        (center.y + way_to.y * 150.0).clamp(19.0, 161.0),
+    );
+    let side = vec2(-way_to.y, way_to.x);
+    let tip = edge + way_to * 5.0;
+    let color = Color::hex(0xe0b040);
+    d.line(tip, edge - way_to * 3.0 + side * 4.0, color)
+        .tag("way_arrow", 0);
+    d.line(tip, edge - way_to * 3.0 - side * 4.0, color)
+        .tag("way_arrow", 0);
+    d.line(tip, edge - way_to * 6.0, color).tag("way_arrow", 0);
+}
+
 fn centered(d: &mut DrawList, y: f32, text: String, scale: u32, color: Color) {
     let width = 8.0 * scale as f32 * text.len() as f32;
     let x = ((CANVAS_W - width) / 2.0).floor();
@@ -296,7 +393,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         .tag("hud", 1);
     let seconds = |steps: u32| steps.div_ceil(60);
     let line = match waves.phase {
-        Phase::Lead => format!("THE FARM  WAVE 1 IN {}", seconds(waves.timer)),
+        Phase::Lead => format!(
+            "{}  WAVE {} IN {}",
+            chapters::chapter(world).name,
+            waves.wave + 1,
+            seconds(waves.timer)
+        ),
         Phase::Wave => {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
@@ -306,6 +408,11 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
         Phase::Breather => format!("WAVE {} HELD  NEXT IN {}", waves.wave, seconds(waves.timer)),
         Phase::Fallen => format!("FALLEN AT WAVE {}", waves.wave),
+        Phase::Way if waves.gathering > 0 => {
+            let left = world.tuning.chapters.gather.saturating_sub(waves.gathering);
+            format!("TO THE GATE  ALL GO IN {}", seconds(left))
+        }
+        Phase::Way => format!("{} IS OPEN", chapters::chapter(world).way),
     };
     d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
 
@@ -399,8 +506,24 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             Phase::Breather if waves.in_phase < 100 => {
                 centered(d, 52.0, "HELD".to_string(), 2, BONE);
             }
+            Phase::Lead if world.chapter > 0 && waves.in_phase < 150 => {
+                centered(d, 52.0, chapters::chapter(world).name.to_string(), 2, BONE);
+                centered(d, 76.0, "THE GATE SHUTS BEHIND YOU".to_string(), 1, BONE);
+            }
+            Phase::Way => {
+                if waves.in_phase < 150 {
+                    centered(d, 52.0, "THE WAY IS OPEN".to_string(), 2, BONE);
+                }
+                way_arrow(world, seat, d);
+            }
             Phase::Fallen => {
-                centered(d, 52.0, "THE FARM FELL".to_string(), 2, HEART);
+                centered(
+                    d,
+                    52.0,
+                    format!("{} FELL", chapters::chapter(world).name),
+                    2,
+                    HEART,
+                );
                 let again = waves.timer.div_ceil(60);
                 centered(d, 76.0, format!("AGAIN IN {again}"), 1, BONE);
             }

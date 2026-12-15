@@ -157,12 +157,36 @@
   the one of its shape; with them in the cards one wizard holds 10, two 9,
   four 37 (step 5 of `docs/playtests/2026-12-15-bots.txt`). Not yet
   played in a window, and the sounds not listened to.
+- Done: M5, the move from the farm to the town (2026-12-15, overnight, by
+  the agent's own choice). `src/chapters.rs` holds the run's chapters (the
+  farm, then the town). When the farm's third wave is held and its breather
+  ends, no fourth wave comes: the way on, a gate in the farm's east wall
+  above the pen (`W` in `farm.map`), opens, glows gold, and an arrow at the
+  screen's edge points to it while it is off screen. Till then it is shut
+  and no wizard can step into it. Once every wizard in play stands in it, or
+  5 seconds after the first one does, `town.map` loads, every wizard in play
+  stands at its starts, all of them up, and the town's lead-in comes with
+  "THE GATE SHUTS BEHIND YOU" (the gate they came by is drawn shut at the
+  bottom). Wave numbers go on (the town opens at wave 4). A fall anywhere
+  starts the run again at the farm. The town is a first map, 52 by 34 cells
+  of cobbles, a paved square and houses of stone, five gates in (three
+  north, one east, one west); it has no keep after it yet, so `town = 0` (it
+  is held till it falls). `[chapters]` farm 3, town 0, gather 300, lead 300;
+  `farm = 0` gives the farm alone, as before. `Phase::Way`;
+  `Event::WayOpen`, `Event::WentOn`; sounds `way_open`, `went_on`; `--set
+  start=way` and `start=town`. The camera now looks 11 px past the map's top
+  and bottom so the edge rows clear the bars. `tests/chapters.rs` 8 tests.
+  The bots walk to the way round what stands between; with the town one
+  wizard holds 9, two 8, four 13 (step 6 of
+  `docs/playtests/2026-12-15-bots.txt`). Not yet played in a window, and the
+  two sounds not listened to.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
-- Next: the owner's pick of M5 (the move between chapters), and a play of
-  the keep's kinds and M3's spells in a window: the bots say two
-  wizards fall too soon against one (the playtest file has the numbers and
-  the levers).
+- Next: a play in a window of the way and the town, of the keep's kinds
+  and of M3's spells; then M6, the town's own look and light and the keep
+  after it (two ways in). The town as built is harder for four wizards
+  than the farm was (13 waves against 36 with the farm alone): worth
+  looking at in play before tuning (the playtest file has the numbers).
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -251,7 +275,7 @@ them, as data in `tuning.toml`. The lich is M7's.
 The farm's last wave opens the way to the town; the team walks through; the
 gate shuts behind them; the next section loads with the team's wizards in it.
 Built to the owner's answer on the level design: fall back by section
-(design.md, C).
+(design.md, C). Done 2026-12-15, with a first town map.
 
 ### M6: the town and the keep
 

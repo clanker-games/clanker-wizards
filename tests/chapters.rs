@@ -1,0 +1,211 @@
+//! The run's chapters: the way on opens only once the farm's waves are held,
+//! a shut way keeps wizards out, the team goes on to the town together or a
+//! while after the first one gets there, and a fall in the town starts the
+//! run again at the farm.
+
+use engine::prelude::*;
+use wizards::{Event, Phase, SEATS, Tuning, Wizard, World, chapters};
+
+fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
+    std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
+}
+
+fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
+    let mut events = Vec::new();
+    for _ in 0..steps {
+        world.step_players(&held, &mut events);
+        if let Err(problem) = world.check_invariants() {
+            panic!("step {}: {problem}", world.tick);
+        }
+    }
+    events
+}
+
+/// A world of `seats` wizards with the farm's waves held and its last
+/// breather about to end.
+fn farm_held(seats: usize) -> World {
+    let mut world = World::new(1, Tuning::default());
+    run(&mut world, 1, inputs(seats, Input::NONE));
+    let farm = world.tuning.chapters.farm;
+    world.waves.wave = farm;
+    world.waves.phase = Phase::Breather;
+    world.waves.timer = 1;
+    world.waves.in_phase = world.tuning.picks.hold;
+    world
+}
+
+/// Seat `seat`'s wizard stood with its feet in the middle of `cell`.
+fn stand_in(world: &mut World, seat: usize, cell: Cell) {
+    let square = world.map.cell_rect(cell);
+    let hearts = world.seats[seat].wizard.hearts;
+    world.seats[seat].wizard = Wizard::new(vec2(square.center().x, square.bottom() - 2.0), hearts);
+}
+
+#[test]
+fn the_farm_holds_three_waves_by_default_and_the_town_has_its_own_map() {
+    let tuning = Tuning::default();
+    assert_eq!(tuning.chapters.farm, 3);
+    let mut world = World::new(1, tuning);
+    assert_eq!(chapters::chapter(&world).name, "THE FARM");
+    assert!(
+        !chapters::way_cells(&world).is_empty(),
+        "the farm has a way on"
+    );
+    world.chapter = 1;
+    chapters::load(&mut world);
+    assert_eq!(chapters::chapter(&world).name, "THE TOWN");
+    let starts: Vec<Cell> = world.map.spawns_of("start").collect();
+    assert!(starts.len() >= 4, "the town has a start for every seat");
+    assert!(
+        world.map.spawns_of("gate").count() >= 2,
+        "zombies come into the town"
+    );
+    assert!(world.map.spawns_of("torch").count() >= 4, "the town is lit");
+}
+
+#[test]
+fn the_way_opens_when_the_last_breather_ends_and_not_before() {
+    let mut world = farm_held(1);
+    world.waves.wave -= 1;
+    let events = run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(
+        world.waves.phase,
+        Phase::Wave,
+        "a wave short, the next wave comes"
+    );
+    assert!(!events.iter().any(|e| matches!(e, Event::WayOpen { .. })));
+
+    let mut world = farm_held(1);
+    let events = run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Way);
+    assert!(chapters::way_open(&world));
+    assert!(events.contains(&Event::WayOpen { chapter: 0 }));
+    // With the way open no zombies come, however long the team waits.
+    run(&mut world, 600, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Way);
+    assert!(world.zombies.is_empty());
+}
+
+#[test]
+fn a_farm_of_no_waves_never_opens_the_way() {
+    let mut tuning = Tuning::default();
+    tuning.chapters.farm = 0;
+    let mut world = World::new(1, tuning);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    world.waves.wave = 9;
+    world.waves.phase = Phase::Breather;
+    world.waves.timer = 1;
+    world.waves.in_phase = world.tuning.picks.hold;
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Wave);
+}
+
+#[test]
+fn a_shut_way_keeps_a_wizard_out() {
+    let mut world = World::new(1, Tuning::default());
+    world.tuning.waves.first = 100_000;
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let way = chapters::way_cells(&world);
+    let short = Cell::new(way[0].col - 2, way[0].row);
+    stand_in(&mut world, 0, short);
+    let toward = Input {
+        right: true,
+        ..Input::NONE
+    };
+    run(&mut world, 120, inputs(1, toward));
+    assert!(
+        !chapters::touches_way(&world, &world.seats[0].wizard.body, &way),
+        "the wizard walked into the shut way"
+    );
+}
+
+#[test]
+fn an_open_way_lets_a_wizard_in_and_the_team_goes_on_to_the_town() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert!(chapters::way_open(&world));
+    let way = chapters::way_cells(&world);
+    let short = Cell::new(way[0].col - 2, way[0].row);
+    stand_in(&mut world, 0, short);
+    let toward = Input {
+        right: true,
+        ..Input::NONE
+    };
+    let mut went = false;
+    for _ in 0..120 {
+        if run(&mut world, 1, inputs(1, toward)).contains(&Event::WentOn { chapter: 1 }) {
+            went = true;
+            break;
+        }
+    }
+    assert!(went, "never went on");
+    assert_eq!(world.chapter, 1);
+    assert_eq!(chapters::chapter(&world).name, "THE TOWN");
+    assert_eq!(world.waves.phase, Phase::Lead);
+    assert_eq!(world.waves.chapter_from, world.tuning.chapters.farm);
+    let start = world.map.cell_rect(world.start_of(0));
+    assert!(
+        world.seats[0].wizard.center().distance(start.center()) < 40.0,
+        "the wizard starts the town at its start"
+    );
+}
+
+#[test]
+fn the_team_waits_for_stragglers_but_not_for_ever() {
+    let mut world = farm_held(2);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let way = chapters::way_cells(&world);
+    stand_in(&mut world, 0, way[0]);
+    let gather = world.tuning.chapters.gather;
+    let events = run(&mut world, gather - 10, inputs(2, Input::NONE));
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::WentOn { .. })),
+        "went on without seat 1"
+    );
+    let events = run(&mut world, 20, inputs(2, Input::NONE));
+    assert!(
+        events.contains(&Event::WentOn { chapter: 1 }),
+        "never went on"
+    );
+    assert!(
+        world.seats[1]
+            .wizard
+            .center()
+            .distance(world.seats[0].wizard.center())
+            < 200.0,
+        "the straggler is brought along"
+    );
+}
+
+#[test]
+fn the_town_s_waves_go_on_from_where_the_farm_left_off() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let mut events = Vec::new();
+    chapters::go_on(&mut world, &mut events);
+    world.waves.timer = 1;
+    let events = run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Wave);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::WaveStarted { .. }))
+    );
+    assert_eq!(world.waves.wave, world.tuning.chapters.farm + 1);
+}
+
+#[test]
+fn a_fall_in_the_town_starts_the_run_again_at_the_farm() {
+    let mut world = farm_held(1);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let mut events = Vec::new();
+    chapters::go_on(&mut world, &mut events);
+    world.waves.phase = Phase::Fallen;
+    world.waves.timer = 1;
+    run(&mut world, 1, inputs(1, Input::NONE));
+    assert_eq!(world.chapter, 0);
+    assert_eq!(chapters::chapter(&world).name, "THE FARM");
+    assert_eq!(world.waves.wave, 0);
+    assert_eq!(world.waves.chapter_from, 0);
+    assert_eq!(world.waves.phase, Phase::Lead);
+}

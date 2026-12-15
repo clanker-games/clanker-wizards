@@ -14,6 +14,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+pub mod chapters;
 pub mod fx;
 pub mod picks;
 pub mod scenarios;
@@ -23,6 +24,7 @@ pub mod waves;
 pub mod wizards;
 pub mod zombies;
 
+pub use chapters::ChaptersTuning;
 pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, Patch, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
@@ -60,6 +62,7 @@ pub struct Tuning {
     pub waves: WavesTuning,
     pub picks: PicksTuning,
     pub upgrades: UpgradesTuning,
+    pub chapters: ChaptersTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -367,6 +370,14 @@ pub enum Event {
     Left {
         seat: u32,
     },
+    /// The chapter's last wave is held and the way on is open.
+    WayOpen {
+        chapter: u32,
+    },
+    /// The team went on into chapter `chapter`, and the way shut behind them.
+    WentOn {
+        chapter: u32,
+    },
     /// A ward that seat `by` cast took a hit for seat `on`.
     Warded {
         on: u32,
@@ -398,6 +409,9 @@ pub struct World {
     pub tuning: Tuning,
     /// The steps taken.
     pub tick: u32,
+    /// The chapter the team is in, by its place in `chapters::CHAPTERS`.
+    #[serde(default)]
+    pub chapter: u32,
     pub map: Map,
     pub seats: [Seat; SEATS],
     /// Each seat's input of the last step.
@@ -486,6 +500,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/farm.map"),
         },
         AssetFile {
+            name: "town.map",
+            bytes: include_bytes!("../assets/town.map"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
@@ -502,6 +520,7 @@ impl Game for World {
             waves: Waves::new(&tuning.waves),
             tuning,
             tick: 0,
+            chapter: 0,
             map: Map::load::<Self>(FARM),
             seats: std::array::from_fn(|_| Seat::default()),
             prev: [Input::NONE; SEATS],
@@ -600,6 +619,8 @@ impl Game for World {
             Event::Strike { by } if by == seat => Some("strike"),
             Event::Warded { on, by } if on == seat || by == seat => Some("ward_break"),
             Event::Spat => Some("spit"),
+            Event::WayOpen { .. } => Some("way_open"),
+            Event::WentOn { .. } => Some("went_on"),
             Event::Splat => Some("splat"),
             _ => None,
         }

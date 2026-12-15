@@ -233,6 +233,16 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
 pub fn step(world: &mut World, held: &[Input; SEATS]) {
     let tuning = world.tuning.wizard.clone();
     let bounds = world.bounds();
+    // The way on is shut till the chapter's waves are held: no wizard walks
+    // into it.
+    let shut: Vec<Rect> = if crate::chapters::way_open(world) {
+        Vec::new()
+    } else {
+        crate::chapters::way_cells(world)
+            .into_iter()
+            .map(|cell| world.map.cell_rect(cell))
+            .collect()
+    };
     for (seat, &input) in held.iter().enumerate() {
         if !world.seats[seat].in_play() {
             continue;
@@ -255,6 +265,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         if let Some((x, y)) = input.pointer {
             wizard.aim_at = camera + vec2(x as f32, y as f32);
         }
+        let before = wizard.body;
         if wizard.knock != Vec2::ZERO {
             world.map.move_body(&mut wizard.body, wizard.knock * DT);
             keep_inside(&mut wizard.body, bounds);
@@ -285,6 +296,9 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             .map
             .move_body(&mut wizard.body, vec2(x, y) * speed * DT);
         keep_inside(&mut wizard.body, bounds);
+        if shut.iter().any(|cell| cell.overlaps(wizard.body.rect())) {
+            wizard.body = before;
+        }
         wizard.walk = if x == 0.0 && y == 0.0 {
             0
         } else {

@@ -147,7 +147,21 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
 
     let danger = nearest.map(|(far, _)| far).unwrap_or(f32::MAX);
     let mut want = Vec2::ZERO;
-    if let Some(at) = bile {
+    let way = wizards::chapters::way_cells(world);
+    if world.waves.phase == Phase::Way && !way.is_empty() {
+        // The way on is open: everyone to it, round what stands between.
+        let open = world.map.open_kinds();
+        let field = world.map.distance_field(&way, &open, Neighbors::Eight);
+        let goal = match world.map.cell_at(me).and_then(|cell| field.step_from(cell)) {
+            Some(next) => world.map.cell_rect(next).center(),
+            None => way
+                .iter()
+                .map(|cell| world.map.cell_rect(*cell).center())
+                .min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)))
+                .unwrap_or(me),
+        };
+        want = goal + vec2(0.0, 2.0) - me;
+    } else if let Some(at) = bile {
         want = out_of_ring(world, me, at);
     } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
         want = friend - me;

@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, picks, wizards};
+use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, chapters, picks, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +19,9 @@ pub enum Phase {
     Breather,
     /// Every wizard went down; the run starts again when the timer ends.
     Fallen,
+    /// The chapter's waves are held and the way to the next is open, until
+    /// the team goes through it.
+    Way,
 }
 
 /// The run's waves, and what has happened in it, for goals and tests.
@@ -49,6 +52,13 @@ pub struct Waves {
     pub downed: u32,
     pub wizards_downed: u32,
     pub revives: u32,
+    /// The wave the chapter the team is in began after: its waves are those
+    /// after it.
+    #[serde(default)]
+    pub chapter_from: u32,
+    /// Steps since the first wizard stood in the open way, 0 before.
+    #[serde(default)]
+    pub gathering: u32,
 }
 
 impl Waves {
@@ -69,10 +79,12 @@ impl Waves {
             downed: 0,
             wizards_downed: 0,
             revives: 0,
+            chapter_from: 0,
+            gathering: 0,
         }
     }
 
-    fn enter(&mut self, phase: Phase, timer: u32) {
+    pub(crate) fn enter(&mut self, phase: Phase, timer: u32) {
         self.phase = phase;
         self.timer = timer;
         self.in_phase = 0;
@@ -107,8 +119,15 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             world.waves.timer = world.waves.timer.saturating_sub(1);
             if world.waves.timer == 0 && world.in_play().next().is_some() && !held_for_a_pick(world)
             {
-                start_wave(world, events);
+                if world.waves.phase == Phase::Breather && chapters::done(world) {
+                    chapters::open(world, events);
+                } else {
+                    start_wave(world, events);
+                }
             }
+        }
+        Phase::Way => {
+            chapters::step(world, events);
         }
         Phase::Wave => {
             let in_play = world.in_play().count();
@@ -246,6 +265,9 @@ fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
 /// with and none of its picks, those here stand at their start, and the run
 /// begins again from the lead-in at level 0.
 fn start_over(world: &mut World) {
+    world.chapter = 0;
+    world.waves.chapter_from = 0;
+    chapters::load(world);
     world.zombies.clear();
     world.bolts.clear();
     world.orbs.clear();

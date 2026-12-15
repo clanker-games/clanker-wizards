@@ -18,6 +18,8 @@ pub const STARTS: &[&str] = &[
     "horde",
     "keep",
     "last_spells",
+    "way",
+    "town",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -102,7 +104,31 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Thunder),
             ];
         }
+        // Two wizards, the farm's waves held and the way to town open: for
+        // screenshots of the open gate and the arrow that points to it.
+        "way" => {
+            wizards::bring_in(world, 1);
+            held_farm(world);
+            crate::chapters::open(world, &mut Vec::new());
+        }
+        // Two wizards just come into the town, its first wave on the way.
+        "town" => {
+            wizards::bring_in(world, 1);
+            held_farm(world);
+            crate::chapters::go_on(world, &mut Vec::new());
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
+    }
+}
+
+/// The farm's waves held, every seat with the picks they brought.
+fn held_farm(world: &mut World) {
+    let farm = world.tuning.chapters.farm.max(1);
+    world.waves.wave = farm;
+    world.waves.held = farm;
+    world.waves.level = farm;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = farm;
     }
 }
 

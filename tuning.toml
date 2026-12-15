@@ -291,3 +291,13 @@ weight = 2
 each = 1.0
 most = 3
 weight = 1
+
+# The run's chapters: the waves each holds before the way on opens (0: it
+# never does), the steps the way waits on the team once one wizard stands in
+# it before it takes in the rest, and the lead-in of the next chapter. The
+# town has no way on till the keep (M6).
+[chapters]
+farm = 3
+town = 0
+gather = 300
+lead = 300

@@ -111,6 +111,8 @@ fn kinds_of_wave(seed: u64, wave: u32) -> Vec<Kind> {
     tuning.waves.every = 1;
     tuning.waves.base = 200;
     tuning.waves.growth = 0;
+    // The farm holds every wave: no way on to open between them.
+    tuning.chapters.farm = 0;
     let mut world = World::new(seed, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
     world.waves.wave = wave - 1;

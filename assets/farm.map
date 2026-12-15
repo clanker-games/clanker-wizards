@@ -2,7 +2,8 @@
 # 480 by 288 pixels. A low stone wall runs round it with gaps where the
 # zombies come in (z and Z), a dirt track crosses it, wheat grows north-west
 # and south-east, the farmhouse and the barn are stone, and fences pen the
-# east and edge the field.
+# east and edge the field. In the east wall above the pen, the gate on the
+# road to town (W) opens when the farm's last wave is held.
 kind grass
 kind field
 kind dirt
@@ -37,10 +38,11 @@ legend @ = grass + start
 legend t = grass + torch
 legend z = dirt + gate
 legend Z = grass + gate
+legend W = dirt + way
 ############ZZ###############zz#############################
 #............................::............................#
-#............................::............................#
-#..~~~~~~~~~~~~~~~~~~~~......::............................#
+#............................::.................:::::::::::W
+#..~~~~~~~~~~~~~~~~~~~~......::.................:::::::::::W
 #..~~~~~~~~~~~~~~~~~~~~......::............................#
 #..~~~~~~~~~~~~~~~~~~~~......::.....#########..=========...#
 #..~~~~~~~~~~~~~~~~~~~~......::.....#########..=.......=...#

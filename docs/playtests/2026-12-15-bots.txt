@@ -88,6 +88,24 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    within what five seeds can tell. Ward shows up in the best one-wizard
    runs; blink is hard for a bot to use well, so its number is a floor.
 
+6. With M5, the farm then the town, at the M5 commit: three waves on
+   the farm, the way opens, the bots walk to it round the farmhouse
+   (a distance field to the way's cells), and the town's waves go on
+   from wave 4 till the team falls.
+   with picks:  1 wizard middle 9; 2 wizards 8; 4 wizards 13 (11 to 23)
+   no picks:    1 wizard 6; 2 wizards 6; 4 wizards 8
+   The same build with `farm = 0` (the farm alone): 10 / 9 / 36, and
+   no picks 8 / 8 / 9.
+
+   Read: the town is harder than the farm, most of all for four. A
+   guess, not yet looked at frame by frame: the team starts at the
+   south gate at the foot of a street two cells wide, the lanes between
+   the houses are narrow, and four wizards crowd each other there where
+   on the farm they spread out and kite. One and two wizards lose about a wave. The
+   farm's 36 for four was the outlier among the three counts, so the
+   town brings them closer together, but play in a window should say
+   whether the town is too tight before any tuning.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

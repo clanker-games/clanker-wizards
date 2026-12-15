@@ -47,6 +47,7 @@ v0.3, dated today, and commits nothing. -->
 - A friend who joins during a wave watches until it ends.
 - Every spell lights up the dusk: firebolts trail embers and smoke, frost orbs spin and show where they will land, and the nova bends the ground as its ring goes out.
 - Where spells cross, their light gets a little brighter and no more, so a crowd of spells no longer burns the farm white.
+- Hold the farm for three waves and the road to town opens in its east wall. Walk through together, or the rest come along a few seconds after the first one gets there. The gate shuts behind you and the town's waves begin.
 
 ## Interface
 
