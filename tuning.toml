@@ -105,6 +105,31 @@ strike_damage = 22
 strike_every = 30
 strikes = 1
 
+# Blink: a blast, arcane. The wizard leaps toward the pointer, as far as
+# `range`, stopped by fences, and cannot be bitten for `guard` steps; a burst
+# where it lands hurts and throws back what is near. Force throws harder.
+[spells.blink]
+damage = 12
+reach = 22.0
+range = 64.0
+push = 110.0
+guard = 30
+wait = 300
+
+# Ward: a blast, frost. A shield on the wizard and every teammate up within
+# `reach`. It takes the next bite or splash, for as long as `steps`, and
+# shatters in a burst of cold that hurts and slows what is near. Deep chill
+# slows more for longer.
+[spells.ward]
+reach = 48.0
+hits = 1
+steps = 600
+damage = 12
+burst_reach = 24.0
+slow_steps = 90
+slow = 0.5
+wait = 480
+
 [zombie]
 health = 40
 speed = 22.0

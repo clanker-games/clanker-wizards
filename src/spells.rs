@@ -64,10 +64,16 @@ pub enum Spell {
     Holy,
     /// Lobbed, storm: a cloud where it lands that strikes what is under it.
     Thunder,
+    /// A blast, arcane: the wizard leaps toward the pointer and bursts where
+    /// it lands.
+    Blink,
+    /// A blast, frost: a shield on the wizard and the teammates near that
+    /// takes the next bite and shatters, chilling what bit.
+    Ward,
 }
 
 impl Spell {
-    pub const ALL: [Spell; 8] = [
+    pub const ALL: [Spell; 10] = [
         Spell::Firebolt,
         Spell::Frost,
         Spell::Nova,
@@ -76,22 +82,24 @@ impl Spell {
         Spell::Pot,
         Spell::Holy,
         Spell::Thunder,
+        Spell::Blink,
+        Spell::Ward,
     ];
 
     pub fn shape(self) -> Shape {
         match self {
             Spell::Firebolt | Spell::Spark | Spell::Lance => Shape::Fired,
             Spell::Frost | Spell::Pot | Spell::Thunder => Shape::Lobbed,
-            Spell::Nova | Spell::Holy => Shape::Blast,
+            Spell::Nova | Spell::Holy | Spell::Blink | Spell::Ward => Shape::Blast,
         }
     }
 
     pub fn glow(self) -> Glow {
         match self {
             Spell::Firebolt | Spell::Pot => Glow::Fire,
-            Spell::Frost | Spell::Lance => Glow::Frost,
+            Spell::Frost | Spell::Lance | Spell::Ward => Glow::Frost,
             Spell::Spark | Spell::Thunder => Glow::Storm,
-            Spell::Nova | Spell::Holy => Glow::Arcane,
+            Spell::Nova | Spell::Holy | Spell::Blink => Glow::Arcane,
         }
     }
 
@@ -111,6 +119,8 @@ impl Spell {
             Spell::Pot => "FIRE POT",
             Spell::Holy => "HOLY GROUND",
             Spell::Thunder => "THUNDERHEAD",
+            Spell::Blink => "BLINK",
+            Spell::Ward => "WARD",
         }
     }
 
@@ -125,6 +135,8 @@ impl Spell {
             Spell::Pot => ["LEAVES A", "FIRE BEHIND"],
             Spell::Holy => ["A RING THAT", "HURTS INSIDE"],
             Spell::Thunder => ["A CLOUD THAT", "ZAPS BELOW"],
+            Spell::Blink => ["LEAP AND", "BURST THERE"],
+            Spell::Ward => ["SHIELDS YOU", "AND FRIENDS"],
         }
     }
 
@@ -139,6 +151,8 @@ impl Spell {
             Spell::Pot => "pot",
             Spell::Holy => "holy",
             Spell::Thunder => "storm",
+            Spell::Blink => "blink",
+            Spell::Ward => "ward",
         }
     }
 
@@ -170,6 +184,8 @@ impl SpellsTuning {
             Spell::Pot => self.pot.wait,
             Spell::Holy => self.holy.wait,
             Spell::Thunder => self.thunder.wait,
+            Spell::Blink => self.blink.wait,
+            Spell::Ward => self.ward.wait,
         }
     }
 }
@@ -295,6 +311,8 @@ pub enum BlastKind {
     Storm,
     /// Where a fire pot burst.
     Pot,
+    /// The way a wizard blinked, from `pos` to `to`.
+    Blink,
 }
 
 /// A flash of light where a spell burst.
@@ -677,6 +695,85 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             }
             true
         }
+        Spell::Blink => {
+            let tuning = spells.blink.clone();
+            let damage = slot.damage(tuned, tuning.damage);
+            let reach = slot.reach(tuned, tuning.reach);
+            let push = slot.grown(tuned, Upgrade::Force, tuning.push);
+            let bounds = world.bounds();
+            let wizard = &mut world.seats[seat].wizard;
+            let from = wizard.center();
+            let toward = wizard.aim_ground() - from;
+            let way = wizard.aim();
+            // Toward the pointer, as far as it or the range; with the pointer
+            // on the wizard, the whole range the way it faces.
+            let length = if toward.length() < 0.5 {
+                tuning.range
+            } else {
+                toward.length().min(tuning.range)
+            };
+            // In short hops, so a fence stops it and it slides along.
+            let hops = (length / 4.0).ceil().max(1.0);
+            for _ in 0..hops as u32 {
+                world.map.move_body(&mut wizard.body, way * (length / hops));
+                crate::wizards::keep_inside(&mut wizard.body, bounds);
+            }
+            wizard.knock = Vec2::ZERO;
+            wizard.guard = wizard.guard.max(tuning.guard);
+            let to = wizard.center();
+            let tick = world.tick;
+            world.bursts.push(Burst::new(NOVA_SPARKS, from, tick, by));
+            world.bursts.push(Burst::new(NOVA_SPARKS, to, tick, by + 7));
+            world.blasts.push(Blast {
+                to,
+                ..Blast::at(BlastKind::Blink, from, 0.0)
+            });
+            world.blasts.push(Blast::at(BlastKind::Arcane, to, reach));
+            for index in 0..world.zombies.len() {
+                let away = world.zombies[index].body.center() - to;
+                if away.length() > reach {
+                    continue;
+                }
+                world.zombies[index].knock = outward(away) * push;
+                zombies::hit(world, index, damage, by, to);
+            }
+            true
+        }
+        Spell::Ward => {
+            let tuning = spells.ward.clone();
+            let (slow_steps, slow) = chill(tuning.slow_steps, tuning.slow);
+            let ward = crate::wizards::Ward {
+                by,
+                hits: tuning.hits,
+                steps: tuning.steps,
+                damage: slot.damage(tuned, tuning.damage),
+                reach: slot.reach(tuned, tuning.burst_reach),
+                slow_steps,
+                slow,
+            };
+            let reach = slot.reach(tuned, tuning.reach);
+            let center = world.seats[seat].wizard.center();
+            let tick = world.tick;
+            let near: Vec<usize> = world
+                .up()
+                .filter(|(other, wizard)| {
+                    *other == seat || wizard.center().distance(center) <= reach
+                })
+                .map(|(other, _)| other)
+                .collect();
+            for other in near {
+                let wizard = &mut world.seats[other].wizard;
+                wizard.ward = Some(ward.clone());
+                let at = wizard.center();
+                world
+                    .bursts
+                    .push(Burst::new(FROST_SPARKS_SMALL, at, tick, by + other as u32));
+            }
+            world
+                .blasts
+                .push(Blast::at(BlastKind::Frost, center, reach));
+            true
+        }
         Spell::Holy => {
             if world.patches.len() >= MOST_PATCHES {
                 return false;
@@ -935,6 +1032,47 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     }
     bolt.pierce -= 1;
     !wall && bolt.age < bolt.life
+}
+
+/// A ward takes a bite or a splash for seat `seat`'s wizard: one hit off it,
+/// and as it shatters a burst of cold that hurts and slows the zombies near.
+/// Whether it took the hit.
+pub fn ward_takes(world: &mut World, seat: usize, events: &mut Vec<Event>) -> bool {
+    let wizard = &mut world.seats[seat].wizard;
+    let Some(ward) = wizard.ward.as_mut() else {
+        return false;
+    };
+    ward.hits = ward.hits.saturating_sub(1);
+    let ward = ward.clone();
+    if ward.hits == 0 {
+        wizard.ward = None;
+    }
+    let center = wizard.center();
+    let tick = world.tick;
+    world.bursts.push(Burst::new(
+        FROST_SPARKS,
+        center,
+        tick,
+        ward.by + seat as u32,
+    ));
+    world
+        .blasts
+        .push(Blast::at(BlastKind::Frost, center, ward.reach));
+    for index in 0..world.zombies.len() {
+        if world.zombies[index].body.center().distance(center) > ward.reach {
+            continue;
+        }
+        if ward.slow_steps > 0 {
+            world.zombies[index].slow = ward.slow_steps;
+            world.zombies[index].slow_share = ward.slow;
+        }
+        zombies::hurt(world, index, ward.damage, ward.by);
+    }
+    events.push(Event::Warded {
+        on: seat as u32,
+        by: ward.by,
+    });
+    true
 }
 
 /// How high a thunderhead's cloud hangs over the ground it strikes.

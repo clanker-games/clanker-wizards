@@ -258,7 +258,8 @@ pierces from the start), fire pot (lobbed, fire: a patch that burns), holy
 ground (blast, arcane: a ring that stays). The fire pot and holy ground
 need one new thing in the world, a patch on the ground that lasts, held to a
 most as bolts and orbs are. Thunderhead, blink and ward are M3; the
-thunderhead's cloud is a patch too, that strikes instead of burning.
+thunderhead's cloud is a patch too, that strikes instead of burning, and
+a ward is held on the wizard it shields.
 
 ## Zombies
 

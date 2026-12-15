@@ -88,6 +88,37 @@ pub struct SpellsTuning {
     pub pot: PotTuning,
     pub holy: HolyTuning,
     pub thunder: ThunderTuning,
+    pub blink: BlinkTuning,
+    pub ward: WardTuning,
+}
+
+/// Blink: the wizard leaps up to `range` toward the pointer, and is not
+/// bitten for `guard` steps; a burst where it lands hurts and throws back.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlinkTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub push: f32,
+    pub guard: u32,
+    pub wait: u32,
+}
+
+/// Ward: a shield on the wizard and each teammate within `reach` that takes
+/// the next `hits` bites or splashes for `steps`, each shattering in a burst
+/// of cold.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WardTuning {
+    pub reach: f32,
+    pub hits: u32,
+    pub steps: u32,
+    pub damage: u32,
+    pub burst_reach: f32,
+    pub slow_steps: u32,
+    pub slow: f32,
+    pub wait: u32,
 }
 
 /// The thunderhead: a lob whose landing hurts a little and leaves a cloud
@@ -336,6 +367,11 @@ pub enum Event {
     Left {
         seat: u32,
     },
+    /// A ward that seat `by` cast took a hit for seat `on`.
+    Warded {
+        on: u32,
+        by: u32,
+    },
     /// A thunderhead of seat `by`'s struck.
     Strike {
         by: u32,
@@ -544,6 +580,8 @@ impl Game for World {
                 Spell::Pot => "pot_throw",
                 Spell::Holy => "holy",
                 Spell::Thunder => "thunder_throw",
+                Spell::Blink => "blink",
+                Spell::Ward => "ward",
             }),
             Event::Burst { by, spell } if by == seat => Some(match spell {
                 Spell::Pot => "pot_burst",
@@ -560,6 +598,7 @@ impl Game for World {
             Event::Picked { by, .. } if by == seat => Some("picked"),
             Event::Clink { by } if by == seat => Some("clink"),
             Event::Strike { by } if by == seat => Some("strike"),
+            Event::Warded { on, by } if on == seat || by == seat => Some("ward_break"),
             Event::Spat => Some("spit"),
             Event::Splat => Some("splat"),
             _ => None,

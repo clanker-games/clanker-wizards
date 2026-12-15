@@ -92,12 +92,15 @@ pub fn build(world: &mut World, name: &str) {
                 _ => Kind::Walker,
             });
         }
-        // The keep's crowd, with seat 0 holding the firebolt, the frost orb
-        // and the thunderhead on its third button: for screenshots of the
-        // spells M3 adds.
+        // The keep's crowd, with seat 0 holding blink, ward and the
+        // thunderhead: for screenshots of the spells M3 adds.
         "last_spells" => {
             build(world, "keep");
-            world.seats[0].slots[2] = crate::Slot::of(crate::Spell::Thunder);
+            world.seats[0].slots = [
+                crate::Slot::of(crate::Spell::Blink),
+                crate::Slot::of(crate::Spell::Ward),
+                crate::Slot::of(crate::Spell::Thunder),
+            ];
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }

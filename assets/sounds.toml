@@ -107,6 +107,24 @@ seed = 27
 pitch = 0.5
 stretch = 0.7
 
+# A blink, a ward cast, and a ward shattering as it takes a hit: the seat it
+# was on and the seat that cast it hear the shatter.
+[blink]
+preset = "powerup"
+seed = 29
+pitch = 1.6
+stretch = 0.5
+
+[ward]
+preset = "powerup"
+seed = 31
+pitch = 1.1
+
+[ward_break]
+preset = "hit"
+seed = 33
+pitch = 1.8
+
 # A knight's armor takes a hit: the seat that hit it hears it ring.
 [clink]
 preset = "hit"

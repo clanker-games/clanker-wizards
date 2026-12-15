@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 - The team's level is the waves it has held. If the farm falls, the upgrades go with it.
 - Four new spells can come up in a breather: a chain spark that jumps from zombie to zombie, an ice lance that goes through a row of them and slows them, a fire pot that leaves fire burning on the ground, and holy ground, a ring around the wizard that hurts and pushes back anything standing in it.
 - The thunderhead can come up in a breather too: thrown like the frost orb, it leaves a storm cloud that strikes the zombie nearest its middle every half second for five seconds. Lightning comes from above, so a bone knight's shield does not stop it, and Arc adds a strike.
+- Blink can come up too: you leap toward the mouse, past a crowd but not through a fence, and burst where you land, throwing zombies back.
+- And ward: a shield of ice on you and every friend standing near. It takes the next bite or splash for you and shatters, hurting and slowing what bit. It lasts ten seconds if nothing bites.
 - A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
 - A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
 - Two new zombies join the walkers from wave 5: runners, thin and fast enough to catch you in the open, and from wave 6 brutes, big, slow and hard to put down, whose bite throws you back.

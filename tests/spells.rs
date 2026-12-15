@@ -246,6 +246,8 @@ fn each_new_spell_is_drawn_in_its_glow() {
         (Spell::Holy, "holy_ring", 4),
         (Spell::Thunder, "storm_orb", 4),
         (Spell::Thunder, "cloud", 60),
+        (Spell::Blink, "blink_trail", 2),
+        (Spell::Ward, "ward", 2),
     ] {
         let mut world = world_with(spell, Upgrade::Power, 0);
         cast_at(&mut world, vec2(60.0, 0.0));
@@ -331,4 +333,94 @@ fn a_thunderhead_strikes_through_a_knights_shield_and_then_clears() {
     assert_eq!(world.patches.len(), 1);
     run(&mut world, thunder.cloud_steps, inputs(Input::NONE));
     assert!(world.patches.is_empty());
+}
+
+#[test]
+fn blink_leaps_toward_the_pointer_and_bursts_where_it_lands() {
+    let mut world = world_with(Spell::Blink, Upgrade::Power, 0);
+    world.tuning.zombie.speed = 0.0;
+    let blink = world.tuning.spells.blink.clone();
+    let from = world.seats[0].wizard.center();
+    let landing = zombie_near(&mut world, vec2(blink.range + 4.0, 0.0));
+    let behind = zombie_near(&mut world, vec2(-20.0, 0.0));
+    // The pointer well past the range: it goes as far as the range.
+    cast_at(&mut world, vec2(200.0, 0.0));
+    let to = world.seats[0].wizard.center();
+    assert!(
+        (to.x - from.x - blink.range).abs() <= 2.0,
+        "{from:?} to {to:?}"
+    );
+    assert!((to.y - from.y).abs() <= 1.0);
+    assert!(world.seats[0].wizard.guard > 0);
+    assert!(hurt(&world, landing));
+    assert!(!hurt(&world, behind));
+}
+
+#[test]
+fn blink_goes_no_farther_than_the_pointer() {
+    let mut world = world_with(Spell::Blink, Upgrade::Power, 0);
+    let from = world.seats[0].wizard.center();
+    cast_at(&mut world, vec2(0.0, 24.0));
+    let to = world.seats[0].wizard.center();
+    assert!((to.y - from.y - 24.0).abs() <= 2.0, "{from:?} to {to:?}");
+}
+
+/// Seat 0 holds `input`; seats 1 and 2 are in play and hold nothing.
+fn three(input: Input) -> [Input; SEATS] {
+    std::array::from_fn(|seat| match seat {
+        0 => input,
+        1 | 2 => Input::NONE,
+        _ => Input::AWAY,
+    })
+}
+
+#[test]
+fn a_ward_shields_the_wizard_and_teammates_near_but_not_the_fallen() {
+    let mut world = world_with(Spell::Ward, Upgrade::Power, 0);
+    run(&mut world, 1, three(Input::NONE));
+    assert!(world.seats[1].in_play() && world.seats[2].in_play());
+    let beside = world.seats[0].wizard.body;
+    world.seats[1].wizard.body = beside;
+    world.seats[2].wizard.body = beside;
+    world.seats[2].wizard.hearts = 0;
+    world.seats[2].wizard.down = true;
+    let ground = world.seats[0].wizard.center() + wizards::wizards::HAND;
+    let at = ground - wizards::view::camera_of(&world, 0);
+    let mut press = Input::NONE;
+    press.pointer = Some((at.x as i32, at.y as i32));
+    press.mouse_left = true;
+    run(&mut world, 1, three(press));
+    assert!(world.seats[0].wizard.ward.is_some());
+    assert!(world.seats[1].wizard.ward.is_some());
+    assert!(world.seats[2].wizard.ward.is_none());
+    let steps = world.tuning.spells.ward.steps;
+    run(&mut world, steps, three(Input::NONE));
+    assert!(world.seats[0].wizard.ward.is_none());
+}
+
+#[test]
+fn a_ward_takes_the_bite_and_shatters_cold_on_what_bit() {
+    let mut world = world_with(Spell::Ward, Upgrade::Power, 0);
+    world.tuning.zombie.speed = 0.0;
+    let biter = zombie_near(&mut world, vec2(8.0, 0.0));
+    cast_at(&mut world, vec2(0.0, 0.0));
+    assert!(world.seats[0].wizard.ward.is_some());
+    let hearts = world.seats[0].wizard.hearts;
+    let mut events = Vec::new();
+    wizards::zombies::wound(&mut world, 0, vec2(50.0, 0.0), &mut events);
+    let wizard = &world.seats[0].wizard;
+    assert_eq!(wizard.hearts, hearts);
+    assert!(wizard.ward.is_none());
+    assert_eq!(wizard.knock, Vec2::ZERO);
+    assert!(wizard.guard > 0);
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::Warded { on: 0, by: 0 }))
+    );
+    assert!(hurt(&world, biter));
+    assert!(zombie(&world, biter).slow > 0);
+    // The next bite hurts.
+    wizards::zombies::wound(&mut world, 0, Vec2::ZERO, &mut events);
+    assert_eq!(world.seats[0].wizard.hearts, hearts - 1);
 }

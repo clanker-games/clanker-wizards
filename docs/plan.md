@@ -139,10 +139,23 @@
   so it gets under a knight's armor. The cloud is a `Patch` with `strikes`
   and `struck_at`; `Event::Strike`; sounds `thunder_throw`,
   `thunder_burst`, `strike`; `[spells.thunder]`; `--set
-  start=last_spells`. `tests/spells.rs` 12 tests. Not yet played in a
-  window, and not yet in the bots' balance runs.
-- Next: blink and ward, the last of M3; then the owner's pick of M5 (the
-  move between chapters), and a play of the keep's kinds in a window: the bots say two
+  start=last_spells`. Not yet played in a window, and not yet in the bots'
+  balance runs.
+- Done: blink and ward, and so M3's spells (2026-12-15). Blink (blast,
+  arcane): the wizard leaps toward the pointer, as far as 64 px, in 4 px
+  hops so a fence stops it; 30 steps it cannot be bitten; a burst where it
+  lands (12, reach 22, push 110; Force throws harder). Ward (blast, frost):
+  a shield on the caster and every teammate up within 48 px, for 600 steps;
+  it takes the next bite or splash (no heart, no throw, the guard as if
+  bitten) and shatters in cold that hurts 12 and slows within 24 (Deep
+  chill slows more). `Wizard.ward`, `spells::ward_takes` called first in
+  `zombies::wound`; `Event::Warded { on, by }`; `BlastKind::Blink` (the
+  trail); sounds `blink`, `ward`, `ward_break`; `[spells.blink]`,
+  `[spells.ward]`; `start=last_spells` now holds blink, ward and the
+  thunderhead. `tests/spells.rs` 16 tests. Not yet played in a window, the
+  sounds not listened to, and the bots do not cast them.
+- Next: the owner's pick of M5 (the move between chapters), and a play of
+  the keep's kinds and M3's spells in a window: the bots say two
   wizards fall too soon against one (the playtest file has the numbers and
   the levers).
 - Known to be wrong: a single-track `sim` script gives the other three
@@ -221,7 +234,7 @@ game that plays:
 ### M3: more spells and upgrades
 
 The rest of the design's spell list and upgrades. Each spell's glow, light and
-sound. A test per spell. Thunderhead done 2026-12-15; blink and ward to come.
+sound. A test per spell. Thunderhead, blink and ward done 2026-12-15; more upgrades if play asks.
 
 ### M4: more zombies
 

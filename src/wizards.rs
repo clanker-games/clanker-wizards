@@ -105,6 +105,23 @@ pub struct Wizard {
     pub cast_show: u32,
     /// The spell it cast last, for the color of its hand.
     pub cast_spell: Spell,
+    /// A ward on it, if a ward was cast on it and has hits and steps left.
+    #[serde(default)]
+    pub ward: Option<Ward>,
+}
+
+/// A ward on a wizard: what it was cast with, and what is left of it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ward {
+    pub by: u32,
+    /// Bites it takes yet, and steps it lasts yet.
+    pub hits: u32,
+    pub steps: u32,
+    /// What its shatter does to the zombies within `reach`.
+    pub damage: u32,
+    pub reach: f32,
+    pub slow_steps: u32,
+    pub slow: f32,
 }
 
 impl Wizard {
@@ -125,6 +142,7 @@ impl Wizard {
             walk: 0,
             cast_show: 0,
             cast_spell: Spell::Firebolt,
+            ward: None,
         }
     }
 
@@ -227,6 +245,12 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             *wait = wait.saturating_sub(1);
         }
         wizard.guard = wizard.guard.saturating_sub(1);
+        if let Some(ward) = wizard.ward.as_mut() {
+            ward.steps = ward.steps.saturating_sub(1);
+            if ward.steps == 0 || wizard.down {
+                wizard.ward = None;
+            }
+        }
         wizard.cast_show = wizard.cast_show.saturating_sub(1);
         if let Some((x, y)) = input.pointer {
             wizard.aim_at = camera + vec2(x as f32, y as f32);

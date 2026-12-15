@@ -115,6 +115,12 @@ pub fn lights(d: &mut DrawList, world: &World) {
     let tick = world.tick;
     for (index, slot) in world.in_play() {
         let wizard = &slot.wizard;
+        if wizard.ward.is_some() {
+            d.light(wizard.center(), 18.0, FROST[0])
+                .bands(3)
+                .dither()
+                .tag("ward_light", index as u32);
+        }
         if wizard.cast_show > 0 && !wizard.down {
             let color = colors_of(wizard.cast_spell)[1];
             let radius = 16.0 + 3.0 * wizard.cast_show as f32;
@@ -195,6 +201,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
             BlastKind::Arcane => (ARCANE[1], blast.reach * 2.2 + 10.0),
             BlastKind::Storm => (STORM[1], 22.0),
             BlastKind::Pot => (FIRE[1], blast.reach * 2.2 + 12.0),
+            BlastKind::Blink => (ARCANE[1], 18.0),
         };
         d.light(blast.pos, reach * left.max(0.25), color)
             .bands(4)
@@ -206,6 +213,12 @@ pub fn lights(d: &mut DrawList, world: &World) {
 /// The bright part of each spell, drawn in the glow layer.
 pub fn glow(d: &mut DrawList, world: &World) {
     let tick = world.tick;
+
+    for (index, slot) in world.in_play() {
+        if let Some(ward) = &slot.wizard.ward {
+            ward_bubble(d, slot.wizard.center(), ward.steps, tick, index as u32);
+        }
+    }
 
     for patch in &world.patches {
         match patch.spell {
@@ -427,6 +440,29 @@ pub fn glow(d: &mut DrawList, world: &World) {
                     }
                 }
             }
+            BlastKind::Blink => {
+                // Motes along the way it leapt, the far end fading first.
+                let way = blast.to - blast.pos;
+                let motes = (way.length() / 5.0) as u32;
+                for mote in 0..=motes {
+                    let t = mote as f32 / motes.max(1) as f32;
+                    let gone = blast.age as f32 / BLAST_LIFE as f32;
+                    if t < gone {
+                        continue;
+                    }
+                    let rise = ((blast.age + mote) % 3) as f32;
+                    let at = blast.pos + way * t - vec2(0.0, rise);
+                    let color = if mote % 2 == 0 { ARCANE[2] } else { ARCANE[1] };
+                    d.rect(Rect::centered(at, 1.0, 1.0), color.with_alpha(fade))
+                        .blend(Blend::Add)
+                        .tag("blink_trail", index as u32);
+                }
+                if blast.age < 6 {
+                    d.circle(blast.pos, 4.0 - 0.6 * blast.age as f32, ARCANE[1])
+                        .blend(Blend::Add)
+                        .tag("blink_trail", index as u32);
+                }
+            }
             BlastKind::Pot => {
                 if blast.age < 5 {
                     d.circle(blast.pos, 4.0 - 0.5 * blast.age as f32, FIRE[2])
@@ -636,6 +672,27 @@ fn pot(d: &mut DrawList, orb: &Orb, tick: u32) {
         )
         .blend(Blend::Add)
         .tag("pot_ember", orb.id);
+    }
+}
+
+/// A ward about a wizard: a ring of ice at its middle, six shards that turn
+/// round it, flickering as it runs out.
+fn ward_bubble(d: &mut DrawList, center: Vec2, steps: u32, tick: u32, seat: u32) {
+    if steps < 90 && (tick / 4).is_multiple_of(2) {
+        return;
+    }
+    d.stroke(&ring(center, 8.0, 9.0, 20), 1.0, FROST[1].with_alpha(150))
+        .closed()
+        .blend(Blend::Add)
+        .tag("ward", seat);
+    for shard in 0..6u32 {
+        let angle = tick as f32 * 0.05 + shard as f32 * std::f32::consts::TAU / 6.0;
+        let (sin, cos) = trig::sin_cos(angle);
+        let at = center + vec2(cos * 8.0, sin * 9.0);
+        let color = if sin > 0.0 { FROST[3] } else { FROST[2] };
+        d.rect(Rect::centered(at, 1.0, 1.0), color)
+            .blend(Blend::Add)
+            .tag("ward", seat);
     }
 }
 
