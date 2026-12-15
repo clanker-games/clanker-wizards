@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use engine::assets::Assets;
 use engine::prelude::*;
 use engine::{Overlay, rasterize_at};
-use wizards::{SEATS, Tuning, World};
+use wizards::{SEATS, Slot, Spell, Tuning, World};
 
 /// A storm that lasts: zombies that take a while to put down, and, when
 /// `no_waits`, spells cast nearly every step, so the air stays as full as the
@@ -32,6 +32,29 @@ fn storm(no_waits: bool) -> World {
     World::new(1, tuning)
 }
 
+/// The storm with every seat holding a mix of the seven spells, each at the
+/// most of every upgrade that fits it.
+fn ranked(no_waits: bool) -> World {
+    let mut world = storm(no_waits);
+    if no_waits {
+        world.tuning.spells.spark.wait = 1;
+        world.tuning.spells.lance.wait = 2;
+        world.tuning.spells.pot.wait = 4;
+        world.tuning.spells.holy.wait = 30;
+    }
+    let kits = [
+        [Spell::Firebolt, Spell::Frost, Spell::Nova],
+        [Spell::Spark, Spell::Pot, Spell::Holy],
+        [Spell::Lance, Spell::Frost, Spell::Holy],
+        [Spell::Spark, Spell::Pot, Spell::Nova],
+    ];
+    for (seat, kit) in kits.iter().enumerate() {
+        world.seats[seat].slots = kit.map(Slot::of);
+    }
+    wizards::scenarios::rank_up(&mut world);
+    world
+}
+
 /// What seat `seat` holds at frame `frame`: every spell's button, and a mouse
 /// that goes round the wizard, so the bolts fan out over the crowd.
 fn held(seat: usize, frame: u32) -> Input {
@@ -44,6 +67,19 @@ fn held(seat: usize, frame: u32) -> Input {
         pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
         ..Input::NONE
     }
+}
+
+#[test]
+fn the_storm_at_full_ranks_keeps_its_invariants() {
+    let mut world = ranked(true);
+    let mut events = Vec::new();
+    for frame in 0..240 {
+        let inputs: Vec<Input> = (0..SEATS).map(|seat| held(seat, frame)).collect();
+        world.step_players(&inputs, &mut events);
+        world.check_invariants().unwrap();
+    }
+    assert!(!world.patches.is_empty());
+    assert!(world.bolts.len() >= 40, "bolts {}", world.bolts.len());
 }
 
 #[test]
@@ -79,6 +115,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
     let (mut steps, mut lists, mut pixels) = (Vec::new(), Vec::new(), Vec::new());
     let (mut most_bolts, mut most_orbs, mut most_blasts, mut most_bursts) = (0, 0, 0, 0);
     let (mut most_particles, mut most_lights, mut most_commands) = (0, 0, 0);
+    let mut most_patches = 0;
     for frame in 0..frames {
         let inputs: Vec<Input> = (0..SEATS).map(|seat| hold(seat, frame)).collect();
         let began = Instant::now();
@@ -106,6 +143,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
             .count();
         most_bolts = most_bolts.max(world.bolts.len());
         most_orbs = most_orbs.max(world.orbs.len());
+        most_patches = most_patches.max(world.patches.len());
         most_blasts = most_blasts.max(world.blasts.len());
         most_bursts = most_bursts.max(world.bursts.len());
         most_particles = most_particles.max(particles);
@@ -117,7 +155,7 @@ fn measure(name: &str, mut world: World, frames: u32, hold: fn(usize, u32) -> In
         world.zombies.len()
     );
     println!(
-        "most at once: {most_bolts} bolts, {most_orbs} orbs, {most_blasts} blasts, \
+        "most at once: {most_bolts} bolts, {most_orbs} orbs, {most_patches} patches, {most_blasts} blasts, \
          {most_bursts} bursts, {most_particles} sparks, {most_lights} lights, \
          {most_commands} draw commands"
     );
@@ -148,4 +186,11 @@ fn what_a_storm_frame_costs() {
     measure("no spells", storm(false), 300, idle);
     measure("the game's own waits", storm(false), 900, casting);
     measure("no waits", storm(true), 900, casting);
+    measure(
+        "full ranks, the game's own waits",
+        ranked(false),
+        900,
+        casting,
+    );
+    measure("full ranks, no waits", ranked(true), 900, casting);
 }

@@ -21,6 +21,9 @@ pub const ROBES: [&str; SEATS] = [
     "wizard_violet",
     "wizard_ochre",
 ];
+/// Each seat's name, as its teammates read it.
+pub const NAMES: [&str; SEATS] = ["CRIMSON", "AZURE", "VIOLET", "OCHRE"];
+
 pub const ROBE_COLORS: [Color; SEATS] = [
     Color::hex(0xc8524a),
     Color::hex(0x5c9adf),
@@ -307,6 +310,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             "..".to_string()
         } else if slot.wizard.down {
             "X".to_string()
+        } else if picks::card_up(world, index) {
+            format!("{}..", slot.wizard.hearts)
         } else {
             slot.wizard.hearts.to_string()
         };
@@ -315,6 +320,23 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             .tag("teammate", index as u32);
         d.text(vec2(x + 7.0, 2.0), text, ROBE_COLORS[index])
             .tag("teammate", index as u32);
+    }
+
+    // What a teammate took off its card, for a few seconds: the newest.
+    let newest = (world.seats.iter().enumerate())
+        .filter(|(index, slot)| *index != seat && slot.here)
+        .filter_map(|(index, slot)| slot.took.map(|took| (index, took)))
+        .filter(|(_, took)| world.tick.saturating_sub(took.tick) < picks::TOOK_SHOWS)
+        .max_by_key(|(index, took)| (took.tick, *index));
+    if let Some((index, took)) = newest {
+        let line = format!("{} TOOK {}", NAMES[index], took.choice.name());
+        let x = ((CANVAS_W - 8.0 * line.len() as f32) / 2.0).floor();
+        let band = Rect::new(x - 4.0, 12.0, 8.0 * line.len() as f32 + 8.0, 11.0);
+        d.rect(band, INK.with_alpha(170)).tag("took", index as u32);
+        d.text(vec2(x + 1.0, 15.0), line.clone(), INK)
+            .tag("took", index as u32);
+        d.text(vec2(x, 14.0), line, ROBE_COLORS[index])
+            .tag("took", index as u32);
     }
 
     // The spell of each slot over the bar of keys, in its glow, each filling as

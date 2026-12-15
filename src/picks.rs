@@ -32,9 +32,9 @@ pub const PANELS: [Rect; CHOICES] = [
 /// The three slots under the card while a new spell is chosen, in the order
 /// of their buttons: a click of the left button on one puts the spell there.
 pub const SLOT_BOXES: [Rect; SLOTS] = [
-    Rect::new(5.0, 123.0, 100.0, 33.0),
-    Rect::new(110.0, 123.0, 100.0, 33.0),
-    Rect::new(215.0, 123.0, 100.0, 33.0),
+    Rect::new(5.0, 121.0, 100.0, 32.0),
+    Rect::new(110.0, 121.0, 100.0, 32.0),
+    Rect::new(215.0, 121.0, 100.0, 32.0),
 ];
 
 /// An upgrade to the spell in a slot. Each fits spells by shape or glow.
@@ -182,6 +182,17 @@ impl Choice {
         }
     }
 }
+
+/// The last pick a seat made, and the step it made it on, for the line its
+/// teammates see for a few seconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Took {
+    pub choice: Choice,
+    pub tick: u32,
+}
+
+/// Steps a teammate's pick shows in the HUD.
+pub const TOOK_SHOWS: u32 = 180;
 
 /// A seat's card: up to three choices that differ, dealt in a breather.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -531,6 +542,10 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         let seated = &mut world.seats[seat];
         seated.card = None;
         seated.picked += 1;
+        seated.took = Some(Took {
+            choice,
+            tick: world.tick,
+        });
         seated.latched = std::array::from_fn(|button| holds(button, input));
         events.push(Event::Picked {
             by: seat as u32,
@@ -573,5 +588,6 @@ pub fn forget(world: &mut World) {
         seat.boons = [0; BOONS];
         seat.picked = 0;
         seat.card = None;
+        seat.took = None;
     }
 }

@@ -10,6 +10,11 @@ use crate::spells::{BLAST_LIFE, BlastKind, Bolt, Glow, Orb, Patch, Spell};
 use crate::view::{ARCANE, FIRE, FROST, STORM};
 use crate::wizards::HAND;
 
+/// The most burning zombies, and the most blasts (the newest), that throw a
+/// light; the rest only glow.
+pub const MOST_BURN_LIGHTS: usize = 24;
+pub const MOST_BLAST_LIGHTS: usize = 40;
+
 /// The glow colors of a burst's emitter, darkest to brightest, or none for one
 /// drawn on the ground, such as dust or smoke.
 pub fn glow_of(emitter: &Emitter) -> Option<[Color; 4]> {
@@ -134,14 +139,15 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("patch_light", patch.id);
     }
-    for zombie in &world.zombies {
-        if zombie.burn > 0 {
-            let flicker = (wobble(tick / 4, zombie.id) % 4) as f32;
-            d.light(zombie.feet() - vec2(0.0, 5.0), 12.0 + flicker, FIRE[0])
-                .bands(3)
-                .dither()
-                .tag("burn_light", zombie.id);
-        }
+    // A crowd alight, or a storm of hits, would be hundreds of lights that
+    // add little each: a few light the dusk and the rest only glow.
+    let burning = world.zombies.iter().filter(|zombie| zombie.burn > 0);
+    for zombie in burning.take(MOST_BURN_LIGHTS) {
+        let flicker = (wobble(tick / 4, zombie.id) % 4) as f32;
+        d.light(zombie.feet() - vec2(0.0, 5.0), 12.0 + flicker, FIRE[0])
+            .bands(3)
+            .dither()
+            .tag("burn_light", zombie.id);
     }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
@@ -150,7 +156,8 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("orb_light", orb.id);
     }
-    for (index, blast) in world.blasts.iter().enumerate() {
+    let skip = world.blasts.len().saturating_sub(MOST_BLAST_LIGHTS);
+    for (index, blast) in world.blasts.iter().enumerate().skip(skip) {
         let left = 1.0 - blast.age as f32 / BLAST_LIFE as f32;
         let (color, reach) = match blast.kind {
             BlastKind::Fire => (FIRE[1], 30.0),

@@ -86,7 +86,22 @@
   `Event::Burst { by, spell }`; `Picked` has the slot. `--set
   start=new_spells`. `tests/spells.rs` 9 tests, `tests/picks.rs` 24. Not yet
   played in a window.
-- Next: M2's step 5, coming and going.
+- Done: M2's step 5, coming and going, and so M2 (2026-12-15). A late
+  joiner owes the team's level and is dealt card after card; the breather
+  holds for them only to `[picks] hold`; a seat that comes back has its
+  slots and owes the picks it missed. The HUD shows `..` by a teammate's
+  hearts while their card is up, and the newest pick for three seconds
+  ("AZURE TOOK POWER"; seats are CRIMSON, AZURE, VIOLET, OCHRE).
+  `tests/rollback.rs` plays picks on four clients, each choosing another
+  panel with the mouse moving, and ends on the world `sim` gives.
+  `tests/stress.rs` measures every wizard at full ranks: the step stays
+  under a millisecond (worst 0.39 ms here); the picture does not, 22-23 ms
+  at worst on this machine with every spell at its most, so `fx.rs` now
+  draws at most 24 burning lights and 40 blast lights (the newest), which
+  took the lights in a frame from 372 to 156. `tests/picks.rs` 28 tests. Not
+  yet played in a window.
+- Next: M3 or M4, the owner's pick. Until then, balance from long headless
+  runs and the playtest notes.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -152,7 +167,7 @@ game that plays:
    its sound, and a test. Checks: a new spell goes in the slot whose button
    was pressed; the ranks that fit stay and the rest go; a seat is never
    dealt a spell it holds.
-5. Coming and going. A late joiner owes the level and is dealt card after
+5. Done 2026-12-15. Coming and going. A late joiner owes the level and is dealt card after
    card; the breather holds for them, to its most; a seat that comes back
    has its slots and owes what it missed; the HUD's line and the `..`.
    `tests/rollback.rs` plays picks on four clients, each choosing another

@@ -731,3 +731,111 @@ fn the_slots_stand_under_the_card_while_a_spell_is_chosen() {
     world.draw_seat(0, &mut list);
     assert!(list.tagged("slot_box").count() >= 3);
 }
+
+/// Seat 0 holds `waves` waves alone, taking panel 0 at each breather.
+fn hold_alone(world: &mut World, waves: u32) {
+    for _ in 0..waves {
+        hold_a_wave(world, 1);
+        click(world, 0, 1, 0);
+    }
+}
+
+#[test]
+fn a_late_joiner_owes_the_level_and_is_dealt_card_after_card() {
+    let mut world = quiet(30);
+    hold_alone(&mut world, 3);
+    assert_eq!(world.waves.level, 3);
+    assert_eq!(world.waves.phase, Phase::Breather);
+    // Seat 1 comes in, in the breather, never played: it owes all three.
+    run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(world.seats[1].in_play());
+    assert_eq!(picks::owed(&world, 1), 3);
+    assert!(picks::card_up(&world, 1));
+    assert!(wizards::waves::held_for_a_pick(&world));
+    for left in (0..3).rev() {
+        click(&mut world, 1, 2, 1);
+        assert_eq!(picks::owed(&world, 1), left);
+        // The next card is up at once while it still owes.
+        assert_eq!(picks::card_up(&world, 1), left > 0, "{left} left");
+    }
+    assert_eq!(world.seats[1].picked, 3);
+}
+
+#[test]
+fn the_breather_holds_for_a_late_joiner_only_to_its_most() {
+    let mut world = quiet(31);
+    hold_alone(&mut world, 2);
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let hold = world.tuning.picks.hold;
+    let events = run(&mut world, hold + 5, inputs(2, Input::NONE));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::WaveStarted { .. })),
+        "the wave comes at the most"
+    );
+    // What it still owes waits on its card for the next breather.
+    assert_eq!(picks::owed(&world, 1), 2);
+    assert!(world.seats[1].card.is_some());
+    assert!(!picks::card_up(&world, 1));
+}
+
+#[test]
+fn a_seat_that_comes_back_has_its_slots_and_owes_what_it_missed() {
+    let mut world = quiet(32);
+    world.tuning.upgrades.only(Upgrade::Power);
+    hold_a_wave(&mut world, 2);
+    click(&mut world, 0, 2, 0);
+    click(&mut world, 1, 2, 0);
+    let kept = world.seats[1].slots;
+    assert_ne!(kept, Slot::START);
+    // Seat 1 goes for two waves.
+    let mut away = inputs(2, Input::NONE);
+    away[1] = Input::AWAY;
+    run(&mut world, 1, away);
+    assert!(!world.seats[1].here);
+    for _ in 0..2 {
+        world.waves.phase = Phase::Wave;
+        world.waves.to_come = 0;
+        world.zombies.clear();
+        run(&mut world, 1, away);
+        click_alone(&mut world);
+    }
+    assert_eq!(world.waves.level, 3);
+    // It comes back, in the breather, with what it had, two picks behind.
+    run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(world.seats[1].in_play());
+    assert_eq!(world.seats[1].slots, kept);
+    assert_eq!(picks::owed(&world, 1), 2);
+    assert!(picks::card_up(&world, 1));
+}
+
+/// Seat 0 takes panel 0 while seat 1 is away.
+fn click_alone(world: &mut World) {
+    let mut held = inputs(2, Input::NONE);
+    held[1] = Input::AWAY;
+    held[0].pointer = over(0);
+    run(world, 1, held);
+    held[0].mouse_left = true;
+    run(world, 1, held);
+}
+
+#[test]
+fn teammates_see_who_is_choosing_and_what_each_took() {
+    let mut world = quiet(33);
+    world.tuning.upgrades.only(Upgrade::Power);
+    hold_a_wave(&mut world, 2);
+    let took = |world: &World, seat: u32| {
+        let mut list = DrawList::new();
+        world.draw_seat(seat, &mut list);
+        list.tagged("took").count()
+    };
+    assert_eq!(took(&world, 1), 0);
+    click(&mut world, 0, 2, 0);
+    assert!(took(&world, 1) > 0, "seat 1 sees what seat 0 took");
+    assert_eq!(took(&world, 0), 0, "but not seat 0 itself");
+    let seat_0 = world.seats[0].took.expect("a pick");
+    assert_eq!(seat_0.choice.name(), "POWER");
+    run(&mut world, picks::TOOK_SHOWS, inputs(2, Input::NONE));
+    assert_eq!(took(&world, 1), 0, "and only for a few seconds");
+}

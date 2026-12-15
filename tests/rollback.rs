@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use engine::prelude::*;
 use net::{DirectRelay, PacketHub, Rollback, RollbackLink};
-use wizards::{SEATS, Tuning, World};
+use wizards::{SEATS, Slot, Tuning, World, picks};
 
 /// The window the shipped player plays a rollback match with.
 const WINDOW: u32 = 12;
@@ -53,6 +53,7 @@ fn crowded() -> Tuning {
 
 struct Client {
     seat: u32,
+    held: fn(u32, u64) -> Input,
     link: RollbackLink<World, DirectRelay<net::MemoryPackets>>,
     settled: Vec<Vec<Input>>,
     again: u64,
@@ -63,10 +64,11 @@ struct Client {
 }
 
 impl Client {
-    fn new(hub: &PacketHub, seat: u32, tuning: &Tuning) -> Client {
+    fn new(hub: &PacketHub, seat: u32, tuning: &Tuning, held: fn(u32, u64) -> Input) -> Client {
         let relay = DirectRelay::new(SEATS as u32, seat, 7, hub.packets(seat));
         Client {
             seat,
+            held,
             link: RollbackLink::new(
                 Rollback::new(SEATS as u32, seat, 0, WINDOW),
                 relay,
@@ -93,7 +95,7 @@ impl Client {
         self.again += again;
         self.deepest = self.deepest.max(again);
         if self.link.frame() < end {
-            let local = held(self.seat, self.link.frame());
+            let local = (self.held)(self.seat, self.link.frame());
             self.link.step(local, &mut events, &mut self.settled);
         }
         let took = began.elapsed();
@@ -120,7 +122,7 @@ fn four_wizards_against_a_crowd_end_on_the_world_sim_gives() {
     let tuning = crowded();
     let end = 600;
     let hub = PacketHub::new(SEATS as u32, 11, (2, 6), 100);
-    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning));
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
     for _ in 0..end * 4 {
         if clients.iter().all(|client| client.done(end)) {
             break;
@@ -159,4 +161,68 @@ fn four_wizards_against_a_crowd_end_on_the_world_sim_gives() {
     assert_eq!(state.in_play().count(), 4);
     assert!(state.waves.downed > 0, "{:?}", state.waves);
     assert!(state.zombies.len() + state.waves.downed as usize >= 50);
+}
+
+/// What player `seat` holds at frame `frame` in a breather of picks: its
+/// mouse wanders about the middle of one panel, a different panel for each
+/// seat, and clicks it now and then; a new spell chosen goes in by the right
+/// button. Later it walks and casts as in the crowd.
+fn picking(seat: u32, frame: u64) -> Input {
+    let panel = picks::PANELS[seat as usize % picks::CHOICES].center();
+    let turn = frame as f32 * 0.23 + seat as f32 * 1.1;
+    let wander = Vec2::from_angle(turn) * 9.0;
+    let beat = (frame + u64::from(seat) * 7) % 45;
+    Input {
+        right: frame > 300 && (frame / 30).is_multiple_of(2),
+        left: frame > 300 && (frame / 30) % 2 == 1,
+        mouse_left: beat == 20 || beat == 21,
+        mouse_right: beat == 35,
+        pointer: Some(((panel.x + wander.x) as i32, (panel.y + wander.y) as i32)),
+        ..Input::NONE
+    }
+}
+
+#[test]
+fn four_wizards_picking_at_once_end_on_the_world_sim_gives() {
+    let mut tuning = Tuning {
+        start: "picks".into(),
+        ..Tuning::default()
+    };
+    tuning.picks.spell_weight = 6;
+    let end = 480;
+    let hub = PacketHub::new(SEATS as u32, 12, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, picking));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+        assert!(client.again > 200, "{} stepped again", client.again);
+    }
+    // Every seat caught up, seat 1 two picks, and one at least took a spell.
+    for seat in &state.seats {
+        assert_eq!(seat.picked, state.waves.level, "{:?}", state.waves);
+    }
+    assert!(
+        state
+            .seats
+            .iter()
+            .any(|seat| seat.slots.map(|slot| slot.spell) != Slot::START.map(|slot| slot.spell)),
+        "no new spell was put in a slot"
+    );
 }

@@ -15,11 +15,13 @@ v0.3, dated today, and commits nothing. -->
 - The team's level is the waves it has held. If the farm falls, the upgrades go with it.
 - Four new spells can come up in a breather: a chain spark that jumps from zombie to zombie, an ice lance that goes through a row of them and slows them, a fire pot that leaves fire burning on the ground, and holy ground, a ring around the wizard that hurts and pushes back anything standing in it.
 - A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
+- A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
 
 ## Interface
 
 - The three choices stand across the middle of the screen in a breather, each with what it does, the spell it goes on and its ranks; click one to take it.
 - Click a new spell, then press the button of the slot to put it in (left button, right button or Space), or click that slot. The three slots show under the card with how many of their upgrades would stay.
+- While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
 
 ## Fixes
 

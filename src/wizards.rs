@@ -4,7 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::picks::{BOONS, Boon, Card};
+use crate::picks::{BOONS, Boon, Card, Took};
 use crate::spells::{SLOTS, Slot};
 use crate::{Event, Phase, SEATS, Spell, World, view};
 
@@ -45,6 +45,8 @@ pub struct Seat {
     pub card: Option<Card>,
     /// Each slot's button, held when the card went: not read until let go.
     pub latched: [bool; SLOTS],
+    /// The last pick it made this run, for its teammates' HUD.
+    pub took: Option<Took>,
     pub wizard: Wizard,
 }
 
@@ -59,6 +61,7 @@ impl Default for Seat {
             picked: 0,
             card: None,
             latched: [false; SLOTS],
+            took: None,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
