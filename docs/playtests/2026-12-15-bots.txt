@@ -122,6 +122,17 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    Two wizards hold a little more than one for the first time in
    these runs; the keep's yard is roomier than the town's streets.
 
+9. The keep holding four waves (8 to 11) and the crypt after it (from
+   wave 12, till the team falls).
+   with picks:  1 wizard middle 10; 2 wizards 12 (9 to 12);
+                4 wizards 19 (15 to 25)
+   no picks:    1 wizard 7; 2 wizards 6; 4 wizards 9
+   Read: one wizard falls in the keep, two hold it and reach the
+   crypt, four end in the crypt. The crypt is tighter than the keep's
+   yard (four held 27 when the keep had no end). design.md's run is
+   about fifteen waves, the crypt's three and a last one, so four
+   wizards would reach the lich as the bots play now; one and two not.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

@@ -97,8 +97,24 @@ pub fn camera_of(world: &World, seat: usize) -> Vec2 {
     };
     let bounds = world.bounds();
     let middle = follow.unwrap_or(bounds.center());
-    let x = (middle.x - CANVAS_W / 2.0).clamp(bounds.x, bounds.right() - CANVAS_W);
-    let y = (middle.y - CANVAS_H / 2.0).clamp(bounds.y - BAR_H, bounds.bottom() - CANVAS_H + BAR_H);
+    // A map narrower or shorter than the canvas sits in its middle.
+    let keep_to = |at: f32, low: f32, high: f32| {
+        if high < low {
+            (low + high) / 2.0
+        } else {
+            at.clamp(low, high)
+        }
+    };
+    let x = keep_to(
+        middle.x - CANVAS_W / 2.0,
+        bounds.x,
+        bounds.right() - CANVAS_W,
+    );
+    let y = keep_to(
+        middle.y - CANVAS_H / 2.0,
+        bounds.y - BAR_H,
+        bounds.bottom() - CANVAS_H + BAR_H,
+    );
     vec2(x.round(), y.round())
 }
 

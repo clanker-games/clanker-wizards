@@ -205,14 +205,27 @@
   open. `sim check` of `start=way` walking into the way (1,300 frames, the
   move to the town at frame 797) holds its determinism and restores at every
   frame.
+- Done: M7's first half, the crypt (2026-12-15, overnight, by the agent's
+  own choice). The keep now holds four waves (8 to 11); then its tower's
+  door opens as the way down. `crypt.map`, 42 by 26 cells, the smallest and
+  darkest (`crypt_ambient`): the team comes down the stairs in the north
+  into a flagged nave between pillars, candlelit, with side chapels of tombs
+  west and east; the dead come up by the chapels' far ends and the south
+  door, and a slab stands at the nave's south end for the lich. It has no
+  way on (`crypt = 0`), so a run now ends where the team falls in the crypt,
+  as design.md's four chapters stand; the lich, the last wave and the end of
+  a run are still to come. `start=crypt_in`. The camera keeps a map narrower
+  or shorter than the canvas in its middle (none is, now). Bots: one wizard
+  10 (the keep), two 12 (the keep held, the crypt reached), four 19 (15 to
+  25, the crypt), step 9 of the playtest file. Not yet played in a window.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
-- Next: a play in a window of the run as it now goes, farm, town and keep,
-  of the keep's kinds and of M3's spells. Then M7, the crypt and the lich.
-  The
-  bots hold one wizard 10 waves, two 11 and four 27: the farm's three waves
-  and the town's four are passed by most teams, and the keep is where runs
-  end.
+- Next: a play in a window of the run as it now goes, farm, town, keep and
+  crypt, with the new kinds and M3's spells. Then M7's second half: the
+  lich's last wave and the end of a run and its screen, which design.md
+  leaves to be designed (what the lich casts, how it raises the fallen). The
+  bots: one wizard falls in the keep, two reach the crypt, four end there
+  about wave 19.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. Torches and upright fences read alike at a glance. The sounds are
@@ -312,7 +325,8 @@ light, and the kinds starting by chapter rather than by wave, still to do.
 
 ### M7: the crypt and the end
 
-Chapter 4, the lich, the end of a run and its screen.
+Chapter 4, the lich, the end of a run and its screen. The crypt's map and
+the way down to it done 2026-12-15; the lich and the end still to do.
 
 ### M8: a release
 

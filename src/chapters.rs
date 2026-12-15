@@ -1,4 +1,4 @@
-//! The run's chapters: the farm, then the town, then the keep. When a chapter's last wave is
+//! The run's chapters: the farm, the town, the keep, then the crypt. When a chapter's last wave is
 //! held and its breather is over, the way to the next opens; once the team
 //! stands in it, or a while after the first wizard does, the next chapter's
 //! map is loaded with the team at its starts, and the way shuts behind them.
@@ -18,7 +18,7 @@ pub struct Chapter {
 }
 
 /// The chapters, in the order a run plays them.
-pub const CHAPTERS: [Chapter; 3] = [
+pub const CHAPTERS: [Chapter; 4] = [
     Chapter {
         name: "THE FARM",
         map: "farm",
@@ -34,6 +34,11 @@ pub const CHAPTERS: [Chapter; 3] = [
         map: "keep",
         way: "THE CRYPT",
     },
+    Chapter {
+        name: "THE CRYPT",
+        map: "crypt",
+        way: "THE DAWN",
+    },
 ];
 
 /// How many waves each chapter holds before the way on opens (0: it never
@@ -45,12 +50,14 @@ pub struct ChaptersTuning {
     pub farm: u32,
     pub town: u32,
     pub keep: u32,
+    pub crypt: u32,
     pub gather: u32,
     pub lead: u32,
-    /// The dark of the town and of the keep, in place of the farm's dusk
+    /// The dark of the town, the keep and the crypt, in place of the farm's dusk
     /// (the tuning's `ambient`).
     pub town_ambient: Color,
     pub keep_ambient: Color,
+    pub crypt_ambient: Color,
 }
 
 impl ChaptersTuning {
@@ -59,18 +66,20 @@ impl ChaptersTuning {
             0 => self.farm,
             1 => self.town,
             2 => self.keep,
+            3 => self.crypt,
             _ => 0,
         }
     }
 }
 
 /// The light over the chapter the team is in where no lamp reaches: the
-/// farm's dusk, the town's night, the keep's darker night.
+/// farm's dusk, the town's night, the keep's darker night, the crypt's dark.
 pub fn ambient(world: &World) -> Color {
     match world.chapter {
         0 => world.tuning.ambient,
         1 => world.tuning.chapters.town_ambient,
-        _ => world.tuning.chapters.keep_ambient,
+        2 => world.tuning.chapters.keep_ambient,
+        _ => world.tuning.chapters.crypt_ambient,
     }
 }
 

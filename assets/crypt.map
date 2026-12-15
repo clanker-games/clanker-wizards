@@ -1,0 +1,51 @@
+# The crypt under the keep, chapter 4's section: 42 by 26 cells of 8, 336 by
+# 208 pixels, the smallest and darkest. The team comes down the stairs from
+# the keep's tower in the north, which shut behind it. A flagged nave runs
+# north to south between pillars, with side chapels of tombs to the west and
+# east; candles light it. The dead come up by the chapels' far ends (z) and
+# the south door (Z), and the lich's slab stands at the nave's south end.
+
+kind slab
+
+# Dark stone slabs in the chapels, flagstones in the nave, stone as on the
+# farm.
+ground slab 1112 cells 5
+
+map crypt
+cell 8 8
+at 0 0
+legend . = slab
+legend : = paving
+legend # = wall
+legend @ = paving + start
+legend t = slab + torch
+legend T = paving + torch
+legend z = slab + gate
+legend Z = paving + gate
+legend G = wall + shut_gate
+####################GG####################
+#......#........:T::::::T:........#......#
+#.###..#........:::@::@:::........#..###.#
+#...............:::@::@:::...............#
+#..t............::::::::::............t..#
+#..............#::::::::::#..............#
+#.###..#........::::::::::........#..###.#
+#......#........::::::::::........#......#
+#......#........:T::::::T:........#......#
+#.###..#........::::::::::........#..###.#
+#......#.......#::::::::::#.......#......#
+#...............::::::::::...............#
+z...............::::::::::...............z
+z...............:T::::::T:...............z
+#.###..#........::::::::::........#..###.#
+#......#.......#::::::::::#.......#......#
+#......#........::::::::::........#......#
+#.###..#........::::::::::........#..###.#
+#......#........::::::::::........#......#
+#..t............::::::::::............t..#
+#..............#::::::::::#..............#
+#...............::::::::::...............#
+#.###..#........:::####:::........#..###.#
+#......#........:T::::::T:........#......#
+#......#........::::::::::........#......#
+####################ZZ####################

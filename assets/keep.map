@@ -6,7 +6,8 @@
 # zombies come in two ways: the front gate in the west wall (z), straight at
 # the gap in the west inner wall, and the postern in the east wall (Z), which
 # leads down the east ward to its gap or round the tower's north side. The
-# team holds the yard between them, or splits.
+# team holds the yard between them, or splits. The tower's door (W) is the
+# way down to the crypt, opened when the keep's last wave is held.
 
 # Cobbles in the ward, flagstones in the yard, stone as on the farm.
 
@@ -23,6 +24,7 @@ legend z = paving + gate
 legend Z = cobble + gate
 legend G = wall + shut_gate
 legend B = paving + brazier
+legend W = paving + way
 ############################################
 #..........................................#
 #..............##############..............#
@@ -32,7 +34,7 @@ legend B = paving + brazier
 #.....##.......##############.......##.....Z
 #.....##.......##############.......##.....#
 #.....##.......##############.......##.....#
-#.....##.......##############.......##.....#
+#.....##.......######WW######.......##.....#
 #.....##......t..............t......##.....#
 #.....##::::::::::::::::::::::::::::##.....#
 #.....##::B::::::::::::::::::::::B::##.....#

@@ -238,13 +238,14 @@ fn the_town_holds_four_waves_then_the_way_to_the_keep_opens() {
 }
 
 #[test]
-fn the_keep_has_two_ways_in_and_no_way_on_yet() {
+fn the_keep_has_two_ways_in_and_a_way_down_to_the_crypt() {
     let mut world = World::new(1, Tuning::default());
     world.chapter = 2;
     chapters::load(&mut world);
     assert!(world.map.spawns_of("start").count() >= 4);
     assert!(world.map.spawns_of("torch").count() >= 4, "the keep is lit");
-    assert!(chapters::way_cells(&world).is_empty(), "no crypt yet");
+    assert_eq!(world.tuning.chapters.keep, 4);
+    assert!(!chapters::way_cells(&world).is_empty(), "the tower's door");
     // The gates fall in two groups, on opposite sides of the keep.
     let gates: Vec<Cell> = world.map.spawns_of("gate").collect();
     let west = gates.iter().filter(|g| g.col == 0).count();
@@ -267,8 +268,25 @@ fn the_keep_has_two_ways_in_and_no_way_on_yet() {
             );
         }
     }
-    world.tuning.chapters.keep = 0;
-    assert!(!chapters::done(&world));
+}
+
+#[test]
+fn the_crypt_is_the_last_chapter_and_has_no_way_on() {
+    let mut world = World::new(1, Tuning::default());
+    world.chapter = 3;
+    chapters::load(&mut world);
+    assert_eq!(chapters::chapter(&world).name, "THE CRYPT");
+    assert!(world.map.spawns_of("start").count() >= 4);
+    assert!(world.map.spawns_of("gate").count() >= 4);
+    assert!(chapters::way_cells(&world).is_empty());
+    world.waves.wave = 99;
+    world.tuning.chapters.crypt = 3;
+    assert!(!chapters::done(&world), "nothing comes after the crypt");
+    // The crypt is the darkest.
+    let lum = |c: Color| u32::from(c.r) + u32::from(c.g) + u32::from(c.b);
+    assert!(lum(chapters::ambient(&world)) < lum(world.tuning.chapters.keep_ambient));
+    // It fills the canvas: the camera never shows past its sides.
+    assert!(world.bounds().w >= 320.0 && world.bounds().h >= 180.0);
 }
 
 #[test]

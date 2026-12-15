@@ -48,7 +48,8 @@ v0.3, dated today, and commits nothing. -->
 - Every spell lights up the dusk: firebolts trail embers and smoke, frost orbs spin and show where they will land, and the nova bends the ground as its ring goes out.
 - Where spells cross, their light gets a little brighter and no more, so a crowd of spells no longer burns the farm white.
 - Hold the farm for three waves and the road to town opens in its east wall. Walk through together, or the rest come along a few seconds after the first one gets there. The gate shuts behind you and the town's waves begin.
-- Hold the town for four waves and the way up to the keep opens at the north end of the high street. In the keep, zombies come at you from two sides, by the front gate and by the postern.
+- Hold the town for four waves and the way up to the keep opens at the north end of the high street. In the keep, zombies come at you from two sides, by the front gate and by the postern, and braziers light its yard.
+- Hold the keep for four waves and its tower's door opens on the stairs down to the crypt, the darkest place yet, where the dead come up from the side chapels.
 
 ## Interface
 

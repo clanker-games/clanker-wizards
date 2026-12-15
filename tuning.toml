@@ -141,8 +141,8 @@ bite_wait = 50
 burn_damage = 4
 burn_every = 30
 
-# Runners and brutes are chapter 2's (design.md, Zombies). Until M5 moves the
-# team on, the farm plays every wave, and stands in for the town from wave 5.
+# Runners and brutes are chapter 2's (design.md, Zombies), the town's, which
+# runs from wave 4: they come from its second and third waves.
 #
 # A runner: fast and thin. Health is times a walker's in the same wave. It
 # comes in from wave `from`, `share` of that wave, `grow` more of each wave
@@ -166,8 +166,8 @@ grow = 0.01
 most = 0.12
 knock = 150.0
 
-# Spitters and bone knights are chapter 3's; the farm stands in for the keep
-# from wave 9.
+# Spitters and bone knights are chapter 3's, the keep's, which runs from wave
+# 8: they come from its second and third waves.
 #
 # A spitter: walks in until a wizard is within `[zombie.spit] range`, stands,
 # and lobs bile at where that wizard stands.
@@ -295,14 +295,16 @@ weight = 1
 # The run's chapters: the waves each holds before the way on opens (0: it
 # never does), the steps the way waits on the team once one wizard stands in
 # it before it takes in the rest, and the lead-in of the next chapter. The
-# keep has no way on till the crypt (M7). Each chapter is darker than the one
-# before: the town's night and the keep's take the place of the farm's dusk
-# (`ambient`).
+# crypt has no way on: it is held till the team falls (the lich is M7's).
+# Each chapter is darker than the one before: the town's night, the keep's
+# and the crypt's take the place of the farm's dusk (`ambient`).
 [chapters]
 farm = 3
 town = 4
-keep = 0
+keep = 4
+crypt = 0
 town_ambient = "#3a3a5c"
 keep_ambient = "#2e2a46"
+crypt_ambient = "#262238"
 gather = 300
 lead = 300

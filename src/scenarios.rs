@@ -21,6 +21,7 @@ pub const STARTS: &[&str] = &[
     "way",
     "town",
     "keep_in",
+    "crypt_in",
 ];
 
 /// Sets `world`, new at the farm, to the start `name`.
@@ -122,19 +123,9 @@ pub fn build(world: &mut World, name: &str) {
         }
         // Two wizards just come up into the keep from the town, its first
         // wave on the way: for screenshots of the keep and its two ways in.
-        "keep_in" => {
-            in_chapter(world, 2);
-            wizards::bring_in(world, 1);
-            let from = world.waves.chapter_from;
-            world.waves.wave = from;
-            world.waves.held = from;
-            world.waves.level = from;
-            for seat in 0..crate::SEATS {
-                world.seats[seat].picked = from;
-            }
-            let lead = world.tuning.chapters.lead;
-            world.waves.enter(Phase::Lead, lead);
-        }
+        "keep_in" => just_in(world, 2),
+        // Two wizards just come down into the crypt from the keep.
+        "crypt_in" => just_in(world, 3),
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -148,6 +139,22 @@ fn in_chapter(world: &mut World, chapter: u32) {
         .map(|c| world.tuning.chapters.waves_of(c))
         .sum();
     wizards::bring_in(world, 0);
+}
+
+/// Two wizards just come into chapter `chapter`, every wave before it held
+/// and every pick of them taken, its first wave on the way.
+fn just_in(world: &mut World, chapter: u32) {
+    in_chapter(world, chapter);
+    wizards::bring_in(world, 1);
+    let from = world.waves.chapter_from;
+    world.waves.wave = from;
+    world.waves.held = from;
+    world.waves.level = from;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = from;
+    }
+    let lead = world.tuning.chapters.lead;
+    world.waves.enter(Phase::Lead, lead);
 }
 
 /// The farm's waves held, every seat with the picks they brought.
