@@ -240,10 +240,14 @@
   25, the crypt), step 9 of the playtest file. Not yet played in a window.
 - Done: the bar of keys names all three spell buttons; with three long
   spell words WASD goes first (it had dropped RMB).
+- Done: the balance bots step round hexes (hearts to hexes halved, 42 down to
+  22 over five four-wizard runs) and the table has three wizards: two of
+  five beat the lich, four beat it every time. Playtest file step 11.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
-  bots: one wizard falls in the keep, two in the crypt, four reach the dawn.
+  bots: one wizard falls in the keep, two in the crypt, three meet the lich
+  and win two runs of five, four reach the dawn.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. The sounds are presets, never listened to. (Torches and upright

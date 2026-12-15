@@ -1,15 +1,15 @@
 //! Bots that play the farm from wave 1 until it falls, for balance: how many
-//! waves one, two and four wizards hold, with the picks and without.
+//! waves one, two, three and four wizards hold, with the picks and without.
 //!
 //! A bot aims at the nearest zombie, a spitter first and past a bone
-//! knight's shield, and casts what is ready, steps out of a
-//! ring where bile will land, steps away from the zombies near it and back
-//! toward its team, stands a downed friend up when
+//! knight's shield, and casts what is ready, steps out of a ring where bile
+//! will land and off the line of a hex flying at it, steps away from the
+//! zombies near it and back toward its team, stands a downed friend up when
 //! no zombie is close, and takes a panel of its card at random, a new spell
 //! going in the slot with the fewest ranks. It plays worse than a person in
 //! some ways (it walks into fences) and better in others (it never misses a
 //! cast), so its numbers are for comparing tunings, not for what a player
-//! will reach.
+//! will reach. `DODGE=0` has the bots stand in a hex's way.
 //!
 //! `cargo test --release --test balance -- --ignored --nocapture` prints a
 //! table; the one test that runs by default plays a short game and checks
@@ -161,6 +161,8 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
                 .unwrap_or(me),
         };
         want = goal + vec2(0.0, 2.0) - me;
+    } else if let Some(side) = hex_dodge(world, me).filter(|_| dodging()) {
+        want = side;
     } else if let Some(at) = bile {
         want = out_of_ring(world, me, at);
     } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
@@ -243,6 +245,45 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
 /// Of the eight ways, the one that leaves the ring at `at` soonest and is
 /// open ground two steps of the ring's reach on: a person backed against a
 /// wall steps along it.
+/// Whether bots step round hexes: `DODGE=0` has them stand in their way,
+/// to see what the dodging is worth.
+fn dodging() -> bool {
+    std::env::var("DODGE").map_or(true, |dodge| dodge != "0")
+}
+
+/// The way off the line of the hex that will pass nearest within a second,
+/// if one will pass close: square to its flight, to the side it is not on.
+fn hex_dodge(world: &World, me: Vec2) -> Option<Vec2> {
+    let mut worst: Option<(f32, Vec2)> = None;
+    for hex in &world.hexes {
+        let speed = hex.vel.length();
+        if speed < 1.0 {
+            continue;
+        }
+        let dir = hex.vel / speed;
+        let ahead = (me - hex.pos).dot(dir);
+        // Behind it, or more than a second off.
+        if ahead < 0.0 || ahead > speed {
+            continue;
+        }
+        let side = (me - hex.pos) - dir * ahead;
+        let miss = side.length();
+        if miss > wizards::lich::HEX_REACH + 5.0 {
+            continue;
+        }
+        let soon = ahead / speed;
+        if worst.is_none_or(|(when, _)| soon < when) {
+            let away = if miss > 0.5 {
+                side / miss
+            } else {
+                dir.perpendicular()
+            };
+            worst = Some((soon, away));
+        }
+    }
+    worst.map(|(_, away)| away)
+}
+
 fn out_of_ring(world: &World, me: Vec2, at: Vec2) -> Vec2 {
     let reach = world.tuning.zombie.spit.splash * 2.0;
     let bounds = world.bounds();
@@ -275,9 +316,10 @@ struct Run {
     downed: u32,
     revives: u32,
     picks: u32,
-    /// Hearts lost to bites, and to bile.
+    /// Hearts lost to bites, to bile, and to the lich's hexes.
     bitten: u32,
     by_bile: u32,
+    by_hex: u32,
     spells: Vec<String>,
     /// Whether the lich went down: the run won; and the steps from when it
     /// rose to when it went down or the team fell.
@@ -298,7 +340,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut events = Vec::new();
     let mut picks = 0;
     let mut steps = 0;
-    let (mut bitten, mut by_bile) = (0, 0);
+    let (mut bitten, mut by_bile, mut by_hex) = (0, 0, 0);
     let (mut rose, mut lich) = (None, 0);
     while steps < MOST_STEPS {
         let inputs: Vec<Input> = (0..SEATS)
@@ -309,6 +351,15 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
                     Input::AWAY
                 }
             })
+            .collect();
+        // Wizards a hex is about to strike, to tell its hearts from bites.
+        let hexed: Vec<u32> = world
+            .in_play()
+            .filter(|(_, seat_of)| {
+                let at = seat_of.wizard.center();
+                world.hexes.iter().any(|hex| hex.pos.distance(at) < 12.0)
+            })
+            .map(|(seat, _)| seat as u32)
             .collect();
         world.step_players(&inputs, &mut events);
         picks += events
@@ -321,6 +372,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
             match event {
                 Event::Splat => splashing = true,
                 Event::Hurt { .. } if splashing => by_bile += 1,
+                Event::Hurt { on, .. } if hexed.contains(on) => by_hex += 1,
                 Event::Hurt { .. } => bitten += 1,
                 Event::Downed { .. } => {}
                 _ => splashing = false,
@@ -354,6 +406,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         picks,
         bitten,
         by_bile,
+        by_hex,
         spells,
         won: world.waves.won > 0,
         lich,
@@ -429,13 +482,13 @@ fn a_bot_holds_the_first_wave() {
 
 fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
     println!("{name}");
-    println!("  wizards  seed  held  minutes  downed  revives  picks  bites  bile");
-    for seats in [1, 2, 4] {
+    println!("  wizards  seed  held  minutes  downed  revives  picks  bites  bile  hex");
+    for seats in [1, 2, 3, 4] {
         let mut helds = Vec::new();
         for seed in 1..=5 {
             let run = play(seed, seats, tuning(), picking);
             println!(
-                "  {seats:7}  {seed:4}  {:>8}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {}",
+                "  {seats:7}  {seed:4}  {:>8}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {:3}  {}",
                 match (run.won, run.lich) {
                     (true, lich) => format!("{}W{}s", run.held, lich / 60),
                     (false, 0) => run.held.to_string(),
@@ -447,6 +500,7 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
                 run.picks,
                 run.bitten,
                 run.by_bile,
+                run.by_hex,
                 run.spells.join(" "),
             );
             helds.push(run.held);

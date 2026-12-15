@@ -150,6 +150,21 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
     the bots fight it from the east chapel; it fell 108 seconds after it
     rose.
 
+11. The bots step off the line of a hex that will pass near them within a
+    second, and three wizards are in the table too. A new column counts
+    the hearts hexes took.
+    with picks:  1 wizard 10; 2 wizards 12 (as before, neither reaches
+                 the lich); 3 wizards 14: two of five beat it (in 55
+                 and 68 seconds), one fell to it after 28, two fell in
+                 the crypt (12 and 13); 4 wizards beat it in all five,
+                 in 62 to 130 seconds
+    hearts to hexes, four wizards, five runs: 22 stepping round, 42
+    standing in their way (`DODGE=0`); the fights ran about as long.
+    Read: the lich is a fight for three and a formality for four. The
+    step from two (12) to three (14, a win in two runs of five) to four
+    (every run) is steep; a play will say whether a person reads the
+    hexes as well as a bot does now.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap
