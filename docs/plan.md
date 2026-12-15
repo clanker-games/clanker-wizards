@@ -289,6 +289,11 @@
   `dawn`, the lich falling, the dawn and the run starting again at the farm,
   its first wave coming in. Four clients over a late, lossy link, each
   ending on the world `sim` gives.
+- A look at a whole run (2026-12-15): `FILM=dir EVERY=30` films every
+  thirty seconds of a run of four bots as well as each chapter's start and
+  the lich's fight; seed 1 downs the lich at about 9:18 (the farm 1:15, the town
+  2:06, the keep 2:47, the crypt and the lich about 3:10). The sheet of
+  27 frames is `a-whole-run-four-bots-farm-to-dawn.png` in the shots.
 - Done: a hex's core is drawn over the bloom with a dark rim (2026-12-15),
   its halo and tail still glowing below, so a ring of hexes reads over
   burning ground and a crowd's sparks (`tests/lich.rs`). In the film of the

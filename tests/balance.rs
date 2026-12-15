@@ -591,7 +591,8 @@ fn waves_held_by_bots() {
 /// A film of a run of four bots with picks, seed `SEED` (1 by default), or
 /// `SEATS` bots: snapshots in the folder `FILM` at the start of each chapter,
 /// then every two seconds from when the lich rises (or from the crypt, with
-/// `CRYPT=1`) to the dawn or the fall, each to be
+/// `CRYPT=1`) to the dawn or the fall, and with `EVERY=30` every thirty
+/// seconds of the whole run too, each to be
 /// drawn with `cargo sim run --from FILE --frames 1 --shot every:1`.
 #[test]
 #[ignore]
@@ -604,6 +605,9 @@ fn film_of_a_four_wizard_run() {
     let seats: usize = std::env::var("SEATS").map_or(SEATS, |seats| seats.parse().unwrap());
     // `CRYPT=1` films every two seconds in the crypt, not only the lich.
     let crypt = std::env::var("CRYPT").is_ok_and(|crypt| crypt == "1");
+    // `EVERY=30` also films every thirty seconds from the run's start, for a
+    // look at a whole run on one sheet.
+    let every: u32 = std::env::var("EVERY").map_or(0, |every| every.parse::<u32>().unwrap() * 60);
     std::fs::create_dir_all(&folder).unwrap();
     let mut world = World::new(seed, Tuning::default());
     let mut bots: Vec<Bot> = (0..SEATS)
@@ -633,13 +637,14 @@ fn film_of_a_four_wizard_run() {
             since_rose = Some(0);
         }
         events.clear();
-        let take = match since_rose.as_mut() {
+        let filmed = match since_rose.as_mut() {
             Some(since) => {
                 *since += 1;
                 *since % 120 == 1
             }
             None => went_on,
         };
+        let take = filmed || (every > 0 && step % every == every - 1);
         if take {
             let path = format!("{folder}/state_{step:06}.json");
             std::fs::write(&path, snapshot_json(&world, step as u64)).unwrap();
