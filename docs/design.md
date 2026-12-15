@@ -299,3 +299,7 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | Does a run end after the crypt, or go on endless | ends in the dawn when the lich is down (built); `crypt = 0` is endless |
 | Does friendly fire hurt | no |
 | Do picks show for the others to see | yes, as a line in the HUD |
+| How much of a wave comes with the lich | all of one (`[zombie.cast] wave_share` 1); at 0.5 three bots beat it (playtest step 19) |
+| Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
+| Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
+| Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
