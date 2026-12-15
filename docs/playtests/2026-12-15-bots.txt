@@ -318,3 +318,33 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     wave grown less for the second wizard, gets them to the lich three or
     four times of five. Bots step out of bile worse than people; a play
     with two wants to say before a change.
+
+22. What each later spell is worth, kept and ranked: every bot is handed a
+    kit of three at the start (`KIT`, new in `tests/balance.rs`) and chooses
+    for damage (`PICK=damage`), five seeds a size; middle waves held for one,
+    two, three and four wizards, and runs won of the twenty:
+    as dealt (firebolt, frost orb, arcane nova):  10 12 14 15, 6 won
+    one slot changed:
+      chain spark for the firebolt:   9 12 14 14, 3 won
+      ice lance for the firebolt:     8 12 15 14, 5 won
+      fire pot for the frost orb:     9 10 13 14, 0 won
+      thunderhead for the frost orb:  5  9 12 12, 0 won
+      holy ground for the nova:      11 14 15 15, 11 won
+      blink for the nova:            10 12 14 15, 6 won
+      ward for the nova:              9 12 14 15, 7 won
+    whole kits: spark, pot, holy ground 10 14 15 15, 9 won; ice lance,
+    thunderhead, ward 7 10 12 13, 1 won; firebolt, thunderhead, blink
+    6 7 10 13, 1 won.
+    The thunderhead's kit with its strikes harder or quicker:
+      `THUNDER_STRIKE=33`  9 10 13 12, 0 won
+      `THUNDER_STRIKE=44`  8  9 13 14, 1 won
+      `THUNDER_EVERY=20`   6 10 13 14, 3 won
+    And `PICK=spells`, a bot that takes every new spell it is dealt: 6 8 12
+    14, none won; it gives up a slot's ranks each time, so it says more
+    about swapping often than about the spells.
+    Read: holy ground is the strongest blast by a long way; the thunderhead
+    the weakest lob, and not by its damage alone: whatever takes the frost
+    orb's place loses its slow, which holds the crowd off bots that dodge
+    poorly (the fire pot loses too). A third more strike damage brings the
+    thunderhead up to the fire pot. Nothing changed: these are bots; a
+    play with the later spells first.

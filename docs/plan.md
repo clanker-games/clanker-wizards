@@ -376,6 +376,13 @@
   (`left`, a low blip); never listened to. A test in `tests/world.rs` holds
   every sound an event makes to `sounds.toml`, and every sound there to an
   event that makes it.
+- Measured (2026-12-15, playtest step 22): each later spell kept and
+  ranked by bots (`KIT` in `tests/balance.rs`). Holy ground in the nova's
+  place is the strongest change (11 of 20 runs won against 6 as dealt);
+  the thunderhead in the frost orb's place the weakest (none won, a wave
+  or more fewer held), as anything that takes the frost orb's slow away;
+  chain spark, ice lance, blink and ward are about even with what they
+  replace. Not changed until a play says.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

@@ -19,7 +19,7 @@
 use engine::prelude::*;
 use wizards::picks::{PANELS, SLOT_BOXES};
 use wizards::view::{CANVAS_H, CANVAS_W, camera_of};
-use wizards::{Event, Phase, SEATS, Spell, Tuning, World};
+use wizards::{Event, Phase, SEATS, Slot, Spell, Tuning, World};
 
 /// Steps a run may last before it is called: an hour of play.
 const MOST_STEPS: u32 = 60 * 60 * 60;
@@ -49,13 +49,18 @@ impl Bot {
 /// The panel a bot takes. `PICK=damage` has it take what a player out to
 /// hit harder would, best first: Power, then a spell's own upgrade or Quick
 /// hands, then Twin, then the rest of the upgrades or a heart, then the
-/// other boons, and a new spell last. By default it takes one at random.
+/// other boons, and a new spell last. `PICK=spells` is the same but takes a
+/// new spell first, whenever one is dealt, to see what the later spells are
+/// worth against the upgrades. By default it takes one at random.
 fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
     use wizards::picks::{Boon, Choice, Upgrade};
-    if std::env::var("PICK").as_deref() != Ok("damage") {
+    let pick = std::env::var("PICK").unwrap_or_default();
+    if pick != "damage" && pick != "spells" {
         return bot.roll(card.choices.len() as u32) as usize;
     }
+    let spells_first = pick == "spells";
     let worth = |choice: &Choice| match *choice {
+        Choice::Spell { .. } if spells_first => 9,
         Choice::Upgrade { upgrade, .. } => match upgrade {
             Upgrade::Power => 5,
             Upgrade::QuickHands => 4,
@@ -365,6 +370,28 @@ struct Run {
 
 /// Plays a run with `seats` bots from wave 1 to the first fall, or to the
 /// dawn when the lich goes down.
+/// `KIT=spark,pot,holy` (each a spell's name, lower case, without spaces)
+/// gives every bot those three spells for slots 1 to 3 once it is in, to see
+/// what a set of spells is worth when it is kept and ranked up.
+fn hand_out_kit(world: &mut World, seats: usize) {
+    let Ok(kit) = std::env::var("KIT") else {
+        return;
+    };
+    let named = |name: &str| {
+        Spell::ALL
+            .into_iter()
+            .find(|spell| spell.name().to_lowercase().replace(' ', "") == name)
+            .unwrap_or_else(|| panic!("no spell {name:?} in KIT"))
+    };
+    let kit: Vec<Spell> = kit.split(',').map(named).collect();
+    assert_eq!(kit.len(), 3, "KIT names three spells");
+    for seat in 0..seats {
+        for (slot, &spell) in kit.iter().enumerate() {
+            world.seats[seat].slots[slot] = Slot::of(spell);
+        }
+    }
+}
+
 fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut world = World::new(seed, tuning);
     let mut bots: Vec<Bot> = (0..SEATS)
@@ -398,6 +425,9 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
             .map(|(seat, _)| seat as u32)
             .collect();
         world.step_players(&inputs, &mut events);
+        if steps == 0 {
+            hand_out_kit(&mut world, seats);
+        }
         picks += events
             .iter()
             .filter(|e| matches!(e, Event::Picked { .. }))
@@ -562,7 +592,9 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// `LICH_HEALTH`, and the lich's casting by `CAST_WAIT` (`[zombie.cast]
 /// wait`), `RAISE` (`raise`, the most dead raised at once) and
 /// `LICH_WAVE` (`wave_share`, the share of a whole wave that comes with it),
-/// and a lone wizard's stand-ups a chapter by `LONE` (`[wizard] lone_stands`).
+/// a lone wizard's stand-ups a chapter by `LONE` (`[wizard] lone_stands`),
+/// and the thunderhead's strikes by `THUNDER_STRIKE` (`strike_damage`) and
+/// `THUNDER_EVERY` (`strike_every`).
 fn tuned() -> Tuning {
     let mut tuning = Tuning::default();
     if let Ok(per) = std::env::var("PER_WIZARD") {
@@ -576,6 +608,12 @@ fn tuned() -> Tuning {
     }
     if let Ok(share) = std::env::var("LICH_WAVE") {
         tuning.zombie.cast.wave_share = share.parse().expect("LICH_WAVE is a number");
+    }
+    if let Ok(strike) = std::env::var("THUNDER_STRIKE") {
+        tuning.spells.thunder.strike_damage = strike.parse().expect("THUNDER_STRIKE is a number");
+    }
+    if let Ok(steps) = std::env::var("THUNDER_EVERY") {
+        tuning.spells.thunder.strike_every = steps.parse().expect("THUNDER_EVERY is a number");
     }
     if let Ok(stands) = std::env::var("LONE") {
         tuning.wizard.lone_stands = stands.parse().expect("LONE is a number");
