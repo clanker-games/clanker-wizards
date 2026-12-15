@@ -72,8 +72,12 @@ pub const HEART: Color = Color::hex(0xc8524a);
 pub const HEART_GONE: Color = Color::hex(0x3e3d57);
 pub const DIM: Color = Color::hex(0x636381);
 
-/// The bar of keys at the bottom.
-pub const BAR: HintBar = HintBar::new(Rect::new(0.0, 169.0, 320.0, 11.0));
+/// The bar of keys at the bottom. When three long spell words leave no room,
+/// walking goes first: every button that casts keeps its word.
+pub const BAR: HintBar = HintBar {
+    spare: &["WASD"],
+    ..HintBar::new(Rect::new(0.0, 169.0, 320.0, 11.0))
+};
 
 /// The top-left of the canvas on the map for `seat`: its own wizard in the
 /// middle, or the first wizard in play while it has none, kept to the map and

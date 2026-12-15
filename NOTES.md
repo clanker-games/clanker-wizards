@@ -17,7 +17,8 @@ v0.3, dated today, and commits nothing. -->
 - The thunderhead can come up in a breather too: thrown like the frost orb, it leaves a storm cloud that strikes the zombie nearest its middle every half second for five seconds. Lightning comes from above, so a bone knight's shield does not stop it, and Arc adds a strike.
 - Blink can come up too: you leap toward the mouse, past a crowd but not through a fence, and burst where you land, throwing zombies back.
 - And ward: a shield of ice on you and every friend standing near. It takes the next bite or splash for you and shatters, hurting and slowing what bit. It lasts ten seconds if nothing bites.
-- A new spell replaces one of your three. The upgrades that fit the new spell stay with it; the others are lost.
+- A new spell replaces one of your three.
+- The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button. The upgrades that fit the new spell stay with it; the others are lost.
 - A friend who joins later picks up to the team's level in their first breather, one card after another. A wizard who leaves and comes back keeps their spells and upgrades, and picks the ones they missed.
 - Two new zombies join the walkers from wave 5: runners, thin and fast enough to catch you in the open, and from wave 6 brutes, big, slow and hard to put down, whose bite throws you back.
 - From wave 9 spitters stop at a distance and lob bile at where you stand. A green ring shows where it will land: keep moving and it misses. Only one lob comes at you at a time.

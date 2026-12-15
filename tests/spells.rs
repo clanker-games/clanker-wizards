@@ -424,3 +424,22 @@ fn a_ward_takes_the_bite_and_shatters_cold_on_what_bit() {
     wizards::zombies::wound(&mut world, 0, Vec2::ZERO, &mut events);
     assert_eq!(world.seats[0].wizard.hearts, hearts - 1);
 }
+
+#[test]
+fn the_bar_names_every_button_that_casts_whatever_its_spell() {
+    let mut longest = Spell::ALL;
+    longest.sort_by_key(|spell| std::cmp::Reverse(spell.word().len()));
+    let mut world = world_with(Spell::Firebolt, Upgrade::Power, 0);
+    for (slot, spell) in longest.iter().take(3).enumerate() {
+        world.seats[0].slots[slot] = Slot::of(*spell);
+    }
+    let mut hints = vec![Hint::key("WASD", "walk")];
+    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&world.seats[0].slots) {
+        hints.push(Hint::key(button, slot.spell.word()));
+    }
+    let bar = wizards::view::BAR;
+    let line = bar.line(&bar.fit(hints), Device::Keyboard);
+    for button in wizards::spells::BUTTONS {
+        assert!(line.contains(button), "{line}");
+    }
+}
