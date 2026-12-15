@@ -106,6 +106,13 @@ Five seeds for each count of wizards. `held` is waves held before the fall.
    town brings them closer together, but play in a window should say
    whether the town is too tight before any tuning.
 
+7. The town's lanes round its edge made two cells wide, as its others
+   are (they were one; the bots fled into the bottom one and were
+   pinned there): four wizards 16 (14 to 24), one 9, two 8; no
+   picks 8 / 7 / 7. Four still fall in the town's south lanes, with
+   their backs to the gate they came in by: no zombie comes from the
+   south, so running from the crowd runs into the corner.
+
 For the owner, before step 4 (four wizards with picks were never touched).
 Levers, each a line of tuning.toml or a little code: `[waves] tougher` per
 wizard and not only per wave; `[waves] most` (320) and `every_least` (4) cap

@@ -177,7 +177,7 @@
   start=way` and `start=town`. The camera now looks 11 px past the map's top
   and bottom so the edge rows clear the bars. `tests/chapters.rs` 8 tests.
   The bots walk to the way round what stands between; with the town one
-  wizard holds 9, two 8, four 13 (step 6 of
+  wizard holds 9, two 8, four 16 (steps 6 and 7 of
   `docs/playtests/2026-12-15-bots.txt`). Not yet played in a window, and the
   two sounds not listened to.
 - Done: the bar of keys names all three spell buttons; with three long
@@ -185,7 +185,7 @@
 - Next: a play in a window of the way and the town, of the keep's kinds
   and of M3's spells; then M6, the town's own look and light and the keep
   after it (two ways in). The town as built is harder for four wizards
-  than the farm was (13 waves against 36 with the farm alone): worth
+  than the farm was (16 waves against 36 with the farm alone): worth
   looking at in play before tuning (the playtest file has the numbers).
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
