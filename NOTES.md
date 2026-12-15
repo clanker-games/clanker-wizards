@@ -35,6 +35,7 @@ v0.3, dated today, and commits nothing. -->
 - Click a new spell, then press the button of the slot to put it in (left button, right button or Space), or click that slot. The three slots show under the card with how many of their upgrades would stay.
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
 - When the team falls, and in the dawn, each wizard's count of zombies downed in the run shows under the waves held.
+- Small marks over each spell's square at the bottom left count its upgrades, so you can see it grow through a run.
 - When your wizard is hurt your view gives a small shake, a little longer when you go down.
 - Torches and braziers burn bright in the dark, so a torch no longer looks like a fence post at a glance.
 - The bar of keys at the bottom always names all three spell buttons; with three long spell names it leaves out WASD instead of the right button.

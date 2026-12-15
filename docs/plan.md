@@ -254,6 +254,9 @@
   dealt beside a heart more and drawn on the card in bone and heart; the
   stand-up bar fills to the fastest friend beside it. `tests/picks.rs` 31.
   Screenshot `card-of-the-three-boons.png`. Not yet played in a window.
+- Done: pips over each slot's square in the HUD, one a rank, six to a row,
+  the row lit again in the spell's glow past six and in white past twelve
+  (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
 - Done: a hurt wizard's view shakes (2026-12-15): up to 2 pixels for 12
   steps, twice as long when it goes down, only that player's view, and none
   with `[wizard] shake = 0`. The shake is the world's (`Wizard::shake`), and

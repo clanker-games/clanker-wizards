@@ -1073,3 +1073,17 @@ fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
     let thrown = world.zombies[index].body.center().distance(wizard);
     assert!(thrown > pulled, "thrown out to {thrown}");
 }
+
+#[test]
+fn a_slot_s_ranks_show_as_pips_over_its_square() {
+    let mut world = quiet(22);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    assert_eq!(list.tagged("slot_ranks").count(), 0);
+    world.seats[0].slots[1].ranks[Upgrade::Power.index()] = 3;
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    // Its backing and a pip a rank, on slot 1 alone.
+    assert_eq!(list.tagged("slot_ranks").count(), 1 + 3);
+}

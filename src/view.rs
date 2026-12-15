@@ -604,6 +604,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 d.rect(fill, color).tag("slot", slot as u32);
             }
             d.rect_outline(square, glow).tag("slot", slot as u32);
+            slot_ranks(d, at, &own.slots[slot], glow, slot as u32);
         }
     }
 
@@ -682,6 +683,25 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
 
 /// Each seat that played this run and the zombies it struck down, in its
 /// robe, in a row across the middle, its top at `y`.
+/// The ranks a slot holds, as pips over its square: six to a row of pips,
+/// each six more lighting the row again in a brighter color, so a slot's
+/// growth shows at a glance through a run.
+fn slot_ranks(d: &mut DrawList, at: Vec2, slot: &crate::Slot, glow: Color, index: u32) {
+    let ranks: u32 = slot.ranks.iter().map(|rank| u32::from(*rank)).sum();
+    if ranks == 0 {
+        return;
+    }
+    d.rect(Rect::new(at.x, at.y - 4.0, 12.0, 4.0), INK)
+        .tag("slot_ranks", index);
+    let tiers = [BONE, glow, Color::hex(0xffffff)];
+    for rank in 0..ranks.min(6 * tiers.len() as u32) {
+        let x = at.x + 1.0 + 2.0 * (rank % 6) as f32;
+        let color = tiers[(rank / 6) as usize];
+        d.rect(Rect::new(x, at.y - 3.0, 1.0, 2.0), color)
+            .tag("slot_ranks", index);
+    }
+}
+
 fn tallies(world: &World, y: f32, d: &mut DrawList) {
     let seats: Vec<(usize, String)> = (world.seats.iter().enumerate())
         .filter(|(_, seat)| seat.in_play() || seat.downed > 0)
