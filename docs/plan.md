@@ -402,7 +402,9 @@
 - Soaked (2026-12-15): `no_run_sticks` with `RUNS=40`, 160 whole runs of
   one to four bots, none stuck (37 to the dawn); `sim fuzz` 40 runs of a
   minute from each of farm, town, keep_in, crypt_in, lich and picks, no
-  invariant broken.
+  invariant broken. `no_run_sticks` now takes the balance knobs and `KIT`:
+  80 runs each with `LONE=1`, with two kits of the later spells, and with
+  blink and `LONE=2`, none stuck.
 - Measured (2026-12-15, `tests/stress.rs` with the sparks, then the
   spells' lights, left out by a change not kept): at full ranks at the
   game's own waits the pixels take 8.4 ms in the middle (13 at the 95th);

@@ -773,6 +773,8 @@ fn stuck(world: &World, quiet: u32) -> Option<String> {
 /// Bots play whole runs, many seeds and every team size, to the dawn or the
 /// fall, and any run that stops going anywhere is told with where its
 /// zombies stand, and a snapshot in `STUCK` if set. `RUNS` seeds a size (8).
+/// The knobs of `tuned` and `KIT` apply, so `LONE=1` soaks a lone wizard's
+/// stand-up.
 #[test]
 #[ignore]
 fn no_run_sticks() {
@@ -781,7 +783,8 @@ fn no_run_sticks() {
     let mut found = 0;
     for seats in 1..=SEATS {
         for seed in 100..100 + runs {
-            let mut world = World::new(seed, Tuning::default());
+            let mut world = World::new(seed, tuned());
+            let mut kit_handed = false;
             let mut bots: Vec<Bot> = (0..SEATS)
                 .map(|seat| Bot {
                     luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
@@ -802,6 +805,10 @@ fn no_run_sticks() {
                     })
                     .collect();
                 world.step_players(&inputs, &mut events);
+                if !kit_handed {
+                    hand_out_kit(&mut world, seats);
+                    kit_handed = true;
+                }
                 let moving = events.iter().any(|event| {
                     matches!(
                         event,
