@@ -383,6 +383,13 @@
   or more fewer held), as anything that takes the frost orb's slow away;
   chain spark, ice lance, blink and ward are about even with what they
   replace. Not changed until a play says.
+- Measured (2026-12-15, `tests/stress.rs` with the sparks, then the
+  spells' lights, left out by a change not kept): at full ranks at the
+  game's own waits the pixels take 8.4 ms in the middle (13 at the 95th);
+  without sparks the same, without the spells' lights 6.6 (9). So the
+  sparks cost next to nothing now, the lights 2 to 4 ms, and about 5 ms is
+  the frame with nothing cast. If a frame must come down, the lights are
+  where to look (fewer, or smaller, when many overlap past `light_max`).
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
