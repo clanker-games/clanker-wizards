@@ -52,8 +52,19 @@ impl Bot {
 /// other boons, and a new spell last. `PICK=spells` is the same but takes a
 /// new spell first, whenever one is dealt, to see what the later spells are
 /// worth against the upgrades. By default it takes one at random.
+///
+/// `FAVOR=swiftfeet` (a panel's name, lower case, no spaces: power,
+/// quickhands, aheartmore, steadyhands and so on) has it take that panel
+/// whenever it is dealt and choose as above otherwise, to see what one pick
+/// is worth against the others.
 fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
     use wizards::picks::{Boon, Choice, Upgrade};
+    if let Ok(favor) = std::env::var("FAVOR") {
+        let named = |choice: &Choice| choice.name().replace(' ', "").to_lowercase() == favor;
+        if let Some(panel) = card.choices.iter().position(named) {
+            return panel;
+        }
+    }
     let pick = std::env::var("PICK").unwrap_or_default();
     if pick != "damage" && pick != "spells" {
         return bot.roll(card.choices.len() as u32) as usize;
@@ -556,9 +567,13 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
             .map(|row| row.parse().expect("WIZARDS is numbers"))
             .collect()
     });
+    // `SEEDS=6` plays seeds 6 to 10 in place of 1 to 5, for a second look
+    // at a difference that may be luck.
+    let first: u64 =
+        std::env::var("SEEDS").map_or(1, |seed| seed.parse().expect("SEEDS is a number"));
     for seats in rows {
         let mut helds = Vec::new();
-        for seed in 1..=5 {
+        for seed in first..first + 5 {
             let run = play(seed, seats, tuning(), picking);
             println!(
                 "  {seats:7}  {seed:4}  {:>8}  {:7.1}  {:6}  {:7}  {:5}  {:5}  {:4}  {:3}  {}",

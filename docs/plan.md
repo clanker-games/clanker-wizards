@@ -385,6 +385,12 @@
   or more fewer held), as anything that takes the frost orb's slow away;
   chain spark, ice lance, blink and ward are about even with what they
   replace. Not changed until a play says.
+- Measured (2026-12-15, playtest step 23): each upgrade and boon taken
+  first whenever dealt (`FAVOR` in `tests/balance.rs`), on two sets of
+  seeds. Twin is the strongest by a clear margin (fifteen to twenty waves
+  more over twenty runs, three to five more won than Power first), Reach
+  next; no boon moves a bot much either way. Not changed: Twin's weight or
+  share is an owner call, and the boons want a play to say.
 - Measured (2026-12-15, `tests/stress.rs` with the sparks, then the
   spells' lights, left out by a change not kept): at full ranks at the
   game's own waits the pixels take 8.4 ms in the middle (13 at the 95th);

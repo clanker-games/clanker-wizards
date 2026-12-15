@@ -352,3 +352,28 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     poorly (the fire pot loses too). A third more strike damage brings the
     thunderhead up to the fire pot. Nothing changed: these are bots; a
     play with the later spells first.
+
+23. What each upgrade and boon is worth: bots choose for damage
+    (`PICK=damage`, Power first) but take one named panel whenever it is
+    dealt (`FAVOR`, new in `tests/balance.rs`); middle waves held for one,
+    two, three and four wizards, the waves held of all twenty runs added
+    up, and runs won of the twenty, seeds 1 to 5:
+    Power first (as `PICK=damage`):   10 12 14 15, 252 held, 6 won
+    Twin first:                       12 13 15 15, 271 held, 9 won
+    Reach first:                      11 13 14 15, 262 held, 4 won
+    Quick hands first:                11 12 15 15, 259 held, 7 won
+    Pierce, burst, rime first:        about as Power (251 to 253, 6 won)
+    Deep chill, force, burning first: 246 to 248, 4 to 7 won
+    Pull first:                       10 12 13 15, 244 held, 3 won
+    A heart more first:               10 12 14 15, 247 held, 7 won
+    Swift feet first:                 10 12 14 15, 247 held, 4 won
+    Steady hands first:               10 12 15 15, 246 held, 7 won
+    Seeds 6 to 10 (`SEEDS=6`, new): Power first 251 held, 4 won; Twin first
+    266, 9 won; Reach first 262, 7 won; Quick hands first 254, 7 won.
+    Read: Twin is the strongest upgrade on both sets of seeds (fifteen to
+    twenty waves more over twenty runs, three to five more won): its first
+    rank is a whole spell more, where Power's is a quarter. Reach is next.
+    No boon moves a bot much either way: bots do not walk better for swift
+    feet, and they lose few hearts that a heart more would keep. Nothing
+    changed: Twin's weight (2) or its `each` is an owner call, and a play
+    should say whether players feel the boons where bots do not.
