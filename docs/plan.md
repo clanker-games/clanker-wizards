@@ -395,6 +395,10 @@
   more over twenty runs, three to five more won than Power first), Reach
   next; no boon moves a bot much either way. Not changed: Twin's weight or
   share is an owner call, and the boons want a play to say.
+- Soaked (2026-12-15): `no_run_sticks` with `RUNS=40`, 160 whole runs of
+  one to four bots, none stuck (37 to the dawn); `sim fuzz` 40 runs of a
+  minute from each of farm, town, keep_in, crypt_in, lich and picks, no
+  invariant broken.
 - Measured (2026-12-15, `tests/stress.rs` with the sparks, then the
   spells' lights, left out by a change not kept): at full ranks at the
   game's own waits the pixels take 8.4 ms in the middle (13 at the 95th);
