@@ -825,26 +825,59 @@ fn slot_ranks(d: &mut DrawList, at: Vec2, slot: &crate::Slot, glow: Color, index
 /// Each seat that played this run and the zombies it struck down, in its
 /// robe, in a row across the middle, its top at `y`.
 fn tallies(world: &World, y: f32, d: &mut DrawList) {
-    let seats: Vec<(usize, String)> = (world.seats.iter().enumerate())
+    // Each seat's count of zombies down, and of friends it stood up if any,
+    // after a heart.
+    let seats: Vec<(usize, String, Option<String>)> = (world.seats.iter().enumerate())
         .filter(|(_, seat)| seat.in_play() || seat.downed > 0)
-        .map(|(index, seat)| (index, seat.downed.to_string()))
+        .map(|(index, seat)| {
+            let stood = (seat.stood_up > 0).then(|| seat.stood_up.to_string());
+            (index, seat.downed.to_string(), stood)
+        })
         .collect();
     if seats.is_empty() {
         return;
     }
-    let width = |text: &String| 7.0 + 8.0 * text.len() as f32;
+    let width = |text: &String, stood: &Option<String>| {
+        7.0 + 8.0 * text.len() as f32
+            + stood
+                .as_ref()
+                .map_or(0.0, |stood| 10.0 + 8.0 * stood.len() as f32)
+    };
     let gap = 12.0;
-    let whole: f32 =
-        seats.iter().map(|(_, text)| width(text)).sum::<f32>() + gap * (seats.len() - 1) as f32;
+    let whole: f32 = seats
+        .iter()
+        .map(|(_, text, stood)| width(text, stood))
+        .sum::<f32>()
+        + gap * (seats.len() - 1) as f32;
     let mut x = ((CANVAS_W - whole) / 2.0).floor();
     let band = Rect::new(x - 4.0, y - 3.0, whole + 8.0, 14.0);
     d.rect(band, INK.with_alpha(170)).tag("tally", SEATS as u32);
-    for (index, text) in seats {
+    for (index, text, stood) in seats {
         d.rect(Rect::new(x, y + 1.0, 5.0, 5.0), ROBE_COLORS[index])
             .tag("tally", index as u32);
         d.text(vec2(x + 7.0, y), text.clone(), ROBE_COLORS[index])
             .tag("tally", index as u32);
-        x += width(&text) + gap;
+        if let Some(stood) = &stood {
+            let at = x + 7.0 + 8.0 * text.len() as f32 + 3.0;
+            heart_shape(d, vec2(at, y + 1.0), ("tally_stood_up", index as u32));
+            d.text(vec2(at + 7.0, y), stood.clone(), BONE)
+                .tag("tally_stood_up", index as u32);
+        }
+        x += width(&text, &stood) + gap;
+    }
+}
+
+/// A small heart, five pixels wide and four high, its top left at `at`.
+fn heart_shape(d: &mut DrawList, at: Vec2, tag: (&'static str, u32)) {
+    for (x, y, w) in [
+        (0.0, 0.0, 2.0),
+        (3.0, 0.0, 2.0),
+        (0.0, 1.0, 5.0),
+        (1.0, 2.0, 3.0),
+        (2.0, 3.0, 1.0),
+    ] {
+        d.rect(Rect::new(at.x + x, at.y + y, w, 1.0), HEART)
+            .tag(tag.0, tag.1);
     }
 }
 

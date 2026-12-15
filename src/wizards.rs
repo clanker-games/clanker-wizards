@@ -50,6 +50,9 @@ pub struct Seat {
     /// The zombies it struck down this run, for the screens at its end.
     #[serde(default)]
     pub downed: u32,
+    /// The friends it stood up this run, for the same screens.
+    #[serde(default)]
+    pub stood_up: u32,
     pub wizard: Wizard,
 }
 
@@ -66,6 +69,7 @@ impl Default for Seat {
             latched: [false; SLOTS],
             took: None,
             downed: 0,
+            stood_up: 0,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -401,8 +405,20 @@ pub fn revive(world: &mut World, events: &mut Vec<Event>) {
             wizard.revive = 0;
             wizard.hearts = STAND_UP_HEARTS.min(tuning.hearts.max(1));
             wizard.guard = STAND_UP_GUARD;
+            let at = wizard.center();
             world.waves.revives += 1;
             events.push(Event::Revived { on: seat as u32 });
+            // Each friend up beside it has a stand-up to its name.
+            let helpers: Vec<usize> = world
+                .up()
+                .filter(|(helper, friend)| {
+                    *helper != seat && friend.center().distance(at) <= tuning.revive_reach
+                })
+                .map(|(helper, _)| helper)
+                .collect();
+            for helper in helpers {
+                world.seats[helper].stood_up += 1;
+            }
         }
     }
 }

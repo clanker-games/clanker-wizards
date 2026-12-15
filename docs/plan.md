@@ -257,6 +257,11 @@
 - Done: pips over each slot's square in the HUD, one a rank, six to a row,
   the row lit again in the spell's glow past six and in white past twelve
   (2026-12-15). Screenshot `rank-pips-over-the-slots.png`.
+- Done: who stood whom up (2026-12-15): each friend up beside a wizard when
+  it stands has a stand-up to its name (`Seat::stood_up`, gone with a
+  fall), and the fall's and the dawn's tallies show it after a small heart
+  (`tests/world.rs`). Screenshot `dawn-tallies-with-friends-stood-up.png`
+  (a film's dawn with the counts set by hand).
 - Measured (2026-12-15, playtest step 18): bots that choose for damage
   (`PICK=damage` in `tests/balance.rs`) hold 8, 12, 14 and 15 waves, about
   a wave more than random choosers for one or two wizards. Three wizards

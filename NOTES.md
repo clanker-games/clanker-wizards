@@ -35,6 +35,7 @@ v0.3, dated today, and commits nothing. -->
 - Click a new spell, then press the button of the slot to put it in (left button, right button or Space), or click that slot. The three slots show under the card with how many of their upgrades would stay.
 - While a friend is still choosing, two dots show by their hearts, and what each friend takes shows at the top for a moment.
 - When the team falls, and in the dawn, each wizard's count of zombies downed in the run shows under the waves held.
+- Beside it, after a small heart, how many times each wizard stood a friend up.
 - Small marks over each spell's square at the bottom left count its upgrades, so you can see it grow through a run.
 - The lich's hexes have a dark rim and a bright middle, so they stand out over fire and a crowd of spells.
 - When a friend is down somewhere off your screen, an arrow in their robe's color at the edge points the way to them.

@@ -611,6 +611,20 @@ fn a_teammate_beside_a_wizard_who_is_down_stands_them_up() {
     assert!(events.contains(&Event::Revived { on: 1 }), "{events:?}");
     assert!(world.seats[1].wizard.hearts > 0);
     assert_eq!(world.waves.revives, 1);
+    // The stand-up is seat 0's, for the screens at the run's end.
+    assert_eq!(world.seats[0].stood_up, 1);
+    assert_eq!(world.seats[1].stood_up, 0);
+    world.waves.phase = Phase::Fallen;
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    let stood: Vec<u32> = list
+        .tagged("tally_stood_up")
+        .filter_map(|command| command.tag.map(|tag| tag.id))
+        .collect();
+    assert!(
+        !stood.is_empty() && stood.iter().all(|&seat| seat == 0),
+        "{stood:?}"
+    );
 }
 
 #[test]
