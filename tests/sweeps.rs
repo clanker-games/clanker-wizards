@@ -279,11 +279,12 @@ fn a_breath_runs_out_or_is_let_go_and_then_its_slot_waits() {
 #[test]
 fn fire_breath_does_not_go_through_a_wall() {
     let mut world = world_with(Spell::Breath, Upgrade::Power, 0);
-    // A stone wall of the farm, no more than two cells thick, with open
-    // ground either side of it in a row; a fence a spell goes over.
+    // The farm's well, two cells thick and as much in a spell's way as a
+    // wall is, with open ground either side of it in a row; a fence a spell
+    // goes over.
     let map = &world.map;
     let open = |col: u32, row: u32| !map.is_solid(Cell::new(col, row));
-    let wall = |col: u32, row: u32| map.kind(Cell::new(col, row)) == Some("wall");
+    let wall = |col: u32, row: u32| map.kind(Cell::new(col, row)) == Some("well");
     let (col, row, past) = (0..map.height())
         .flat_map(|row| (2..map.width() - 3).map(move |col| (col, row)))
         .find_map(|(col, row)| {
@@ -291,7 +292,7 @@ fn fire_breath_does_not_go_through_a_wall() {
             ((col..past).all(|cell| wall(cell, row)) && open(col - 1, row) && open(col - 2, row))
                 .then_some((col, row, past))
         })
-        .expect("a stone wall on open ground");
+        .expect("the well on open ground");
     // The wizard on the cell left of it, a zombie on the cell past it.
     let left = world.map.cell_rect(Cell::new(col - 1, row)).center();
     let right = world.map.cell_rect(Cell::new(past, row)).center();

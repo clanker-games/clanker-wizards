@@ -9,49 +9,75 @@
 # team holds the yard between them, or splits. The tower's door (W) is the
 # way down to the crypt, opened when the keep's last wave is held.
 
-# Cobbles in the ward, flagstones in the yard, stone as on the farm.
+# It is a castle under the sky, where the crypt is a vault: its walls and
+# its tower are battlements seen from above, the tower's front and each
+# inner wall's south end a face of dressed stone, with arrow slits and two
+# banners by the door. All of it is solid.
+kind rampart solid
+kind keep_face solid
+kind slit solid
+kind banner solid
+
+autotile rampart rampart_parts
+tile keep_face keep_face_top up:rampart
+tile keep_face keep_face
+tile slit slit
+tile banner banner_top down:banner
+tile banner banner_foot
+
+# Grass in the wards, gone wild, with a track worn from the postern down the
+# east one; cobbles before the tower and inside the south gate; flagstones
+# in the yard and on the road from the front gate. The well is the town's.
 
 map keep
 cell 8 8
 at 0 0
+legend , = grass
+legend ; = dirt
 legend . = cobble
 legend : = paving
-legend # = wall
+legend # = rampart
+legend F = keep_face
+legend I = slit
+legend P = banner
+legend w = well
 legend @ = paving + start
-legend t = cobble + torch
+legend t = grass + torch
+legend c = cobble + torch
 legend T = paving + torch
 legend z = paving + gate
-legend Z = cobble + gate
-legend G = wall + shut_gate
+legend Z = dirt + gate
+legend G = rampart + shut_gate
 legend B = paving + brazier
+legend b = cobble + brazier
 legend W = paving + way
 ############################################
-#..........................................#
-#..............##############..............#
-#.....##.......##############.......##.....#
-#..t..##.......##############.......##..t..#
-#.....##.......##############.......##.....Z
-#.....##.......##############.......##.....Z
-#.....##.......##############.......##.....#
-#.....##.......##############.......##.....#
-#.....##.......######WW######.......##.....#
-#.....##......t..............t......##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-#.....##::B::::::::::::::::::::::B::##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-z:::::::::::::::::::::::::::::::::::##.....#
-z:T:::::::::::::::::::::::::::::::::##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-#.....##:::::::::::::##:::::::::::::##.....#
-#.....##:::::::::::::##:::::::::::::##.....#
-#.....##::::::::::::::::::::::::::::.......#
-#.....##::::::::::::::::::::::::::::.......#
-#.....##::::::::::::::::::::::::::::##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-#.....##::::::::::::::::::::::::::::##.....#
-#..t..##::B::::::::::::::::::::::B::##..t..#
-#.....##::::::::::::::::::::::::::::##.....#
-#...................@::@...................#
-#...................@::@...................#
+#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
+#,,,,,,,,,,,,,,##############,,,,,,,,,,,,,,#
+#,,,,,##,,,,,,,##############,,,,,,,##,,,,,#
+#,,t,,##,,,,,,,##############,,,,,,,##,,t,,#
+#,,,,,##,,,,,,,##############,,,,,,,##,;;;;Z
+#,,,,,##,,,,,,,##############,,,,,,,##,;;;;Z
+#,,,,,##,,,,,,,##############,,,,,,,##,;;,,#
+#,,,,,##,,,,,,,FIFPFFFFFFPFIF,,,,,,,##,;;,,#
+#,,,,,##,,,,,,,FFFPFFWWFFPFFF,,,,,,,##,;;,,#
+#,,,,,##......c....b....b....c......##,;;,,#
+#,,,,,##::::::::::::::::::::::::::::##,;;,,#
+#,,,,,##::B::::::::::::::::::::::B::##,;;,,#
+#,,,,,FF::::::::::::::::::::::::::::##,;;,,#
+z:::::::::::::::::::::::::::::::::::##,;;,,#
+z:T:::::::::::::::::::::::::::::::::##,;;,,#
+#,,,,,##::::::::::::::::::::::::::::##,;;,,#
+#,,,,,##::::::::::::::::::::::::::::##,;;,,#
+#,,,,,##:::::::::::::ww:::::::::::::##,;;,,#
+#,,,,,##:::::::::::::ww:::::::::::::FF,;;,,#
+#,,,,,##::::::::::::::::::::::::::::;;;;;,,#
+#,,,,,##::::::::::::::::::::::::::::;;;;;,,#
+#,,,,,##::::::::::::::::::::::::::::##,,,,,#
+#,,,,,##::::::::::::::::::::::::::::##,,,,,#
+#,,,,,##::::::::::::::::::::::::::::##,,,,,#
+#,,t,,##::B::::::::::::::::::::::B::##,,t,,#
+#,,,,,FF::::::::::::::::::::::::::::FF,,,,,#
+#,,,,,,,............@::@............,,,,,,,#
+#,,,,,,,............@::@............,,,,,,,#
 #####################GG#####################

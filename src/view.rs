@@ -81,6 +81,10 @@ pub const WINDOW_GLASS: Color = Color::hex(0xffc24a);
 /// How far a torch's light and a window's reach up a house, past the 8
 /// pixels a light soaks into a wall, so a roof shows by the fire under it.
 pub const HOUSE_SOAK: u32 = 20;
+/// How far a brazier's light reaches up the keep's walls and its tower: over
+/// the tower's front and onto the battlements above it, so the top of a wall
+/// by a fire shows its walk and its merlons.
+pub const KEEP_SOAK: u32 = 40;
 pub const STAFF_LIGHT: Color = Color::hex(0x9a8cb8);
 pub const INK: Color = Color::hex(0x140f1f);
 pub const BONE: Color = Color::hex(0xefe6cf);
@@ -469,6 +473,7 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             .bands(5)
             .dither()
             .shadows(&world.map)
+            .soak(KEEP_SOAK)
             .tag("brazier_light", index as u32);
     }
     // The open way glows gold, a beat on the beat of its stripes.

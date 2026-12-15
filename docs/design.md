@@ -415,9 +415,27 @@ walk across it does not.
 
 A section of 60 by 36 cells, 480 by 288 pixels, so the camera follows each
 player's wizard and the farm is a little more than one screen each way. Grass,
-a dirt track that crosses it, a field of wheat, fences round two pens, the
-farmhouse and the barn as stone. The gaps in the hedge at the four edges are
+a dirt track that crosses it, a field of wheat, fences round two pens. The
+farmhouse is built as a house of the town is, thatch over a floor of daub
+over one of fieldstone, a candle in one window; the barn is planks under
+dark wood shingles, its braced doors two cells wide and two tall; a well
+stands by the field's corner (2026-12-15, asked by the owner; they were
+blocks of plain stone). The gaps in the hedge at the four edges are
 where the zombies come in. Torches on posts light the yard at dusk.
+
+## The keep's look (chapter 3)
+
+The keep is a castle under the sky and the crypt a vault under it, and they
+must not read alike (2026-12-15, asked by the owner: both were flagstones
+between plain stone). The keep's walls and tower are battlements seen from
+above, a walk between two parapets of merlons; the tower's front and each
+inner wall's south end are a face of dressed stone, with arrow slits, and
+two crimson banners hang by the door that is the way down. The wards are
+grass gone wild, a dirt track worn from the postern, with cobbles only
+before the tower and inside the south gate, and the flagged yard has a
+well. A brazier burns either side of the door, and a brazier's light soaks
+far up a wall (`view::KEEP_SOAK`), so the battlements by a fire show. The
+solid cells are as they were: nothing about the fight changes.
 
 ## Open questions
 

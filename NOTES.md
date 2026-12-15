@@ -13,6 +13,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The farm has a real farmhouse and barn: thatch and timber over fieldstone with a candle in the window, a plank barn with braced double doors, and a well by the wheat.
+- The keep looks like a castle now: battlements along its walls, a tower front with arrow slits and crimson banners by the door, braziers at the door, and overgrown grass wards either side of the flagged yard.
+
 ## Fixes
 
 # v0.3 · 2026-12-15

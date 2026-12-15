@@ -40,6 +40,7 @@ autotile slate_far slate_far join slate_near versions 2
 autotile slate_near slate_near versions 2
 tile daub daub_end right:cobble
 tile daub daub_end right:paving
+tile daub daub_end right:grass
 tile daub daub
 tile pane pane
 tile door door

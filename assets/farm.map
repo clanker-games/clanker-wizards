@@ -1,14 +1,26 @@
 # The farm, chapter 1's section, seen from above at dusk: 60 by 36 cells of 8,
 # 480 by 288 pixels. A low stone wall runs round it with gaps where the
 # zombies come in (z and Z), a dirt track crosses it, wheat grows north-west
-# and south-east, the farmhouse and the barn are stone, and fences pen the
-# east and edge the field. In the east wall above the pen, the gate on the
-# road to town (W) opens when the farm's last wave is held.
+# and south-east, and fences pen the east and edge the field. The farmhouse
+# stands north-east, thatch over a floor of daub over one of fieldstone, a
+# candle in one window; the barn south-west, planks under wood shingles with
+# its doors to the south; and a well by the field's corner. In the east wall
+# above the pen, the gate on the road to town (W) opens when the farm's last
+# wave is held.
 kind grass
 kind field
 kind dirt
 kind wall solid
 kind fence solid
+
+# The barn is solid all through, as a house of the town is (town.map, whose
+# thatch, daub, panes, door and well the farm takes): its roof's far slope,
+# the near one, its planks and its doors. So is the farmhouse's fieldstone.
+kind shingle_far solid
+kind shingle_near solid
+kind planks solid
+kind barn_door solid
+kind fieldstone solid
 
 # The ground, drawn pixel by pixel: grass under everything, then the fields,
 # then the track over both.
@@ -22,6 +34,18 @@ tile fence fence_h left:fence right:fence
 tile fence fence_v up:fence down:fence
 tile fence fence_post
 
+# The barn: shingles as a town roof's slopes, planks with the eave's shade
+# on the row under it, and the doors' four cells by their neighbors.
+autotile shingle_far shingle_far join shingle_near versions 2
+autotile shingle_near shingle_near versions 2
+tile planks planks_top up:shingle_near
+tile planks planks
+tile barn_door barn_door_a right:barn_door down:barn_door
+tile barn_door barn_door_b left:barn_door down:barn_door
+tile barn_door barn_door_c right:barn_door
+tile barn_door barn_door_d
+tile fieldstone fieldstone
+
 # Tufts in clumps on the grass, and wheat on the fields.
 scatter grass tuft 35 spacing 6 clump 18
 scatter field wheat 80
@@ -34,6 +58,18 @@ legend ~ = field
 legend : = dirt
 legend # = wall
 legend = = fence
+legend S = thatch_far
+legend s = thatch_near
+legend d = daub
+legend o = pane
+legend O = pane + lit
+legend D = door
+legend Q = fieldstone
+legend H = shingle_far
+legend h = shingle_near
+legend P = planks
+legend K = barn_door
+legend w = well
 legend @ = grass + start
 legend t = grass + torch
 legend z = dirt + gate
@@ -44,16 +80,16 @@ legend W = dirt + way
 #............................::.................:::::::::::W
 #..~~~~~~~~~~~~~~~~~~~~......::.................:::::::::::W
 #..~~~~~~~~~~~~~~~~~~~~......::............................#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..=========...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..=.......=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..=.......=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..........=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..........=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....#########..........=...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....SSSSSSSSS..=========...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....SSSSSSSSS..=.......=...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....sssssssss..=.......=...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....sssssssss..........=...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....doddOddod..........=...#
+#..~~~~~~~~~~~~~~~~~~~~......::.....QQQQDQQQQ..........=...#
 #..~~~~~~~~~~~~~~~~~~~~......::......:::::::.t.=.......=...#
 #..~~~~~~~~~~~~~~~~~~~~......::......:::::::...=.......=...#
-#.......................##...::......:::::::...=========...#
-#..=======..======..===.##...::......:::::::...............#
+#.......................ww...::......:::::::...=========...#
+#..=======..======..===.ww...::......:::::::...............#
 #...........t.............t..::..t...:::::::...............#
 #..........................@.::.@.......t..................#
 z::::::::::::::::::::::::::::::::::::::::::::::::::::::::::z
@@ -61,15 +97,15 @@ z::::::::::::::::::::::::::::::::::::::::::::::::::::::::::z
 #..........................@.::.@..........................#
 #.........................t..::..t.........................#
 #...................=........::............................#
-#......##########...=........::............................#
-#......##########...=........::............................#
-#......##########t..=........::............................#
-#......##########............::............................#
-#......##########............::.....~~~~~~~~~~~~~~~~~......#
-#......##########...=........::.....~~~~~~~~~~~~~~~~~......#
-#......##########...=........::.....~~~~~~~~~~~~~~~~~......#
-#......##########...=........::.....~~~~~~~~~~~~~~~~~......#
-#...................=........::.....~~~~~~~~~~~~~~~~~......#
+#......HHHHHHHHHH...=........::............................#
+#......HHHHHHHHHH...=........::............................#
+#......HHHHHHHHHHt..=........::............................#
+#......hhhhhhhhhh............::............................#
+#......hhhhhhhhhh............::.....~~~~~~~~~~~~~~~~~......#
+#......hhhhhhhhhh...=........::.....~~~~~~~~~~~~~~~~~......#
+#......PPPPKKPPPP...=........::.....~~~~~~~~~~~~~~~~~......#
+#......PPPPKKPPPP...=........::.....~~~~~~~~~~~~~~~~~......#
+#............t......=........::.....~~~~~~~~~~~~~~~~~......#
 #............................::.....~~~~~~~~~~~~~~~~~......#
 #............................::.....~~~~~~~~~~~~~~~~~......#
 #............................::............................#

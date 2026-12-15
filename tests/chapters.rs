@@ -319,11 +319,12 @@ fn the_keep_s_yard_is_lit_by_braziers() {
     let mut world = World::new(1, Tuning::default());
     world.chapter = 2;
     chapters::load(&mut world);
-    assert_eq!(world.map.spawns_of("brazier").count(), 4);
+    // Four in the yard, and one either side of the tower's door.
+    assert_eq!(world.map.spawns_of("brazier").count(), 6);
     let mut list = DrawList::new();
     world.draw(&mut list);
-    assert_eq!(list.tagged("brazier").count(), 4);
-    assert_eq!(list.tagged("brazier_light").count(), 4);
+    assert_eq!(list.tagged("brazier").count(), 6);
+    assert_eq!(list.tagged("brazier_light").count(), 6);
     assert!(
         chapters::ambient(&world) != world.tuning.ambient,
         "the keep is darker than the farm"

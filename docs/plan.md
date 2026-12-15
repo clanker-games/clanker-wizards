@@ -526,6 +526,21 @@
   within 70 px or one at 20, and the whole run of four does. Seen in
   screenshots, not yet in a window by the owner; one rift in the keep's
   wave 12 downed 18, which a play may find too much.
+- Done: the farm's buildings and the keep's look (2026-12-15, asked by the
+  owner). The farmhouse and the barn were blocks of plain stone: the
+  farmhouse is now the town's thatch and daub over a ground floor of
+  `fieldstone`, a door and a lit window; the barn `planks` under
+  `shingle_far` and `shingle_near` (slate's pieces in timber) with
+  `barn_door`, four cells by their neighbors, and a torch before it; the
+  stone block by the field is the town's well. The keep read as the crypt
+  did, flagstones between plain stone: its walls are now `rampart`
+  (battlements from five pieces), the tower's front `keep_face`, `slit` and
+  `banner` with a brazier either side of the door, its wards grass with a
+  dirt track from the postern, its yard's block a well, and a brazier's
+  light soaks 40 pixels up a wall (`view::KEEP_SOAK`). No solid cell moved,
+  so the routes and the bots play as before. `tests/buildings.rs`. Seen in
+  screenshots, not yet in a window by the owner; the tower's top is still
+  dark past the braziers' reach.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

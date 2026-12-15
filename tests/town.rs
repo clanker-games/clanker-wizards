@@ -167,10 +167,10 @@ fn a_lit_window_shows_its_glass_and_throws_its_light() {
         assert!(glass.contains(&index), "window {index}'s glass is drawn");
     }
 
-    // The farm has no houses with candles in them.
+    // The farm has one house with a candle in it, the farmhouse.
     let farm = World::new(1, Tuning::default());
     let mut list = DrawList::new();
     farm.draw(&mut list);
-    assert_eq!(list.tagged("window_light").count(), 0);
-    assert_eq!(list.tagged("lit_window").count(), 0);
+    assert_eq!(list.tagged("window_light").count(), 1);
+    assert_eq!(list.tagged("lit_window").count(), 2, "its glass and its bar");
 }
