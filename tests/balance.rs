@@ -60,8 +60,8 @@ impl Bot {
 fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
     use wizards::picks::{Boon, Choice, Upgrade};
     if let Ok(favor) = std::env::var("FAVOR") {
-        let favor = favor.to_lowercase();
         let key = |name: &str| name.replace(' ', "").to_lowercase();
+        let favor = key(&favor);
         let known = (Upgrade::ALL.iter().map(|upgrade| upgrade.name()))
             .chain(Boon::ALL.iter().map(|boon| boon.name()))
             .chain(Spell::ALL.iter().map(|spell| spell.name()))

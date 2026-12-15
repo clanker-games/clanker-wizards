@@ -1144,6 +1144,16 @@ fn one_who_leaves_down_comes_back_whole_once_the_wave_is_held() {
     let events = run(&mut world, 1, away);
     assert!(events.contains(&Event::WaveHeld { wave: 1 }), "{events:?}");
     assert!(!world.seats[1].left_down);
+    // It comes back once the next wave is on, where a stale mark would
+    // bring it back down.
+    for _ in 0..4000 {
+        if world.waves.phase == Phase::Wave {
+            break;
+        }
+        run(&mut world, 1, away);
+    }
+    assert_eq!(world.waves.phase, Phase::Wave);
+    assert_eq!(world.waves.wave, 2);
     run(&mut world, 1, inputs(2, Input::NONE));
     let seat = &world.seats[1];
     assert!(seat.in_play() && !seat.wizard.down, "back standing");
@@ -1166,6 +1176,14 @@ fn one_who_leaves_down_comes_back_whole_after_a_fall() {
     }
     assert!(fallen, "the run fell");
     assert!(!world.seats[1].left_down);
+    // Back once the new run's first wave is on.
+    for _ in 0..4000 {
+        if world.waves.phase == Phase::Wave {
+            break;
+        }
+        run(&mut world, 1, away);
+    }
+    assert_eq!(world.waves.phase, Phase::Wave);
     run(&mut world, 1, inputs(2, Input::NONE));
     let seat = &world.seats[1];
     assert!(seat.in_play() && !seat.wizard.down, "back standing");

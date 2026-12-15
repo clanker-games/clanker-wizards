@@ -362,14 +362,13 @@
   stands with two hearts, the bar over them filling and "YOU WILL STAND
   UP" under them, and as they rise what is within `lone_reach` is thrown
   back at `lone_push`, with no hurt; a friend coming and going starts the lying down over
-  rather than hurrying it, and a player who leaves while down and comes
+  rather than hurrying it (any wizard going or coming does), and a player who leaves while down and comes
   back in the same wave is still down where they lay (true of any wizard
   down, not only one alone; held or fallen while they were away, they come
-  back standing and whole); a wizard going or coming starts a lone
-  wizard's lying down over; a new chapter gives the stand-ups back, and
+  back standing and whole); a new chapter gives the stand-ups back, and
   two down still fall, so one coming back down beside a lone wizard lying
   down ends the run at once, as does coming back down with nobody else in
-  play while `lone_stands` is 0 (`tests/world.rs`). The bots (playtest step
+  play while `lone_stands` is 0 or spent (`tests/world.rs`). The bots (playtest step
   20): one a chapter holds about what none does (middle 10 waves), two hold
   12. An owner call, with what a stand-up should do to the crowd round it:
   as tuned, in wave 3's crowd of 36 (`start=crowd`), the throw-back opens
