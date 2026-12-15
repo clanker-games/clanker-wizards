@@ -88,6 +88,20 @@ pub enum Spell {
     /// A sweep, fire: held, a cone of flame from the wizard's hand that
     /// burns all in it, until its breath runs out or it is let go.
     Breath,
+    /// The ultimates, one of each glow, which no slot holds: a seat's fourth
+    /// spell on a long wait, cast by `b` or the middle mouse button.
+    ///
+    /// Lobbed, fire: a rock falls from the sky where the pointer is.
+    Meteor,
+    /// A blast, frost: all round the wizard frozen, and a snowstorm left.
+    Blizzard,
+    /// Lobbed, storm: a storm where the pointer is that strikes at random.
+    Tempest,
+    /// Lobbed, arcane: a tear that drags all near in, then blows them out.
+    Rift,
+    /// A blast, earth: a ring of broken ground that runs out from the wizard,
+    /// hurting and stunning what it passes under.
+    Quake,
 }
 
 impl Spell {
@@ -106,22 +120,38 @@ impl Spell {
         Spell::Breath,
     ];
 
+    /// The ultimates, dealt on their own card and held apart from the slots.
+    pub const ULTIMATES: [Spell; 5] = [
+        Spell::Meteor,
+        Spell::Blizzard,
+        Spell::Tempest,
+        Spell::Rift,
+        Spell::Quake,
+    ];
+
+    /// Whether it is an ultimate.
+    pub fn ultimate(self) -> bool {
+        Spell::ULTIMATES.contains(&self)
+    }
+
     pub fn shape(self) -> Shape {
         match self {
             Spell::Firebolt | Spell::Spark | Spell::Lance => Shape::Fired,
             Spell::Frost | Spell::Pot | Spell::Thunder => Shape::Lobbed,
+            Spell::Meteor | Spell::Tempest | Spell::Rift => Shape::Lobbed,
             Spell::Nova | Spell::Holy | Spell::Blink | Spell::Ward => Shape::Blast,
+            Spell::Blizzard | Spell::Quake => Shape::Blast,
             Spell::Spikes | Spell::Breath => Shape::Sweep,
         }
     }
 
     pub fn glow(self) -> Glow {
         match self {
-            Spell::Firebolt | Spell::Pot | Spell::Breath => Glow::Fire,
-            Spell::Frost | Spell::Lance | Spell::Ward => Glow::Frost,
-            Spell::Spark | Spell::Thunder => Glow::Storm,
-            Spell::Nova | Spell::Holy | Spell::Blink => Glow::Arcane,
-            Spell::Spikes => Glow::Earth,
+            Spell::Firebolt | Spell::Pot | Spell::Breath | Spell::Meteor => Glow::Fire,
+            Spell::Frost | Spell::Lance | Spell::Ward | Spell::Blizzard => Glow::Frost,
+            Spell::Spark | Spell::Thunder | Spell::Tempest => Glow::Storm,
+            Spell::Nova | Spell::Holy | Spell::Blink | Spell::Rift => Glow::Arcane,
+            Spell::Spikes | Spell::Quake => Glow::Earth,
         }
     }
 
@@ -145,6 +175,11 @@ impl Spell {
             Spell::Ward => "WARD",
             Spell::Spikes => "STONE SPIKES",
             Spell::Breath => "FIRE BREATH",
+            Spell::Meteor => "METEOR",
+            Spell::Blizzard => "BLIZZARD",
+            Spell::Tempest => "TEMPEST",
+            Spell::Rift => "RIFT",
+            Spell::Quake => "QUAKE",
         }
     }
 
@@ -163,6 +198,11 @@ impl Spell {
             Spell::Ward => ["SHIELDS YOU", "AND FRIENDS"],
             Spell::Spikes => ["SPIKES THAT", "STUN A LINE"],
             Spell::Breath => ["HOLD FOR A", "CONE OF FIRE"],
+            Spell::Meteor => ["A ROCK OF", "FIRE FALLS"],
+            Spell::Blizzard => ["FREEZES ALL", "AROUND YOU"],
+            Spell::Tempest => ["A STORM THAT", "STRIKES ALL"],
+            Spell::Rift => ["DRAGS ALL IN", "BLOWS OUT"],
+            Spell::Quake => ["STUNS ALL", "AROUND YOU"],
         }
     }
 
@@ -181,6 +221,11 @@ impl Spell {
             Spell::Ward => "ward",
             Spell::Spikes => "spikes",
             Spell::Breath => "breath",
+            Spell::Meteor => "meteor",
+            Spell::Blizzard => "blizzard",
+            Spell::Tempest => "tempest",
+            Spell::Rift => "rift",
+            Spell::Quake => "quake",
         }
     }
 
@@ -217,6 +262,11 @@ impl SpellsTuning {
             Spell::Ward => self.ward.wait,
             Spell::Spikes => self.spikes.wait,
             Spell::Breath => self.breath.wait,
+            Spell::Meteor => self.meteor.wait,
+            Spell::Blizzard => self.blizzard.wait,
+            Spell::Tempest => self.tempest.wait,
+            Spell::Rift => self.rift.wait,
+            Spell::Quake => self.quake.wait,
         }
     }
 }
@@ -428,6 +478,17 @@ pub struct Patch {
     pub pull: f32,
     #[serde(default)]
     pub pull_reach: f32,
+    /// A rift's: the hurt it does each `every` steps while it drags in.
+    #[serde(default)]
+    pub tick: u32,
+    /// A quake's: the steps it stuns for, the share of them a brute or a
+    /// knight is stunned, and the zombies its ring has passed under.
+    #[serde(default)]
+    pub stun: u32,
+    #[serde(default)]
+    pub big: f32,
+    #[serde(default)]
+    pub struck: Vec<u32>,
 }
 
 impl Patch {
@@ -452,6 +513,10 @@ impl Patch {
             slow: 1.0,
             pull: 0.0,
             pull_reach: 0.0,
+            tick: 0,
+            stun: 0,
+            big: 1.0,
+            struck: Vec::new(),
         }
     }
 
@@ -1099,6 +1164,123 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             }
             true
         }
+        Spell::Meteor => {
+            let tuning = &spells.meteor;
+            let fire = Patch {
+                life: tuning.patch_steps.max(1),
+                damage: tuning.patch_damage,
+                every: tuning.patch_every.max(1),
+                burn: tuning.burn,
+                ..Patch::new(Spell::Pot, by, tuning.patch_reach)
+            };
+            let lobbed = Lobbed {
+                spell: Spell::Meteor,
+                damage: tuning.damage,
+                reach: tuning.reach,
+                range: tuning.range,
+                flight: tuning.flight.max(1),
+                slow_steps: 0,
+                slow: 1.0,
+                burn: tuning.burn,
+                leaves: Some(fire),
+            };
+            lob(world, seat, lobbed, 1)
+        }
+        Spell::Blizzard => {
+            let tuning = spells.blizzard.clone();
+            let center = world.seats[seat].wizard.center();
+            let tick = world.tick;
+            world.bursts.push(Burst::new(FROST_SPARKS, center, tick, by));
+            world
+                .blasts
+                .push(Blast::at(BlastKind::Frost, center, tuning.reach));
+            for index in 0..world.zombies.len() {
+                let zombie = &world.zombies[index];
+                if zombie.health == 0 || zombie.body.center().distance(center) > tuning.reach {
+                    continue;
+                }
+                zombies::freeze(world, index, tuning.freeze, tuning.big);
+                zombies::hurt(world, index, tuning.damage, by);
+            }
+            if room_for(world, Spell::Blizzard) {
+                let snow = Patch {
+                    id: world.ids.next_id(),
+                    pos: center,
+                    life: tuning.snow_steps.max(1),
+                    every: SNOW_EVERY,
+                    slow_steps: tuning.slow_steps,
+                    slow: tuning.slow,
+                    ..Patch::new(Spell::Blizzard, by, tuning.reach)
+                };
+                world.patches.push(snow);
+            }
+            true
+        }
+        Spell::Tempest => {
+            if !room_for(world, Spell::Tempest) {
+                return false;
+            }
+            let tuning = &spells.tempest;
+            let wizard = &world.seats[seat].wizard;
+            let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
+            let storm = Patch {
+                id: world.ids.next_id(),
+                pos: at,
+                life: tuning.steps.max(1),
+                damage: tuning.damage,
+                every: tuning.every.max(1),
+                strikes: 1,
+                ..Patch::new(Spell::Tempest, by, tuning.reach)
+            };
+            world.patches.push(storm);
+            true
+        }
+        Spell::Rift => {
+            if !room_for(world, Spell::Rift) {
+                return false;
+            }
+            let tuning = &spells.rift;
+            let wizard = &world.seats[seat].wizard;
+            let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
+            let rift = Patch {
+                id: world.ids.next_id(),
+                pos: at,
+                life: tuning.steps.max(1),
+                every: tuning.every.max(1),
+                tick: tuning.tick,
+                damage: tuning.damage,
+                push: tuning.push,
+                pull: tuning.pull,
+                pull_reach: tuning.pull_reach,
+                ..Patch::new(Spell::Rift, by, tuning.reach)
+            };
+            let tick = world.tick;
+            world.bursts.push(Burst::new(NOVA_SPARKS_IN, at, tick, by));
+            world.patches.push(rift);
+            true
+        }
+        Spell::Quake => {
+            if !room_for(world, Spell::Quake) {
+                return false;
+            }
+            let tuning = &spells.quake;
+            let center = world.seats[seat].wizard.center();
+            let rise = tuning.rise.max(1);
+            let quake = Patch {
+                id: world.ids.next_id(),
+                pos: center,
+                life: rise + QUAKE_SETTLE,
+                every: rise,
+                damage: tuning.damage,
+                stun: tuning.stun,
+                big: tuning.big,
+                ..Patch::new(Spell::Quake, by, tuning.reach)
+            };
+            world.patches.push(quake);
+            let reach = tuning.reach;
+            shake_near(world, center, reach * 2.0);
+            true
+        }
         Spell::Holy => {
             if !room_for(world, Spell::Holy) {
                 return false;
@@ -1297,21 +1479,45 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
             return patch.age < patch.life;
         }
-        if patch.spell == Spell::Nova {
+        if patch.spell == Spell::Tempest {
+            if patch.age % patch.every == 0 {
+                storm_strike(world, patch, events);
+            }
+            return patch.age < patch.life;
+        }
+        if patch.spell == Spell::Quake {
+            quake_ring(world, patch);
+            return patch.age < patch.life;
+        }
+        if patch.spell == Spell::Nova || patch.spell == Spell::Rift {
+            let rift = patch.spell == Spell::Rift;
+            // A nova draws in toward the edge of its throw, not onto the
+            // wizard; a rift into its middle.
+            let inner = if rift { RIFT_EYE } else { patch.reach * 0.5 };
             for zombie in &mut world.zombies {
                 let away = zombie.body.center() - patch.pos;
                 let distance = away.length();
-                // Drawn in toward the edge of the throw, not onto the wizard.
-                if distance <= patch.pull_reach && distance > patch.reach * 0.5 {
+                if distance <= patch.pull_reach && distance > inner {
                     zombie.knock = outward(away) * -patch.pull;
+                }
+            }
+            if rift && patch.tick > 0 && patch.age % patch.every == 0 {
+                for index in 0..world.zombies.len() {
+                    let distance = world.zombies[index].body.center().distance(patch.pos);
+                    if world.zombies[index].health > 0 && distance <= patch.pull_reach {
+                        zombies::hurt(world, index, patch.tick, patch.by);
+                    }
                 }
             }
             if patch.age >= patch.life {
                 let (pos, reach, damage, push) = (patch.pos, patch.reach, patch.damage, patch.push);
                 nova_throw(world, pos, reach, damage, push, patch.by);
+                if rift {
+                    shake_near(world, pos, reach * 3.0);
+                }
                 events.push(Event::Burst {
                     by: patch.by,
-                    spell: Spell::Nova,
+                    spell: patch.spell,
                 });
                 return false;
             }
@@ -1594,6 +1800,10 @@ fn strike(world: &mut World, cloud: &mut Patch, events: &mut Vec<Event>) {
 /// An orb lands: it hurts, slows and sets burning all in its reach, and leaves
 /// its patch if it has one and the ground has room.
 fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
+    if orb.spell == Spell::Meteor {
+        meteor_lands(world, orb, events);
+        return;
+    }
     let at = orb.to;
     let tick = world.tick;
     let (sparks, kind) = match orb.spell.glow() {
@@ -1629,4 +1839,200 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
         by: orb.by,
         spell: orb.spell,
     });
+}
+
+/// A meteor lands: all in its reach are hurt from above, so no shield turns
+/// it, thrown outward and set burning; the ground is left burning, and the
+/// views of the wizards near shake.
+fn meteor_lands(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
+    let at = orb.to;
+    let tick = world.tick;
+    world.bursts.push(Burst::new(FIRE_SPARKS, at, tick, orb.id));
+    world.bursts.push(Burst::new(METEOR_SPARKS, at, tick, orb.id + 1));
+    world.bursts.push(Burst::new(SMOKE, at, tick, orb.id + 2));
+    world.blasts.push(Blast::at(BlastKind::Pot, at, orb.reach));
+    world.blasts.push(Blast::at(BlastKind::Fire, at, orb.reach * 1.5));
+    let push = world.tuning.spells.meteor.push;
+    for index in 0..world.zombies.len() {
+        let away = world.zombies[index].body.center() - at;
+        if world.zombies[index].health == 0 || away.length() > orb.reach {
+            continue;
+        }
+        world.zombies[index].knock = outward(away) * push;
+        zombies::burn(world, index, orb.burn, orb.by);
+        zombies::hurt(world, index, orb.damage, orb.by);
+    }
+    if let Some(patch) = &orb.leaves
+        && room_for(world, patch.spell)
+    {
+        world.patches.push(Patch {
+            id: world.ids.next_id(),
+            pos: at,
+            ..patch.clone()
+        });
+    }
+    shake_near(world, at, orb.reach * 4.0);
+    events.push(Event::Burst {
+        by: orb.by,
+        spell: Spell::Meteor,
+    });
+}
+
+/// The sparks a meteor throws up where it lands: many, far and long.
+pub const METEOR_SPARKS: Emitter = Emitter {
+    count: 40,
+    life: 30,
+    speed: 90.0,
+    ..FIRE_SPARKS
+};
+
+/// Steps between two chills of a blizzard's snow on what stands in it.
+pub const SNOW_EVERY: u32 = 10;
+
+/// Steps a quake's broken ground shows after its ring has run out.
+pub const QUAKE_SETTLE: u32 = 36;
+
+/// How near a rift's middle a zombie is drawn before it stops being dragged.
+pub const RIFT_EYE: f32 = 4.0;
+
+/// The ground a spell lands on, toward `aim` from `from` and no farther than
+/// `range`.
+fn toward_pointer(from: Vec2, aim: Vec2, range: f32) -> Vec2 {
+    let toward = aim - from;
+    if toward.length() > range {
+        from + toward.normalized() * range
+    } else {
+        aim
+    }
+}
+
+/// The views of the wizards in play within `reach` of `at` shake, as a hurt
+/// shakes them.
+pub fn shake_near(world: &mut World, at: Vec2, reach: f32) {
+    let steps = world.tuning.wizard.shake_steps;
+    for seat in &mut world.seats {
+        if seat.in_play() && seat.wizard.center().distance(at) <= reach {
+            seat.wizard.shake = seat.wizard.shake.max(steps);
+        }
+    }
+}
+
+/// A tempest strikes one zombie under it that is up, chosen by the world's
+/// `Rng`, from above.
+fn storm_strike(world: &mut World, storm: &mut Patch, events: &mut Vec<Event>) {
+    let under: Vec<usize> = (0..world.zombies.len())
+        .filter(|&index| {
+            let zombie = &world.zombies[index];
+            zombie.health > 0 && zombie.body.center().distance(storm.pos) <= storm.reach
+        })
+        .collect();
+    if under.is_empty() {
+        return;
+    }
+    let index = under[world.rng.index(under.len())];
+    let at = world.zombies[index].body.center();
+    let tick = world.tick;
+    zombies::hurt(world, index, storm.damage, storm.by);
+    world
+        .bursts
+        .push(Burst::new(STORM_SPARKS, at, tick, storm.id + storm.age));
+    world.blasts.push(Blast {
+        to: at - vec2(0.0, 4.0),
+        ..Blast::at(BlastKind::Storm, at - vec2(0.0, STORM_HIGH), 0.0)
+    });
+    storm.struck_at = tick;
+    events.push(Event::Strike { by: storm.by });
+}
+
+/// How high a tempest's cloud hangs over the ground it strikes.
+pub const STORM_HIGH: f32 = 34.0;
+
+/// The ring of a quake at its age: how far out it has run.
+pub fn quake_front(patch: &Patch) -> f32 {
+    patch.reach * (patch.age as f32 / patch.every.max(1) as f32).min(1.0)
+}
+
+/// A quake's ring runs on, and every zombie it reaches that it has not is
+/// hurt and stunned, from below; dust rises along it.
+fn quake_ring(world: &mut World, quake: &mut Patch) {
+    if quake.age > quake.every {
+        return;
+    }
+    let front = quake_front(quake);
+    let tick = world.tick;
+    if quake.age % 3 == 1 {
+        for point in 0..QUAKE_DUST {
+            let turn = point as f32 * std::f32::consts::TAU / QUAKE_DUST as f32;
+            let at = quake.pos + turned(vec2(front, 0.0), turn);
+            if !in_wall(world, at) {
+                let seed = quake.id.wrapping_add(quake.age * 16 + point);
+                world.bursts.push(Burst::new(SPIKE_DUST, at, tick, seed));
+            }
+        }
+    }
+    for index in 0..world.zombies.len() {
+        let zombie = &world.zombies[index];
+        if zombie.health == 0
+            || quake.struck.contains(&zombie.id)
+            || zombie.body.center().distance(quake.pos) > front
+        {
+            continue;
+        }
+        quake.struck.push(zombie.id);
+        zombies::stun(world, index, quake.stun, quake.big);
+        zombies::hurt(world, index, quake.damage, quake.by);
+    }
+}
+
+/// The puffs of dust round a quake's ring each time they rise.
+const QUAKE_DUST: u32 = 12;
+
+/// Whether `input` holds the ultimate's button: `b`, or the middle mouse
+/// button.
+pub fn holds_ultimate(input: &Input) -> bool {
+    input.b || input.mouse_middle
+}
+
+/// Every wizard that is up and holds an ultimate whose wait is over casts it
+/// on a press of its button: a press, not a hold, so the one that took a card
+/// or shut the codex casts nothing.
+pub fn cast_ultimates(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
+    for (seat, input) in held.iter().enumerate() {
+        let here = &world.seats[seat];
+        let Some(spell) = here.ultimate else {
+            continue;
+        };
+        let pressed = holds_ultimate(input) && !holds_ultimate(&world.prev[seat]);
+        if !pressed
+            || !here.in_play()
+            || here.wizard.down
+            || here.wizard.ultimate_wait > 0
+            || picks::card_up(world, seat)
+            || crate::codex::open(world, seat)
+        {
+            continue;
+        }
+        if !cast_one(world, seat, Slot::of(spell)) {
+            continue;
+        }
+        let tick = world.tick;
+        let hand = world.seats[seat].wizard.hand();
+        let sparks = Emitter {
+            count: 18,
+            life: 16,
+            ..spell.cast_sparks()
+        };
+        world
+            .bursts
+            .push(Burst::new(sparks, hand, tick, seat as u32 + 11));
+        let wait = world.tuning.spells.wait_of(spell).max(1);
+        let wizard = &mut world.seats[seat].wizard;
+        wizard.cast_spell = spell;
+        wizard.ultimate_wait = wait;
+        wizard.cast_show = CAST_SHOW;
+        events.push(Event::Cast {
+            by: seat as u32,
+            spell,
+        });
+    }
 }

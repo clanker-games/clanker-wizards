@@ -256,6 +256,9 @@ fn left_and_right_turn_the_page_and_up_and_down_choose_a_row() {
 
     // A new page starts at its top, and the pages and rows go round.
     press(&mut world, 0, 1, RIGHT);
+    assert_eq!(world.seats[0].codex.page, Page::Ultimates);
+    assert_eq!(world.seats[0].codex.row, 0);
+    press(&mut world, 0, 1, RIGHT);
     assert_eq!(world.seats[0].codex.page, Page::Upgrades);
     assert_eq!(world.seats[0].codex.row, 0);
     press(&mut world, 0, 1, UP);
@@ -267,11 +270,13 @@ fn left_and_right_turn_the_page_and_up_and_down_choose_a_row() {
     assert_eq!(world.seats[0].codex.row, 0);
     press(&mut world, 0, 1, LEFT);
     press(&mut world, 0, 1, LEFT);
+    press(&mut world, 0, 1, LEFT);
     assert_eq!(world.seats[0].codex.page, Page::Undead);
     press(&mut world, 0, 1, RIGHT);
     assert_eq!(world.seats[0].codex.page, Page::Spells);
 
     // Shut and opened again, it is where it was left.
+    press(&mut world, 0, 1, RIGHT);
     press(&mut world, 0, 1, RIGHT);
     press(&mut world, 0, 1, DOWN);
     press(&mut world, 0, 1, START);
@@ -418,6 +423,8 @@ fn every_spell_upgrade_boon_and_kind_has_its_row() {
     assert_eq!(names(Page::Upgrades), upgrades);
     let boons: Vec<&str> = Boon::ALL.into_iter().map(Boon::name).collect();
     assert_eq!(names(Page::Boons), boons);
+    let ultimates: Vec<&str> = Spell::ULTIMATES.into_iter().map(Spell::name).collect();
+    assert_eq!(names(Page::Ultimates), ultimates);
     // Every kind that comes in at a gate, and the lich.
     for kind in Kind::ALL.into_iter().chain([Kind::Lich]) {
         assert!(KINDS.contains(&kind), "{kind:?} has no row");
@@ -427,7 +434,7 @@ fn every_spell_upgrade_boon_and_kind_has_its_row() {
     for page in Page::ALL {
         for (row, name) in names(page).into_iter().enumerate() {
             assert!(
-                page == Page::Spells || lines(&world, 0, page, row)[0].starts_with(name),
+                page.spell(row).is_some() || lines(&world, 0, page, row)[0].starts_with(name),
                 "{page:?} {row}"
             );
             assert!(name.len() <= 12, "{name}");
@@ -923,10 +930,11 @@ fn the_show_starts_when_a_spell_is_chosen_and_goes_round() {
     assert_eq!(codex::staged(&world, 0).unwrap().tick, 0);
     run(&mut world, 5, inputs(1, Input::NONE));
     assert_eq!(codex::staged(&world, 0).unwrap().tick, 5);
-    // No stage on the other pages, and a new show on coming back.
-    press(&mut world, 0, 1, RIGHT);
-    assert!(codex::staged(&world, 0).is_none());
+    // No stage on the pages but those of spells, and a new show on coming
+    // back.
     press(&mut world, 0, 1, LEFT);
+    assert!(codex::staged(&world, 0).is_none());
+    press(&mut world, 0, 1, RIGHT);
     assert_eq!(codex::staged(&world, 0).unwrap().tick, 1);
     // Another seat's stage is its own, in its own robe.
     let mut world = quiet();
@@ -975,7 +983,7 @@ fn the_stage_is_drawn_in_its_window_and_the_match_under_the_pages_is_not() {
     // The spell's lines start under it.
     assert!(codex::detail_at(Page::Spells).y >= STAGE.bottom());
     // On another page there is no stage, and nothing of the match shows.
-    press(&mut world, 0, 1, RIGHT);
+    press(&mut world, 0, 1, LEFT);
     for kind in ["zombie", "wizard", "codex_stage"] {
         assert_eq!(count(&world, kind), 0, "{kind}");
     }

@@ -283,6 +283,13 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             figures.push((foot.y, order, Figure::Spike(foot, frame, lean)));
         }
     }
+    for patch in world.patches.iter().filter(|p| p.spell == crate::Spell::Quake) {
+        for (index, (at, frame, lean)) in fx::quake_spikes(patch).into_iter().enumerate() {
+            let foot = vec2(at.x.round(), at.y.round());
+            let order = patch.id.wrapping_mul(64).wrapping_add(index as u32);
+            figures.push((foot.y, order, Figure::Spike(foot, frame, lean)));
+        }
+    }
     figures.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     for (_, _, figure) in &figures {
         match *figure {
@@ -841,6 +848,9 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             d.rect_outline(square, glow).tag("slot", slot as u32);
             slot_ranks(d, at, &own.slots[slot], glow, slot as u32);
         }
+        if let Some(spell) = own.ultimate {
+            ultimate_square(world, own, spell, d);
+        }
     }
 
     // Under the arrows at the screen's edge, so none is hidden by it.
@@ -926,7 +936,71 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
-    BAR.draw(&BAR.fit(hints), d);
+    BAR.draw(&with_ultimate(hints, own.ultimate), d);
+}
+
+/// The bar's hints with the ultimate's after them, by its word or `ult`,
+/// only as it fits beside every slot's button: the bar drops the hint before
+/// the last when it runs short, and a slot's button is worth more than the
+/// ultimate's word, which its square on the HUD says.
+pub fn with_ultimate(hints: Vec<Hint>, ultimate: Option<crate::Spell>) -> Vec<Hint> {
+    let Some(spell) = ultimate else {
+        return BAR.fit(hints);
+    };
+    let keeps_slots = |fitted: &[Hint]| {
+        BUTTONS
+            .iter()
+            .all(|button| fitted.iter().any(|hint| hint.key == Some(*button)))
+    };
+    for word in [spell.word(), "ult"] {
+        let mut more = hints.clone();
+        more.push(Hint::key(ULTIMATE_KEY, word));
+        let fitted = BAR.fit(more);
+        if keeps_slots(&fitted) {
+            return fitted;
+        }
+    }
+    BAR.fit(hints)
+}
+
+/// The ultimate's button in the bar of keys.
+pub const ULTIMATE_KEY: &str = "X";
+
+/// Where the ultimate's square stands: apart from the three, larger.
+pub const ULTIMATE_SQUARE: Rect = Rect::new(56.0, 152.0, 14.0, 14.0);
+
+/// The seat's ultimate: a square in its glow that fills as it comes back,
+/// and once ready, a ring round it that pulses.
+fn ultimate_square(world: &World, own: &crate::wizards::Seat, spell: crate::Spell, d: &mut DrawList) {
+    let glow = fx::colors_of(spell);
+    let square = ULTIMATE_SQUARE;
+    let wait = world.tuning.spells.wait_of(spell).max(1);
+    let left = own.wizard.ultimate_wait as f32 / wait as f32;
+    let ready = own.wizard.ultimate_wait == 0;
+    d.rect(square, INK).tag("ultimate", 0);
+    let inside = square.h - 2.0;
+    let fill = (inside * (1.0 - left)).floor();
+    if fill >= 1.0 {
+        let color = if ready { glow[1] } else { DIM };
+        let at = Rect::new(square.x + 1.0, square.bottom() - 1.0 - fill, square.w - 2.0, fill);
+        d.rect(at, color).tag("ultimate", 1);
+    }
+    if ready {
+        d.rect(Rect::centered(square.center(), 4.0, 4.0), glow[3])
+            .tag("ultimate", 2);
+        let pulse = ((world.tick / 8) % 4) as f32;
+        let ring = Rect::new(
+            square.x - 1.0 - pulse * 0.5,
+            square.y - 1.0 - pulse * 0.5,
+            square.w + 2.0 + pulse,
+            square.h + 2.0 + pulse,
+        );
+        d.rect_outline(ring, glow[2].with_alpha(200 - 40 * pulse as u8))
+            .tag("ultimate_ready", 0);
+    }
+    d.rect_outline(square, glow[2]).tag("ultimate", 3);
+    d.text(vec2(square.right() + 3.0, square.y + 4.0), ULTIMATE_KEY, BONE)
+        .tag("ultimate", 4);
 }
 
 /// Whether the corner says how to open the codex: whenever no wave is on, and
@@ -1049,6 +1123,8 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
     let chosen = card.chosen_spell();
     let title = if chosen.is_some() {
         "LMB, RMB OR SPACE: WHICH SLOT".to_string()
+    } else if card.of_ultimates() {
+        "THE FARM IS HELD: AN ULTIMATE".to_string()
     } else if owed > 1 {
         format!("PICK ONE  ({owed} TO PICK)")
     } else {
@@ -1083,6 +1159,14 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
             Choice::Spell { spell } => {
                 (spell.says(), fx::colors_of(spell), None, "NEW SPELL", 0, 0)
             }
+            Choice::Ultimate { spell } => (
+                spell.says(),
+                fx::colors_of(spell),
+                Some("X"),
+                "ULTIMATE",
+                0,
+                0,
+            ),
         };
         let is_chosen = card.chosen == Some(index as u8);
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);

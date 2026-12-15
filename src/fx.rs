@@ -5,7 +5,10 @@
 use engine::prelude::*;
 use engine::trig;
 
-use crate::spells::{BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, Spell, Spikes};
+use crate::spells::{
+    BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, STORM_HIGH, Spell, Spikes,
+    quake_front,
+};
 use crate::view::{ARCANE, EARTH, FIRE, FROST, INK, STORM};
 use crate::wizards::HAND;
 use crate::{Kind, World, zombies};
@@ -200,8 +203,22 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 (patch.reach * 1.2 + flash, STORM[1])
             }
             Spell::Frost => (patch.reach * 1.3, FROST[0]),
+            Spell::Blizzard => (patch.reach * 1.1, FROST[0]),
+            Spell::Tempest => {
+                let since = tick.saturating_sub(patch.struck_at);
+                let flash = if patch.struck_at > 0 && since < 5 {
+                    24.0 - 4.0 * since as f32
+                } else {
+                    0.0
+                };
+                (patch.reach * 1.3 + flash, STORM[1])
+            }
+            Spell::Quake => {
+                let left = 1.0 - patch.age as f32 / patch.life.max(1) as f32;
+                (quake_front(patch) + 12.0 * left, EARTH[1])
+            }
             // A pull draws its light in as it goes, to the throw's edge.
-            Spell::Nova => {
+            Spell::Nova | Spell::Rift => {
                 let t = patch.age as f32 / patch.life.max(1) as f32;
                 (
                     patch.pull_reach + (patch.reach - patch.pull_reach) * t,
@@ -252,6 +269,13 @@ pub fn lights(d: &mut DrawList, world: &World) {
     }
     for orb in &world.orbs {
         let pulse = [0.0, 2.0, 3.0, 2.0][((orb.age / 4) % 4) as usize];
+        if orb.spell == Spell::Meteor {
+            d.light(meteor_at(orb), 34.0 + pulse * 2.0, FIRE[1])
+                .bands(4)
+                .dither()
+                .tag("orb_light", orb.id);
+            continue;
+        }
         d.light(orb.pos(), 18.0 + pulse, colors_of(orb.spell)[1])
             .bands(4)
             .dither()
@@ -291,6 +315,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
             Spell::Thunder => thunderhead(d, patch, tick),
             Spell::Frost => ice_patch(d, patch, tick),
             Spell::Nova => pull_ring(d, patch),
+            Spell::Blizzard => snow(d, patch, tick),
+            Spell::Tempest => tempest(d, patch, tick),
+            Spell::Rift => rift(d, patch, tick),
+            Spell::Quake => quake(d, patch),
             _ => fire_patch(d, patch, tick),
         }
     }
@@ -440,6 +468,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
         if orb.spell == Spell::Thunder {
             storm_orb(d, orb, tick);
+            continue;
+        }
+        if orb.spell == Spell::Meteor {
+            meteor(d, orb, tick);
             continue;
         }
         let at = orb.pos();
@@ -616,6 +648,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
 
     // Over the head of one that is stunned, three motes that turn round it.
     for zombie in &world.zombies {
+        if zombie.frozen > 0 {
+            ice_on(d, zombie, tick);
+            continue;
+        }
         if zombie.stun == 0 {
             continue;
         }
@@ -1140,5 +1176,230 @@ fn holy_ground(d: &mut DrawList, patch: &Patch) {
         d.rect(Rect::centered(at, 2.0, 2.0), ARCANE[3].with_alpha(alpha))
             .blend(Blend::Add)
             .tag("holy_rune", rune);
+    }
+}
+
+/// How high over the ground a meteor starts its fall, and how far to the
+/// left of where it lands, so it comes in at a slant.
+pub const METEOR_HIGH: f32 = 150.0;
+pub const METEOR_SLANT: f32 = 0.4;
+
+/// Where a meteor is in the air as drawn: falling at a slant onto where it
+/// lands, faster as it comes.
+pub fn meteor_at(orb: &Orb) -> Vec2 {
+    let t = orb.t();
+    let up = (1.0 - t * t) * METEOR_HIGH;
+    orb.to - vec2(up * METEOR_SLANT, up)
+}
+
+/// A meteor: a glowing rock with a long tail of fire behind it, and its
+/// shadow on the ground under where it will land, growing as it comes.
+fn meteor(d: &mut DrawList, orb: &Orb, tick: u32) {
+    let at = meteor_at(orb);
+    let back = vec2(METEOR_SLANT, 1.0).normalized();
+    for step in 1..=14u32 {
+        let left = 1.0 - step as f32 / 15.0;
+        let jitter = (wobble(tick / 2 + step, orb.id) % 3) as f32 - 1.0;
+        let along = at + back * (step as f32 * 3.0) + vec2(jitter, 0.0);
+        let size = (4.0 * left).max(1.0);
+        d.rect(Rect::centered(along, size, size), cool(&FIRE, left))
+            .blend(Blend::Add)
+            .tag("meteor", orb.id);
+    }
+    d.circle(at, 5.0, FIRE[1])
+        .blend(Blend::Add)
+        .tag("meteor", orb.id);
+    d.circle(at, 3.5, Color::hex(0x5a3a2a)).tag("meteor", orb.id);
+    d.circle(at - vec2(1.0, 1.0), 1.5, FIRE[3])
+        .blend(Blend::Add)
+        .tag("meteor", orb.id);
+    let t = orb.t();
+    d.stroke(
+        &ring(orb.to, orb.reach * t, orb.reach * 0.55 * t, 24),
+        1.0,
+        FIRE[2].with_alpha((80.0 + 150.0 * t) as u8),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("meteor_mark", orb.id);
+}
+
+/// A blizzard's snow: flakes that blow round where it was cast and fall,
+/// fewer as it ends, inside a pale ring.
+fn snow(d: &mut DrawList, patch: &Patch, tick: u32) {
+    let left = patch.left();
+    let flakes = (40.0 * left.min(0.5) * 2.0) as u32;
+    for flake in 0..flakes {
+        let seed = wobble(flake, patch.id);
+        let angle = (seed % 628) as f32 / 100.0 + tick as f32 * 0.03;
+        let far = patch.reach * ((seed >> 10) % 100) as f32 / 100.0;
+        let (sin, cos) = trig::sin_cos(angle);
+        let fall = ((tick + seed) % 24) as f32;
+        let at = patch.pos + vec2(cos * far, sin * far * 0.55 - 12.0 + fall);
+        let color = if (seed >> 3).is_multiple_of(3) { FROST[3] } else { FROST[2] };
+        d.rect(Rect::centered(at, 1.0, 1.0), color.with_alpha(220))
+            .blend(Blend::Add)
+            .tag("snow", patch.id);
+    }
+    d.stroke(
+        &ring(patch.pos, patch.reach, patch.reach * 0.55, 32),
+        1.0,
+        FROST[0].with_alpha((90.0 * left.min(0.3) / 0.3) as u8),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("snow_ring", patch.id);
+}
+
+/// A tempest: a wide, dark cloud over the ground it strikes, churning, its
+/// belly lit as it strikes.
+fn tempest(d: &mut DrawList, storm: &Patch, tick: u32) {
+    let left = storm.left().min(0.15) / 0.15;
+    let top = storm.pos - vec2(0.0, STORM_HIGH);
+    let since = tick.saturating_sub(storm.struck_at);
+    let lit = storm.struck_at > 0 && since < 5;
+    d.stroke(
+        &ring(storm.pos, storm.reach, storm.reach * 0.55, 32),
+        1.0,
+        STORM[0].with_alpha((70.0 * left) as u8),
+    )
+    .closed()
+    .tag("tempest_ring", storm.id);
+    for puff in 0..11u32 {
+        let seed = wobble(puff, storm.id);
+        let x = (puff as f32 - 5.0) * 5.0;
+        let y = ((seed % 5) as f32 - 2.0) * 1.5;
+        let drift = ((wobble(tick / 16 + puff, storm.id) % 3) as f32 - 1.0) * 0.7;
+        let r = (4.0 + (seed >> 4) as f32 % 4.0) * left.max(0.3);
+        let at = top + vec2(x + drift, y);
+        d.circle(at, r, CLOUD[0]).tag("cloud", storm.id);
+        d.circle(at - vec2(0.5, 1.0), (r - 1.0).max(0.5), CLOUD[1])
+            .tag("cloud", storm.id);
+    }
+    let belly = if lit { STORM[2] } else { STORM[0] };
+    d.rect(
+        Rect::centered(top + vec2(0.0, 6.0), 44.0 * left.max(0.3), 1.0),
+        belly.with_alpha(if lit { 240 } else { 110 }),
+    )
+    .blend(Blend::Add)
+    .tag("cloud_belly", storm.id);
+}
+
+/// A rift: a tear of violet light that swirls and draws motes in from its
+/// edge, brighter as it is about to blow.
+fn rift(d: &mut DrawList, patch: &Patch, tick: u32) {
+    let t = patch.age as f32 / patch.life.max(1) as f32;
+    let size = 4.0 + 5.0 * t;
+    for mote in 0..18u32 {
+        let seed = wobble(mote, patch.id);
+        let start = (seed % 628) as f32 / 100.0;
+        let phase = ((tick + seed) % 30) as f32 / 30.0;
+        let far = patch.pull_reach * (1.0 - phase);
+        let (sin, cos) = trig::sin_cos(start + phase * 2.5);
+        let at = patch.pos + vec2(cos * far, sin * far * 0.55);
+        d.rect(Rect::centered(at, 1.0, 1.0), cool(&ARCANE, phase))
+            .blend(Blend::Add)
+            .tag("rift", patch.id);
+    }
+    d.stroke(
+        &ring(patch.pos, patch.pull_reach, patch.pull_reach * 0.55, 32),
+        1.0,
+        ARCANE[0].with_alpha((40.0 + 60.0 * t) as u8),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("rift_ring", patch.id);
+    d.circle(patch.pos, size + 2.0, ARCANE[0])
+        .blend(Blend::Add)
+        .tag("rift", patch.id);
+    d.circle(patch.pos, size, INK).tag("rift", patch.id);
+    d.stroke(&ring(patch.pos, size, size, 16), 1.0, ARCANE[2])
+        .closed()
+        .blend(Blend::Add)
+        .tag("rift", patch.id);
+    d.rect(Rect::centered(patch.pos, 1.0, 1.0), ARCANE[3])
+        .tag("rift", patch.id);
+}
+
+/// A quake: its ring of broken ground running out, an amber seam with the
+/// light of the earth under it, fading as the ground settles.
+fn quake(d: &mut DrawList, patch: &Patch) {
+    let front = quake_front(patch);
+    let left = 1.0 - patch.age as f32 / patch.life.max(1) as f32;
+    if front < 1.0 {
+        return;
+    }
+    let rising = patch.age <= patch.every;
+    let color = if rising { EARTH[2] } else { EARTH[1] };
+    let points = ring(patch.pos, front, front * 0.55, 40);
+    let jagged: Vec<Vec2> = points
+        .iter()
+        .enumerate()
+        .map(|(index, at)| {
+            let jag = (wobble(index as u32, patch.id) % 3) as f32 - 1.0;
+            *at + vec2(0.0, jag)
+        })
+        .collect();
+    d.stroke(&jagged, 1.0, color.with_alpha((60.0 + 180.0 * left) as u8))
+        .closed()
+        .blend(Blend::Add)
+        .tag("quake", patch.id);
+}
+
+/// The spikes a quake throws up round its ring: where each stands, its frame
+/// and which way it leans, once the ring has passed under it.
+pub fn quake_spikes(patch: &Patch) -> Vec<(Vec2, u32, bool)> {
+    let front = quake_front(patch);
+    let mut spikes = Vec::new();
+    for index in 0..QUAKE_SPIKES {
+        let seed = wobble(index, patch.id);
+        let angle = (index as f32 + (seed % 50) as f32 / 100.0) * std::f32::consts::TAU
+            / QUAKE_SPIKES as f32;
+        let far = patch.reach * (0.4 + ((seed >> 8) % 55) as f32 / 100.0);
+        if far > front {
+            continue;
+        }
+        let up = (far / patch.reach.max(1.0) * patch.every as f32).ceil() as u32;
+        let since = patch.age.saturating_sub(up);
+        let frame = if patch.age + 10 >= patch.life {
+            3
+        } else if since < 2 {
+            0
+        } else if since < 4 {
+            1
+        } else {
+            2
+        };
+        let (sin, cos) = trig::sin_cos(angle);
+        let at = patch.pos + vec2(cos * far, sin * far * 0.55 + SPIKE_GROUND);
+        spikes.push((at, frame, (seed >> 3).is_multiple_of(2)));
+    }
+    spikes
+}
+
+/// The spikes round a quake's ring.
+const QUAKE_SPIKES: u32 = 16;
+
+/// A zombie frozen by a blizzard: a pale sheen of ice over it, and a glint
+/// that runs down it.
+fn ice_on(d: &mut DrawList, zombie: &zombies::Zombie, tick: u32) {
+    let feet = zombie.feet();
+    let (w, h) = (zombie.kind.width() as f32, zombie.kind.height() as f32);
+    let body = Rect::new(feet.x - w / 2.0, feet.y - h, w, h);
+    d.rect(body, FROST[0].with_alpha(45))
+        .blend(Blend::Add)
+        .tag("frozen", zombie.id);
+    // Rime on its head and shoulders, and ice at its feet.
+    d.rect(Rect::new(body.x + 1.0, body.y, w - 2.0, 1.0), FROST[2].with_alpha(160))
+        .blend(Blend::Add)
+        .tag("frozen", zombie.id);
+    d.rect(Rect::new(body.x - 1.0, feet.y - 1.0, w + 2.0, 1.0), FROST[1].with_alpha(150))
+        .blend(Blend::Add)
+        .tag("frozen", zombie.id);
+    let glint = ((tick / 3 + zombie.id) % (h as u32 + 12)) as f32;
+    if glint < h {
+        d.rect(Rect::new(body.x + 1.0, body.y + glint, 1.0, 1.0), FROST[3])
+            .blend(Blend::Add)
+            .tag("frozen", zombie.id);
     }
 }

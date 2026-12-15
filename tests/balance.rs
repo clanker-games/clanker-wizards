@@ -88,7 +88,7 @@ fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
         },
         Choice::Boon { boon: Boon::Heart } => 2,
         Choice::Boon { .. } => 1,
-        Choice::Spell { .. } => 0,
+        Choice::Spell { .. } | Choice::Ultimate { .. } => 0,
     };
     (0..card.choices.len())
         .max_by_key(|&panel| (worth(&card.choices[panel]), std::cmp::Reverse(panel)))
@@ -307,6 +307,15 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         input.mouse_left = press[0];
         input.mouse_right = press[1];
         input.a = press[2];
+        // The ultimate, once ready, when a crowd is close or one is on it:
+        // a press, so it lets go of the button the step after.
+        let close = world
+            .zombies
+            .iter()
+            .filter(|zombie| zombie.body.center().distance(me) < 70.0)
+            .count();
+        let ready = here.ultimate.is_some() && wizard.ultimate_wait == 0;
+        input.b = ready && !prev.b && (close >= 6 || danger < 20.0);
     }
     input
 }

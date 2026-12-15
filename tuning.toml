@@ -195,6 +195,73 @@ burn = 45
 steps = 120
 wait = 90
 
+# The ultimates (design.md, "The ultimates"): a seat's fourth spell, chosen
+# when the farm is held, cast by X or the middle mouse button, each on a long
+# wait of its own. No upgrade fits them.
+#
+# The meteor: lobbed onto the pointer, it falls for a second, then hurts all
+# round where it lands from above, throws them out, sets them burning and
+# leaves the ground burning.
+[spells.meteor]
+damage = 160
+reach = 40.0
+range = 220.0
+flight = 54
+burn = 180
+push = 150.0
+patch_reach = 30.0
+patch_steps = 360
+patch_damage = 10
+patch_every = 30
+wait = 2700
+
+# The blizzard: all round the wizard frozen for three seconds (brutes and
+# knights half, the lich not) and hurt, and snow left for five that slows.
+[spells.blizzard]
+damage = 40
+reach = 84.0
+freeze = 180
+big = 0.5
+snow_steps = 300
+slow_steps = 60
+slow = 0.5
+wait = 2700
+
+# The tempest: a storm over the pointer for three seconds, a strike on one
+# zombie under it at random every eight steps, from above.
+[spells.tempest]
+range = 220.0
+reach = 60.0
+steps = 180
+every = 8
+damage = 55
+wait = 2100
+
+# The rift: a tear on the pointer that drags in every zombie near for a
+# second and a half, hurting them, then blows them out.
+[spells.rift]
+range = 200.0
+pull_reach = 96.0
+pull = 120.0
+steps = 96
+tick = 10
+every = 12
+reach = 40.0
+damage = 90
+push = 170.0
+wait = 2400
+
+# The quake: a ring of broken ground runs out from the wizard, hurting and
+# stunning each zombie it passes under (brutes and knights half, the lich
+# not).
+[spells.quake]
+reach = 90.0
+rise = 24
+damage = 70
+stun = 150
+big = 0.5
+wait = 1800
+
 [zombie]
 health = 40
 speed = 22.0
@@ -339,6 +406,10 @@ spell_weight = 2
 # A spell's own upgrade (a firebolt's burst, a frost orb's rime, a nova's
 # pull) is dealt once its slot holds this many ranks.
 own_from = 2
+# The chapter whose coming brings each seat a card of three ultimates: dealt
+# in the breather after the chapter before it is held, so 1 is when the farm
+# is. A seat without one is dealt it in a breather from then on.
+ultimate_from = 1
 
 # Each upgrade: what a rank adds as a share of the spell's own number, the
 # most ranks a slot may hold, and how often it is dealt against the others.

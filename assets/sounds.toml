@@ -791,6 +791,197 @@ preset = "crack"
 pitch = 0.6
 level = 0.25
 
+# The ultimates. The meteor's cast: a high whistle that falls as the rock
+# comes down, with a roar of fire growing under it.
+[meteor]
+energy = -26.0
+seed = 61
+
+[[meteor.layer]]            # the whistle of the fall
+kind = "noise"
+filter = "band"
+hz = [2400, 600]
+sweep = 0.9
+glide = "line"
+q = 8.0
+attack = 0.05
+decay = 0.4
+seconds = 0.9
+level = 0.6
+
+[[meteor.layer]]            # the fire coming
+kind = "noise"
+filter = "band"
+hz = [600, 250]
+sweep = 0.9
+glide = "line"
+q = 0.8
+rise = 0.8
+decay = 0.1
+seconds = 0.9
+level = 0.7
+
+# The meteor lands: a great boom, the ground thrown up, and a long rumble,
+# heard by all.
+[meteor_land]
+energy = -20.0
+seed = 62
+echo = [[0.3, 0.3, 400]]
+
+[[meteor_land.layer]]       # the boom
+kind = "thump"
+hz = [80, 35]
+decay = 0.18
+seconds = 1.0
+level = 0.12
+
+[[meteor_land.layer]]       # the blast
+kind = "noise"
+filter = "low"
+hz = [2600, 180]
+sweep = 0.25
+decay = 0.3
+seconds = 1.2
+
+[[meteor_land.layer]]       # stones falling back
+kind = "grains"
+count = 16
+over = 0.8
+hz = [300, 1400]
+q = 2.0
+decay = 0.01
+each = [0.2, 0.7]
+fade = 0.4
+
+# The blizzard: a gust that howls up and dies, and ice cracking all round.
+[blizzard]
+energy = -24.0
+seed = 63
+
+[[blizzard.layer]]          # the gust
+kind = "noise"
+filter = "band"
+hz = [900, 1600]
+sweep = 0.5
+glide = "line"
+q = 3.0
+rise = 0.15
+decay = 0.4
+seconds = 1.2
+
+[[blizzard.layer]]          # the ice
+kind = "grains"
+count = 14
+over = 0.3
+hz = [2500, 6000]
+decay = 0.004
+each = [0.3, 0.9]
+
+[[blizzard.layer]]          # the freeze
+preset = "crack"
+pitch = 1.3
+level = 0.3
+
+# The tempest gathering: a low roll of thunder that grows; its strikes are
+# the thunderhead's.
+[tempest]
+energy = -23.0
+seed = 64
+echo = [[0.35, 0.3, 500]]
+
+[[tempest.layer]]           # the roll
+kind = "noise"
+filter = "low"
+hz = [300, 900]
+sweep = 0.6
+attack = 0.3
+decay = 0.4
+seconds = 1.2
+
+[[tempest.layer]]           # the rumble in it
+kind = "grains"
+count = 10
+over = 1.0
+hz = [90, 300]
+decay = 0.05
+each = [0.4, 1.0]
+
+# The rift opening: air drawn in, rising, with a hum under it.
+[rift]
+energy = -26.0
+seed = 65
+
+[[rift.layer]]              # the drawing in
+kind = "noise"
+filter = "band"
+hz = [250, 1200]
+sweep = 1.3
+glide = "line"
+q = 2.0
+rise = 1.2
+decay = 0.05
+seconds = 1.4
+
+[[rift.layer]]              # the hum
+kind = "modes"
+hz = 110
+modes = [[1.0, 1.0, 0.6], [1.5, 0.5, 0.4], [2.02, 0.3, 0.3]]
+attack = 0.2
+seconds = 1.4
+level = 0.08
+
+# The rift blows: the air let go, a deep boom, heard by all.
+[rift_burst]
+energy = -23.0
+seed = 66
+
+[[rift_burst.layer]]        # the air let go
+kind = "noise"
+filter = "low"
+hz = [3000, 250]
+sweep = 0.1
+decay = 0.15
+seconds = 0.6
+
+[[rift_burst.layer]]        # the boom
+kind = "thump"
+hz = [100, 45]
+decay = 0.12
+seconds = 0.7
+level = 0.1
+
+# The quake: the ground breaking and a deep rumble that runs out and dies,
+# stones cracking in it.
+[quake]
+energy = -21.0
+seed = 67
+
+[[quake.layer]]             # the rumble
+kind = "noise"
+filter = "low"
+hz = [500, 120]
+sweep = 0.6
+attack = 0.02
+decay = 0.4
+seconds = 1.0
+
+[[quake.layer]]             # the thump
+kind = "thump"
+hz = [70, 35]
+decay = 0.2
+seconds = 0.8
+level = 0.12
+
+[[quake.layer]]             # stone breaking
+kind = "grains"
+count = 18
+over = 0.4
+hz = [400, 1600]
+q = 2.0
+decay = 0.006
+each = [0.3, 0.9]
+fade = 0.2
+
 # A puff of a breath of fire, heard again with each puff while it is held,
 # each running into the next: the flame's soft roar, low, and a crackle in it.
 # Quiet, since it comes ten times a second.

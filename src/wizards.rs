@@ -61,6 +61,11 @@ pub struct Seat {
     /// Its codex: open on its picture or not, and the page it is on.
     #[serde(default)]
     pub codex: Codex,
+    /// The ultimate it chose this run, if it has: one of
+    /// [`Spell::ULTIMATES`], cast by `b` or the middle mouse button. The
+    /// seat's, as its slots are.
+    #[serde(default)]
+    pub ultimate: Option<Spell>,
     pub wizard: Wizard,
 }
 
@@ -80,6 +85,7 @@ impl Default for Seat {
             stood_up: 0,
             left_down: false,
             codex: Codex::default(),
+            ultimate: None,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -148,6 +154,10 @@ pub struct Wizard {
     /// breathing: the breath ends at `[spells.breath] steps`.
     #[serde(default)]
     pub breath: [u32; SLOTS],
+    /// Steps until its seat's ultimate may be cast again: 0, ready. A new
+    /// wizard, as each chapter brings in, has it ready.
+    #[serde(default)]
+    pub ultimate_wait: u32,
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -185,6 +195,7 @@ impl Wizard {
             ward: None,
             shake: 0,
             breath: [0; SLOTS],
+            ultimate_wait: 0,
         }
     }
 
@@ -329,6 +340,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         for wait in &mut wizard.waits {
             *wait = wait.saturating_sub(1);
         }
+        wizard.ultimate_wait = wizard.ultimate_wait.saturating_sub(1);
         wizard.guard = wizard.guard.saturating_sub(1);
         // After the camera was read for the pointer: the view drawn before
         // this step shook as much as the camera above did.

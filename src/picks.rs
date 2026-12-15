@@ -93,6 +93,10 @@ impl Upgrade {
 
     /// Whether it may go on `spell`.
     pub fn fits(self, spell: Spell) -> bool {
+        // An ultimate is the tuning's alone, the same for every wizard.
+        if spell.ultimate() {
+            return false;
+        }
         match self {
             Upgrade::Power => spell.hurts(),
             Upgrade::QuickHands => true,
@@ -208,6 +212,8 @@ pub enum Choice {
     Boon { boon: Boon },
     /// A spell the seat does not hold, for the slot its player says.
     Spell { spell: Spell },
+    /// An ultimate, the seat's for the run: one of [`Spell::ULTIMATES`].
+    Ultimate { spell: Spell },
 }
 
 impl Choice {
@@ -216,7 +222,7 @@ impl Choice {
         match self {
             Choice::Upgrade { upgrade, .. } => upgrade.name(),
             Choice::Boon { boon } => boon.name(),
-            Choice::Spell { spell } => spell.name(),
+            Choice::Spell { spell } | Choice::Ultimate { spell } => spell.name(),
         }
     }
 }
@@ -243,6 +249,11 @@ pub struct Card {
 
 impl Card {
     /// The new spell chosen and waiting for a slot, if one is.
+    /// Whether it is a card of ultimates.
+    pub fn of_ultimates(&self) -> bool {
+        matches!(self.choices.first(), Some(Choice::Ultimate { .. }))
+    }
+
     pub fn chosen_spell(&self) -> Option<Spell> {
         let index = usize::from(self.chosen?);
         match self.choices.get(index)? {
@@ -378,6 +389,15 @@ pub struct PicksTuning {
     pub spell_weight: u32,
     /// The ranks a slot holds before its spell's own upgrade is dealt.
     pub own_from: u32,
+    /// The chapter whose start brings each seat a card of ultimates, dealt in
+    /// the breather before the way to it opens. A replay made before the
+    /// ultimates has none: it is never.
+    #[serde(default = "never")]
+    pub ultimate_from: u32,
+}
+
+fn never() -> u32 {
+    u32::MAX
 }
 
 /// What a slot's ranks make of its spell's numbers.
@@ -450,9 +470,22 @@ pub fn card_up(world: &World, seat: usize) -> bool {
     world.waves.phase == Phase::Breather && slot.in_play() && slot.card.is_some()
 }
 
-/// Whether any wizard in play still owes a pick, which holds the breather.
+/// Whether seat `seat` is owed its ultimate: it has none, and the team has
+/// held the chapters before `[picks] ultimate_from`, or is in the breather
+/// after the last wave of the one before it.
+pub fn owes_ultimate(world: &World, seat: usize) -> bool {
+    let from = world.tuning.picks.ultimate_from;
+    world.seats[seat].ultimate.is_none()
+        && (world.chapter >= from
+            || (world.chapter.saturating_add(1) == from && crate::chapters::done(world)))
+}
+
+/// Whether any wizard in play still owes a pick or its ultimate, which holds
+/// the breather.
 pub fn anyone_owes(world: &World) -> bool {
-    world.in_play().any(|(seat, _)| owed(world, seat) > 0)
+    world
+        .in_play()
+        .any(|(seat, _)| owed(world, seat) > 0 || owes_ultimate(world, seat))
 }
 
 /// The panel under `pointer` on a card of `count` choices.
@@ -552,9 +585,47 @@ fn draw_card(world: &mut World, seat: usize) -> Card {
     }
 }
 
-/// In a breather, every seat in play that owes a pick and has no card is
-/// dealt one, in the order of the seats. A seat that owes but could be dealt
-/// nothing has the pick made for it, empty.
+/// A card of ultimates for seat `seat`, from the world's `Rng`: three of
+/// them, none that a teammate holds or has on its card while there are three
+/// others, so a team spreads out.
+fn draw_ultimates(world: &mut World, seat: usize) -> Card {
+    let taken: Vec<Spell> = (0..SEATS)
+        .filter(|other| *other != seat && world.seats[*other].here)
+        .flat_map(|other| {
+            let on_card = world.seats[other]
+                .card
+                .iter()
+                .flat_map(|card| card.choices.iter())
+                .filter_map(|choice| match choice {
+                    Choice::Ultimate { spell } => Some(*spell),
+                    _ => None,
+                });
+            world.seats[other].ultimate.into_iter().chain(on_card)
+        })
+        .collect();
+    let mut could: Vec<Spell> = Spell::ULTIMATES.to_vec();
+    let fresh: Vec<Spell> = could
+        .iter()
+        .copied()
+        .filter(|spell| !taken.contains(spell))
+        .collect();
+    if fresh.len() >= CHOICES {
+        could = fresh;
+    }
+    let mut choices = Vec::new();
+    while choices.len() < CHOICES && !could.is_empty() {
+        let spell = could.remove(world.rng.index(could.len()));
+        choices.push(Choice::Ultimate { spell });
+    }
+    Card {
+        choices,
+        chosen: None,
+    }
+}
+
+/// In a breather, every seat in play that owes its ultimate or a pick and has
+/// no card is dealt one, in the order of the seats: the ultimate first. A
+/// seat that owes but could be dealt nothing has the pick made for it, empty.
 pub fn deal(world: &mut World) {
     if world.waves.phase != Phase::Breather {
         return;
@@ -562,6 +633,11 @@ pub fn deal(world: &mut World) {
     for seat in 0..SEATS {
         let slot = &world.seats[seat];
         if !slot.in_play() || slot.card.is_some() {
+            continue;
+        }
+        if owes_ultimate(world, seat) {
+            let card = draw_ultimates(world, seat);
+            world.seats[seat].card = Some(card);
             continue;
         }
         while owed(world, seat) > 0 && world.seats[seat].card.is_none() {
@@ -623,7 +699,10 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         apply(world, seat, choice, slot);
         let seated = &mut world.seats[seat];
         seated.card = None;
-        seated.picked += 1;
+        // The ultimate is no pick: the level is owed in picks as before.
+        if !matches!(choice, Choice::Ultimate { .. }) {
+            seated.picked += 1;
+        }
         seated.took = Some(Took {
             choice,
             tick: world.tick,
@@ -650,6 +729,10 @@ fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
             let rank = &mut world.seats[seat].slots[slot as usize % SLOTS].ranks[upgrade.index()];
             *rank = (*rank + 1).min(most);
         }
+        Choice::Ultimate { spell } => {
+            world.seats[seat].ultimate = Some(spell);
+            world.seats[seat].wizard.ultimate_wait = 0;
+        }
         Choice::Boon { boon } => {
             let most = world.tuning.upgrades.of_boon(boon).most;
             let rank = &mut world.seats[seat].boons[boon.index()];
@@ -670,6 +753,7 @@ pub fn forget(world: &mut World) {
         seat.boons = [0; BOONS];
         seat.picked = 0;
         seat.card = None;
+        seat.ultimate = None;
         seat.took = None;
         seat.downed = 0;
         seat.stood_up = 0;

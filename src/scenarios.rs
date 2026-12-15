@@ -20,6 +20,12 @@ pub const STARTS: &[&str] = &[
     "keep",
     "last_spells",
     "sweeps",
+    "ultimate_card",
+    "meteor",
+    "blizzard",
+    "tempest",
+    "rift",
+    "quake",
     "way",
     "at_way",
     "town",
@@ -93,6 +99,10 @@ pub fn build(world: &mut World, name: &str) {
             for (seat, hand) in hands.iter().enumerate() {
                 world.seats[seat].slots = hand.map(crate::Slot::of);
             }
+            let ultimates = [Meteor, Tempest, Rift, Quake];
+            for (seat, ultimate) in ultimates.into_iter().enumerate() {
+                world.seats[seat].ultimate = Some(ultimate);
+            }
             rank_up(world);
         }
         // The crowd, with every wizard's spells at the most of every upgrade
@@ -151,6 +161,32 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Breath),
                 crate::Slot::of(crate::Spell::Nova),
             ];
+        }
+        // Two wizards in the breather after the farm's last wave, each dealt
+        // its card of ultimates: for screenshots of the card.
+        "ultimate_card" => {
+            wizards::bring_in(world, 1);
+            held_farm(world);
+            world.seats[0].picked -= 1;
+            world.seats[1].picked -= 1;
+            world.waves.phase = Phase::Breather;
+            world.waves.timer = world.tuning.waves.breather;
+            picks::deal(world);
+        }
+        // The keep's crowd, with seat 0 holding that ultimate and seat 1
+        // another: for screenshots of each.
+        name if crate::Spell::ULTIMATES
+            .iter()
+            .any(|spell| spell.word() == name) =>
+        {
+            build(world, "keep");
+            let named = |word: &str| {
+                crate::Spell::ULTIMATES
+                    .into_iter()
+                    .find(|spell| spell.word() == word)
+            };
+            world.seats[0].ultimate = named(name);
+            world.seats[1].ultimate = named(if name == "blizzard" { "quake" } else { "blizzard" });
         }
         // Two wizards, the farm's waves held and the way to town open: for
         // screenshots of the open gate and the arrow that points to it.

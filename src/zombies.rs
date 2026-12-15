@@ -296,6 +296,9 @@ pub struct Zombie {
     /// spits, though a spell may still throw it.
     #[serde(default)]
     pub stun: u32,
+    /// Steps left of a freeze, a blizzard's: a stun that stands it in ice.
+    #[serde(default)]
+    pub frozen: u32,
 }
 
 impl Zombie {
@@ -331,6 +334,7 @@ impl Zombie {
             casts: 0,
             raise: 0,
             stun: 0,
+            frozen: 0,
         }
     }
 
@@ -412,6 +416,16 @@ pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
         _ => steps,
     };
     zombie.stun = zombie.stun.max(steps);
+}
+
+/// A blizzard freezes zombie `index` for `steps`: a stun, as [`stun`] gives
+/// it, that stands it in ice for as long.
+pub fn freeze(world: &mut World, index: usize, steps: u32, big: f32) {
+    stun(world, index, steps, big);
+    let zombie = &mut world.zombies[index];
+    if zombie.stun > 0 {
+        zombie.frozen = zombie.stun;
+    }
 }
 
 /// Seat `by` sets zombie `index` burning for `steps`, or longer if it burns
@@ -518,6 +532,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.slow = zombie.slow.saturating_sub(1);
         zombie.flash = zombie.flash.saturating_sub(1);
         zombie.stun = zombie.stun.saturating_sub(1);
+        zombie.frozen = zombie.frozen.saturating_sub(1).min(zombie.stun);
     }
 
     // A knight's armor that took a hit this step rings, once a step for each

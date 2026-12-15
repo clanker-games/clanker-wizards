@@ -123,6 +123,102 @@ pub struct SpellsTuning {
     pub spikes: SpikesTuning,
     #[serde(default)]
     pub breath: BreathTuning,
+    /// The ultimates, which a replay made before them has none of: no seat
+    /// there is dealt one (`[picks] ultimate_from`).
+    #[serde(default)]
+    pub meteor: MeteorTuning,
+    #[serde(default)]
+    pub blizzard: BlizzardTuning,
+    #[serde(default)]
+    pub tempest: TempestTuning,
+    #[serde(default)]
+    pub rift: RiftTuning,
+    #[serde(default)]
+    pub quake: QuakeTuning,
+}
+
+/// The meteor: thrown no farther than `range`, it falls for `flight` steps,
+/// then hurts all in `reach` by `damage` from above, throws them outward at
+/// `push` and sets them burning for `burn`; it leaves fire of `patch_reach`
+/// for `patch_steps` that hurts by `patch_damage` every `patch_every`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MeteorTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub flight: u32,
+    pub burn: u32,
+    pub push: f32,
+    pub patch_reach: f32,
+    pub patch_steps: u32,
+    pub patch_damage: u32,
+    pub patch_every: u32,
+    pub wait: u32,
+}
+
+/// The blizzard: all in `reach` of the wizard are hurt by `damage` and frozen
+/// for `freeze` steps (a brute or a knight `big` of it, the lich not); the
+/// snow it leaves lasts `snow_steps` and slows what stands in it to `slow` of
+/// its speed for `slow_steps`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlizzardTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub freeze: u32,
+    pub big: f32,
+    pub snow_steps: u32,
+    pub slow_steps: u32,
+    pub slow: f32,
+    pub wait: u32,
+}
+
+/// The tempest: a storm of `reach` no farther than `range`, lasting `steps`,
+/// that strikes one zombie under it at random every `every` steps, by
+/// `damage`, from above.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TempestTuning {
+    pub range: f32,
+    pub reach: f32,
+    pub steps: u32,
+    pub every: u32,
+    pub damage: u32,
+    pub wait: u32,
+}
+
+/// The rift: a tear no farther than `range` that drags every zombie in
+/// `pull_reach` toward it at `pull` pixels a second for `steps`, hurting
+/// them by `tick` every `every`; then all in `reach` are hurt by `damage` and
+/// thrown out at `push`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiftTuning {
+    pub range: f32,
+    pub pull_reach: f32,
+    pub pull: f32,
+    pub steps: u32,
+    pub tick: u32,
+    pub every: u32,
+    pub reach: f32,
+    pub damage: u32,
+    pub push: f32,
+    pub wait: u32,
+}
+
+/// The quake: a ring that runs out from the wizard to `reach` in `rise`
+/// steps, hurting each zombie it passes under by `damage` and stunning it for
+/// `stun` (a brute or a knight `big` of it, the lich not).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuakeTuning {
+    pub reach: f32,
+    pub rise: u32,
+    pub damage: u32,
+    pub stun: u32,
+    pub big: f32,
+    pub wait: u32,
 }
 
 /// Stone spikes: they break out of the ground from the wizard toward the
@@ -682,6 +778,7 @@ impl Game for World {
         picks::take(self, &held, events);
         wizards::step(self, &held);
         spells::cast(self, &held, events);
+        spells::cast_ultimates(self, &held, events);
         spells::step(self, events);
         zombies::step(self, events);
         wizards::revive(self, events);
@@ -725,8 +822,21 @@ impl Game for World {
                 Spell::Ward => "ward",
                 Spell::Spikes => "spikes",
                 Spell::Breath => "breath",
+                Spell::Meteor => "meteor",
+                Spell::Blizzard => "blizzard",
+                Spell::Tempest => "tempest",
+                Spell::Rift => "rift",
+                Spell::Quake => "quake",
             }),
             Event::Pull { by } if by == seat => Some("pull"),
+            // An ultimate's landing is heard by all.
+            Event::Burst {
+                spell: Spell::Meteor,
+                ..
+            } => Some("meteor_land"),
+            Event::Burst {
+                spell: Spell::Rift, ..
+            } => Some("rift_burst"),
             Event::Burst { by, spell } if by == seat => Some(match spell {
                 Spell::Nova => "nova",
                 Spell::Pot => "pot_burst",

@@ -35,13 +35,20 @@ use crate::{Kind, SEATS, Tuning, World, fx, lich, waves};
 pub enum Page {
     #[default]
     Spells,
+    Ultimates,
     Upgrades,
     Boons,
     Undead,
 }
 
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Spells, Page::Upgrades, Page::Boons, Page::Undead];
+    pub const ALL: [Page; 5] = [
+        Page::Spells,
+        Page::Ultimates,
+        Page::Upgrades,
+        Page::Boons,
+        Page::Undead,
+    ];
 
     /// Its place among the pages.
     pub fn index(self) -> usize {
@@ -52,6 +59,7 @@ impl Page {
     pub fn name(self) -> &'static str {
         match self {
             Page::Spells => "SPELLS",
+            Page::Ultimates => "ULTIMATES",
             Page::Upgrades => "UPGRADES",
             Page::Boons => "BOONS",
             Page::Undead => "UNDEAD",
@@ -62,9 +70,20 @@ impl Page {
     pub fn rows(self) -> usize {
         match self {
             Page::Spells => Spell::ALL.len(),
+            Page::Ultimates => Spell::ULTIMATES.len(),
             Page::Upgrades => Upgrade::ALL.len(),
             Page::Boons => Boon::ALL.len(),
             Page::Undead => KINDS.len(),
+        }
+    }
+
+    /// The spell of row `row`, on a page of spells, which has a stage.
+    pub fn spell(self, row: usize) -> Option<Spell> {
+        let of = |spells: &[Spell]| spells[row.min(spells.len() - 1)];
+        match self {
+            Page::Spells => Some(of(&Spell::ALL)),
+            Page::Ultimates => Some(of(&Spell::ULTIMATES)),
+            _ => None,
         }
     }
 }
@@ -121,7 +140,7 @@ pub const STAGE_ROWS: usize = 8;
 /// Where the chosen row's lines start on `page`.
 pub fn detail_at(page: Page) -> Vec2 {
     match page {
-        Page::Spells => vec2(DETAIL_AT.x, STAGE.bottom() + 3.0),
+        Page::Spells | Page::Ultimates => vec2(DETAIL_AT.x, STAGE.bottom() + 3.0),
         _ => DETAIL_AT,
     }
 }
@@ -129,7 +148,7 @@ pub fn detail_at(page: Page) -> Vec2 {
 /// The most lines there is room for on `page`.
 pub fn detail_rows(page: Page) -> usize {
     match page {
-        Page::Spells => STAGE_ROWS,
+        Page::Spells | Page::Ultimates => STAGE_ROWS,
         _ => DETAIL_ROWS,
     }
 }
@@ -144,10 +163,10 @@ pub const SOFT: Color = Color::hex(0x9490b4);
 /// The tab of `page`, in canvas pixels. The step reads it for the click and
 /// the view for the picture, as a card's panels are.
 pub fn tab_rect(page: Page) -> Rect {
-    let width = |page: Page| 8.0 * page.name().len() as f32 + 8.0;
+    let width = |page: Page| 8.0 * page.name().len() as f32 + 4.0;
     let before: f32 = Page::ALL[..page.index()]
         .iter()
-        .map(|other| width(*other) + 4.0)
+        .map(|other| width(*other) + 2.0)
         .sum();
     Rect::new(2.0 + before, 13.0, width(page), 11.0)
 }
@@ -400,6 +419,42 @@ pub fn show_of(spell: Spell) -> Show {
             steps: 270,
             ..down_the_track
         },
+        // The ultimates: lobbed onto a crowd, or with one all round.
+        Spell::Meteor | Spell::Tempest | Spell::Rift => Show {
+            wizard: (24.0, 32.0),
+            aim: (134.0, 32.0),
+            zombies: &[
+                (112.0, 24.0),
+                (122.0, 38.0),
+                (130.0, 28.0),
+                (140.0, 40.0),
+                (146.0, 22.0),
+                (156.0, 33.0),
+                (176.0, 28.0),
+            ],
+            cast_at: 20,
+            steps: match spell {
+                Spell::Meteor => 240,
+                Spell::Tempest => 270,
+                _ => 210,
+            },
+            ..down_the_track
+        },
+        Spell::Blizzard | Spell::Quake => Show {
+            zombies: &[
+                (60.0, 32.0),
+                (140.0, 32.0),
+                (74.0, 14.0),
+                (126.0, 14.0),
+                (74.0, 50.0),
+                (126.0, 50.0),
+                (44.0, 24.0),
+                (160.0, 42.0),
+            ],
+            cast_at: 30,
+            steps: 240,
+            ..in_the_middle
+        },
     }
 }
 
@@ -431,8 +486,14 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
         seated.wizard.aim_at = aim;
     };
     stand(&mut world, seat, show.wizard);
-    // The spell is on the left button, whichever of the seat's it is on.
-    world.seats[seat].slots[0] = slot;
+    // The spell is on the left button, whichever of the seat's it is on; an
+    // ultimate is the seat's own, on its press of `b`.
+    let ultimate = slot.spell.ultimate();
+    if ultimate {
+        world.seats[seat].ultimate = Some(slot.spell);
+    } else {
+        world.seats[seat].slots[0] = slot;
+    }
     if let Some(feet) = show.friend {
         stand(&mut world, friend, feet);
     }
@@ -451,7 +512,8 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
     for step in 0..steps.min(show.steps) {
         let mut held = [Input::AWAY; SEATS];
         held[seat] = Input {
-            mouse_left: step >= show.cast_at,
+            mouse_left: !ultimate && step >= show.cast_at,
+            b: ultimate && step == show.cast_at,
             ..Input::NONE
         };
         if show.friend.is_some() {
@@ -462,6 +524,7 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
         world.bursts.retain(|burst| !burst.finished(tick));
         wizards::step(&mut world, &held);
         spells::cast(&mut world, &held, &mut events);
+        spells::cast_ultimates(&mut world, &held, &mut events);
         spells::step(&mut world, &mut events);
         zombies::step(&mut world, &mut events);
         world.prev = held;
@@ -484,10 +547,10 @@ pub fn shown_slot(world: &World, seat: usize, spell: Spell) -> Slot {
 /// the row was chosen, round and round.
 pub fn staged(world: &World, seat: usize) -> Option<World> {
     let codex = world.seats[seat].codex;
-    if !open(world, seat) || codex.page != Page::Spells {
+    if !open(world, seat) {
         return None;
     }
-    let spell = Spell::ALL[usize::from(codex.row).min(Spell::ALL.len() - 1)];
+    let spell = codex.page.spell(usize::from(codex.row))?;
     let steps = world.tick.wrapping_sub(codex.since) % show_of(spell).steps;
     Some(stage(
         &world.tuning,
@@ -507,6 +570,10 @@ pub fn stage_camera() -> Vec2 {
 /// seat holds it on, if it holds it.
 pub fn stage_caption(world: &World, seat: usize, spell: Spell) -> (String, Option<String>) {
     let kind = format!("{}, {}", shape_name(spell.shape()), glow_name(spell.glow()));
+    if spell.ultimate() {
+        let held = world.seats[seat].ultimate == Some(spell);
+        return (kind, held.then(|| "ON X".to_string()));
+    }
     let held = (world.seats[seat].slots.iter()).position(|slot| slot.spell == spell);
     (kind, held.map(|slot| format!("ON {}", button(slot))))
 }
@@ -782,6 +849,62 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
                 format!("BREATHES {} AT MOST", seconds(breath.steps)),
             ]
         }
+        Spell::Meteor => {
+            let meteor = &spells.meteor;
+            vec![
+                damage(meteor.damage),
+                wait,
+                reach(meteor.reach),
+                range(meteor.range),
+                format!("FALLS IN {}", seconds(meteor.flight)),
+                format!("BURNS {}", seconds(meteor.burn)),
+                format!("FIRE FOR {}", seconds(meteor.patch_steps)),
+                "NO SHIELD TURNS IT".to_string(),
+            ]
+        }
+        Spell::Blizzard => {
+            let blizzard = &spells.blizzard;
+            vec![
+                damage(blizzard.damage),
+                wait,
+                reach(blizzard.reach),
+                format!("FREEZES {}", seconds(blizzard.freeze)),
+                format!("BRUTES, KNIGHTS {}", percent(blizzard.big)),
+                format!("SNOW FOR {}", seconds(blizzard.snow_steps)),
+                slows(blizzard.slow, blizzard.slow_steps),
+            ]
+        }
+        Spell::Tempest => {
+            let tempest = &spells.tempest;
+            vec![
+                format!("STRIKES {} EVERY {}", tempest.damage, seconds(tempest.every)),
+                wait,
+                reach(tempest.reach),
+                range(tempest.range),
+                format!("LASTS {}", seconds(tempest.steps)),
+            ]
+        }
+        Spell::Rift => {
+            let rift = &spells.rift;
+            vec![
+                damage(rift.damage),
+                wait,
+                format!("DRAGS IN FROM {}", whole(rift.pull_reach)),
+                range(rift.range),
+                format!("FOR {}, {} EVERY {}", seconds(rift.steps), rift.tick, seconds(rift.every)),
+            ]
+        }
+        Spell::Quake => {
+            let quake = &spells.quake;
+            vec![
+                damage(quake.damage),
+                wait,
+                reach(quake.reach),
+                format!("STUNS {}", seconds(quake.stun)),
+                format!("BRUTES, KNIGHTS {}", percent(quake.big)),
+                "THE LICH IS NOT STUNNED".to_string(),
+            ]
+        }
     }
 }
 
@@ -875,6 +998,10 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
             let held = own.slots.iter().any(|slot| slot.spell == spell);
             (spell.name(), fx::colors_of(spell)[2], held)
         }
+        Page::Ultimates => {
+            let spell = Spell::ULTIMATES[row % Spell::ULTIMATES.len()];
+            (spell.name(), fx::colors_of(spell)[2], own.ultimate == Some(spell))
+        }
         Page::Upgrades => {
             let upgrade = Upgrade::ALL[row % Upgrade::ALL.len()];
             let held = own.slots.iter().any(|slot| slot.rank(upgrade) > 0);
@@ -898,6 +1025,7 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
 pub fn detail(world: &World, seat: usize, page: Page, row: usize) -> Vec<Line> {
     match page {
         Page::Spells => spell_lines(world, seat, Spell::ALL[row % Spell::ALL.len()]),
+        Page::Ultimates => ultimate_lines(world, Spell::ULTIMATES[row % Spell::ULTIMATES.len()]),
         Page::Upgrades => upgrade_lines(world, seat, Upgrade::ALL[row % Upgrade::ALL.len()]),
         Page::Boons => boon_lines(world, seat, Boon::ALL[row % Boon::ALL.len()]),
         Page::Undead => kind_lines(world, KINDS[row % KINDS.len()]),
@@ -940,6 +1068,17 @@ fn spell_lines(world: &World, seat: usize, spell: Spell) -> Vec<Line> {
 
 /// The word before the upgrades that fit a spell.
 const FITS: &str = "FITS";
+
+/// What an ultimate says: what it does, its numbers, and when it is had.
+fn ultimate_lines(world: &World, spell: Spell) -> Vec<Line> {
+    let mut lines = Vec::new();
+    wrapped(&mut lines, &spell.says().join(" "), SOFT);
+    for numbers in packed(&spell_numbers(&world.tuning, spell)) {
+        lines.push(Line::of(numbers, BONE));
+    }
+    wrapped(&mut lines, "ONE CHOSEN WHEN THE FARM IS HELD", DIM);
+    lines
+}
 
 fn upgrade_lines(world: &World, seat: usize, upgrade: Upgrade) -> Vec<Line> {
     let tuning = &world.tuning;
@@ -1068,7 +1207,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     let codex = world.seats[seat].codex;
     let page = codex.page;
     let chosen = usize::from(codex.row).min(page.rows() - 1);
-    if page == Page::Spells {
+    if page.spell(0).is_some() {
         // All of the panel but the stage, which the frame under it shows.
         let (left, right) = (STAGE.x - PANEL.x, PANEL.right() - STAGE.right());
         for part in [
@@ -1139,8 +1278,8 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     // Over the stage, a spell's shape and glow and the button it is held on;
     // beside the first lines of the undead's page, the zombie itself.
     match page {
-        Page::Spells => {
-            let spell = Spell::ALL[chosen];
+        Page::Spells | Page::Ultimates => {
+            let spell = page.spell(chosen).unwrap_or(Spell::Firebolt);
             let glow = fx::colors_of(spell);
             let frame = Rect::new(STAGE.x - 1.0, STAGE.y - 1.0, STAGE.w + 2.0, STAGE.h + 2.0);
             d.rect_outline(frame, glow[0]).tag("codex_stage", 0);

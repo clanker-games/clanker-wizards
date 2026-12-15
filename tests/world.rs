@@ -1036,7 +1036,12 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         .iter()
         .map(|event| World::sound_seat(event, 0).unwrap_or_else(|| panic!("{event:?} is silent")))
         .collect();
-    made.extend(Spell::ALL.iter().map(|&spell| {
+    // The ultimates' landings, heard by all.
+    for spell in [Spell::Meteor, Spell::Rift] {
+        let burst = Event::Burst { by: 1, spell };
+        made.push(World::sound_seat(&burst, 0).expect("an ultimate's burst is heard"));
+    }
+    made.extend(Spell::ALL.iter().chain(&Spell::ULTIMATES).map(|&spell| {
         World::sound_seat(&Event::Cast { by: 0, spell }, 0).expect("each cast is heard")
     }));
     let text = std::fs::read_to_string("assets/sounds.toml").unwrap();

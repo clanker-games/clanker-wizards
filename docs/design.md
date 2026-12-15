@@ -149,6 +149,37 @@ it, and Reach makes it longer. Two spells of it:
 - The bots hold as many waves with either in the third slot as with the
   nova or holy ground (playtest step 24).
 
+### The ultimates
+
+Asked by the owner 2026-12-15, after the sweeps; the four choices are the
+owner's (AGENTS.md, "Settled"). A fourth spell for each wizard, on a wait of half a
+minute or more, for the moment a wave turns bad.
+
+- **Gained** in the breather after the farm's last wave: a card of three of
+  the five, before that breather's pick, and the breather holds for it as
+  for a pick. A click takes one. It is the seat's for the run, as its slots
+  are: a fall takes it, a seat that comes back has it, and a late joiner
+  chooses in their first breather from the town on. While the pool allows,
+  teammates are dealt ones the others do not hold, so a team spreads out.
+- **Cast** by `b` (X) or the middle mouse button, a press and not a hold,
+  when its wait is over. Its wait runs on a timer from the cast; it is ready
+  when chosen and at the start of each chapter, as a new map brings each
+  wizard in fresh. Its square on the HUD is a fourth, apart from the three,
+  filling as it comes back.
+- **No upgrades** fit them, and they are dealt on no other card: what one
+  does is the tuning's alone, so it is the same for every wizard.
+
+| Ultimate | Shape | Glow | What it does |
+|---|---|---|---|
+| Meteor | lobbed | fire | a rock falls from the sky where the mouse is, after a second's warning ring: a great hurt round where it lands, from above so no shield turns it, a throw outward, fire that burns, and the ground left burning; the views of the wizards near shake |
+| Blizzard | blast | frost | freezes all round the wizard solid for three seconds (a brute or a knight half, the lich not) and hurts them, and leaves a snowstorm there for five that slows what walks in it |
+| Tempest | lobbed | storm | a storm over where the mouse is for three seconds that strikes a zombie under it at random every few steps, from above |
+| Rift | lobbed | arcane | a tear where the mouse is that drags in every zombie near for a second and a half, hurting them, then blows them all out with a great hurt |
+| Quake | blast | earth | the ground breaks in a ring that runs out from the wizard, hurting and stunning each zombie it passes under, from below; spikes break out along it and the views near shake |
+
+- A freeze is a stun with the frost's look: the zombie stands in ice.
+- The codex has a page of them, with each one cast on its stage.
+
 ## The picks and upgrades
 
 Planned 2026-12-14, for M2 and M3, and read by the owner that day, who said
@@ -380,4 +411,4 @@ where the zombies come in. Torches on posts light the yard at dusk.
 | Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
-| A fourth slot, an ultimate on a long wait or won by an objective | not yet: talked over 2026-12-15, for its own milestone once the sweeps are played. The one free button is `b` (X) |
+| Should the ultimates be upgraded, or swapped later in a run | no: one chosen when the farm is held, kept for the run, the same for every wizard |

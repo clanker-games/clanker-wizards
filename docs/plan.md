@@ -490,8 +490,29 @@
   left. `tests/sweeps.rs` has their rules; `--set start=sweeps` is the keep
   with seat 0 holding both and the nova, and `every_spell` holds all twelve.
   The bots cast both (step 24 below). Seen in screenshots, not yet in a
-  window by the owner. The ultimate talked over the same day is not built:
-  design.md's open questions have it.
+  window by the owner.
+- Done: the ultimates (2026-12-15, asked by the owner, who chose each of
+  design.md's answers). In the breather after the farm's last wave each
+  seat is dealt a card of three of the five, one of each glow, before its
+  pick, and the team is dealt those it does not hold while there are three:
+  the meteor, lobbed, falls after a second, hurts all round it from above
+  and leaves fire; the blizzard freezes all round the wizard (brutes and
+  knights half as long, the lich never) and leaves snow that slows; the
+  tempest is a storm at the pointer striking one under it every 8 steps for
+  3 seconds; the rift drags all near it in, hurting them, then blows them
+  out; the quake runs a ring of spikes out from the wizard that stuns what
+  it passes under. Cast by `b` (X) or the middle mouse button on a press,
+  then 30 to 45 seconds' wait, ready again in each new chapter. A fall takes
+  it; a late joiner chooses theirs in their first breather from the town on;
+  replays from before have `ultimate_from` unset and are dealt none. The HUD
+  has a fourth square that fills as it comes back, the bar its key while
+  every slot's still fits, and the codex a page of them with each one's
+  show. `tests/ultimates.rs` has their rules; `--set start=ultimate_card`
+  is the card, and `meteor`, `blizzard`, `tempest`, `rift` and `quake` the
+  keep with seat 0 holding that one. The bots cast theirs at six zombies
+  within 70 px or one at 20, and the whole run of four does. Seen in
+  screenshots, not yet in a window by the owner; one rift in the keep's
+  wave 12 downed 18, which a play may find too much.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
