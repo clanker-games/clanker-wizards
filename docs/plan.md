@@ -419,9 +419,9 @@
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The
-  bots (playtest step 16): one wizard falls in the keep, two in the keep or
-  the crypt, three reach the lich and mostly lose, four beat it three runs
-  of five.
+  bots at the night's end (2026-12-15, picks at random, five seeds a size):
+  one wizard falls in the town or the keep (middle wave 8), two in the keep
+  (11), three and four reach the lich and beat it three runs of five.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
   each. The sounds are presets, never listened to. Measured with `sim run
