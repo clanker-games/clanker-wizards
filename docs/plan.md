@@ -422,7 +422,13 @@
   of five.
 - Known to be wrong: a single-track `sim` script gives the other three
   seats NONE, not away, so they come in as watchers: write `| away:N` for
-  each. The sounds are presets, never listened to. (Torches and upright
+  each. The sounds are presets, never listened to. Measured with `sim run
+  --mix` (2026-12-15): one wizard casting all three at rank 0 in wave 3's
+  crowd peaks at 1.46 (the window's limiter works 0.15 s of 15), and one
+  at full ranks (`start=ranked`) at 2.46 (1.5 s of 15), the firebolt's
+  stream and a nova's volley of zombie_down the loudest. The limiter keeps
+  it from clipping; whether it pumps, and whether to bring the firebolt
+  and zombie_down down a few dB, wants a listen. (Torches and upright
   fences read alike at a glance: fixed 2026-12-15, a torch's and a
   brazier's flame now drawn bright over the dark, as a spell's glow is.)
 
