@@ -1065,7 +1065,10 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
 /// (2026-12-15): every sound is layers or a preset named for a thing.
 #[test]
 fn no_sound_is_an_arcade_preset() {
-    let text = std::fs::read_to_string("assets/sounds.toml").unwrap();
+    // A Windows checkout may have the file's lines end in CRLF.
+    let text = std::fs::read_to_string("assets/sounds.toml")
+        .unwrap()
+        .replace("\r\n", "\n");
     for (number, line) in text.lines().enumerate() {
         let Some(preset) = line.trim().strip_prefix("preset = ") else {
             continue;
