@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.4 · 2026-12-16
+
+## Gameplay
+
 - Dashing makes you untouchable for a fifth of a second: bites, bile and hexes pass through you.
 - Pulling the crowd in with the nova no longer hurts you: nothing can touch you while it pulls and as it throws.
 - Fire breath, once started, breathes to its end even if you let go of the button.
