@@ -37,6 +37,18 @@ pub const SLOT_BOXES: [Rect; SLOTS] = [
     Rect::new(215.0, 121.0, 100.0, 32.0),
 ];
 
+/// The square of each slot in the HUD, over the bar of keys, in canvas
+/// pixels. Between waves a click on one, then on another, swaps their
+/// spells. The step reads them for the click and the view for the picture.
+pub const SLOT_SQUARES: [Rect; SLOTS] = [
+    Rect::new(4.0, 154.0, 12.0, 12.0),
+    Rect::new(20.0, 154.0, 12.0, 12.0),
+    Rect::new(36.0, 154.0, 12.0, 12.0),
+];
+
+/// How far round a slot's square a click still takes it, in pixels.
+const SQUARE_MARGIN: f32 = 2.0;
+
 /// An upgrade to the spell in a slot. Each fits spells by shape or glow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -509,10 +521,11 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
         }
     }
     let held = world.seats[seat].slots.map(|slot| slot.spell);
+    let given_up = &world.seats[seat].given_up;
     let weight = world.tuning.picks.spell_weight;
     if weight > 0 {
         for spell in Spell::ALL {
-            if !held.contains(&spell) {
+            if !held.contains(&spell) && !given_up.contains(&spell) {
                 could.push((Choice::Spell { spell }, weight));
             }
         }
@@ -716,6 +729,69 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     }
 }
 
+/// The slot whose square in the HUD is under `pointer`, or near it.
+pub fn slot_square_at(pointer: Option<(i32, i32)>) -> Option<usize> {
+    let (x, y) = pointer?;
+    let at = vec2(x as f32, y as f32);
+    SLOT_SQUARES.iter().position(|square| {
+        Rect::new(
+            square.x - SQUARE_MARGIN,
+            square.y - SQUARE_MARGIN,
+            square.w + 2.0 * SQUARE_MARGIN,
+            square.h + 2.0 * SQUARE_MARGIN,
+        )
+        .contains(at)
+    })
+}
+
+/// Whether seat `seat` may swap its slots now: between waves, in play, with
+/// no card up and its codex shut.
+pub fn may_swap(world: &World, seat: usize) -> bool {
+    matches!(
+        world.waves.phase,
+        Phase::Lead | Phase::Breather | Phase::Way
+    ) && world.seats[seat].in_play()
+        && !card_up(world, seat)
+        && !crate::codex::open(world, seat)
+}
+
+/// Between waves, a press of the left button on a slot's square in the HUD
+/// takes it up, and one on another swaps the two: the spells, their ranks
+/// and their waits change buttons. A press on the one taken up puts it
+/// down. The press casts nothing.
+pub fn swap(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
+    for (seat, input) in held.iter().enumerate() {
+        if !may_swap(world, seat) {
+            world.seats[seat].swap_from = None;
+            continue;
+        }
+        let prev = world.prev[seat];
+        if !input.mouse_left || prev.mouse_left {
+            continue;
+        }
+        let Some(square) = slot_square_at(input.pointer) else {
+            continue;
+        };
+        let seated = &mut world.seats[seat];
+        seated.latched[0] = true;
+        match seated.swap_from.take() {
+            None => seated.swap_from = Some(square as u8),
+            Some(from) if usize::from(from) == square => {}
+            Some(from) => {
+                let from_index = usize::from(from) % SLOTS;
+                seated.slots.swap(from_index, square);
+                seated.wizard.waits.swap(from_index, square);
+                seated.wizard.breath.swap(from_index, square);
+                events.push(Event::Swapped {
+                    by: seat as u32,
+                    from,
+                    to: square as u8,
+                });
+            }
+        }
+    }
+}
+
 /// What a choice does to the seat that takes it.
 fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
     match choice {
@@ -723,6 +799,11 @@ fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
             let index = usize::from(slot.unwrap_or(0)) % SLOTS;
             let had = world.seats[seat].slots[index];
             world.seats[seat].slots[index] = had.with(spell);
+            // What it gave up is not dealt to it again this run.
+            let given_up = &mut world.seats[seat].given_up;
+            if had.spell != spell && !given_up.contains(&had.spell) {
+                given_up.push(had.spell);
+            }
         }
         Choice::Upgrade { slot, upgrade } => {
             let most = world.tuning.upgrades.of(upgrade).most;
@@ -754,6 +835,8 @@ pub fn forget(world: &mut World) {
         seat.picked = 0;
         seat.card = None;
         seat.ultimate = None;
+        seat.given_up.clear();
+        seat.swap_from = None;
         seat.took = None;
         seat.downed = 0;
         seat.stood_up = 0;

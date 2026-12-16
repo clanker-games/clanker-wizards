@@ -365,6 +365,58 @@ fn blink_goes_no_farther_than_the_pointer() {
     assert!((to.y - from.y - 24.0).abs() <= 2.0, "{from:?} to {to:?}");
 }
 
+/// Walls on the farm's cells over `cells` from seat 0's wizard's own, the
+/// map's kind `kind`.
+fn build(world: &mut World, cells: &[(i32, i32)], kind: &str) {
+    let here = world.map.cell_at(world.seats[0].wizard.center()).expect("on the map");
+    for (col, row) in cells {
+        let cell = Cell::new((here.col as i32 + col) as u32, (here.row as i32 + row) as u32);
+        world.map.set(cell, kind);
+    }
+}
+
+#[test]
+fn blink_passes_through_an_inner_wall_to_open_ground_beyond() {
+    let mut world = world_with(Spell::Blink, Upgrade::Power, 0);
+    let blink = world.tuning.spells.blink.clone();
+    // A wall three cells ahead, five tall: the ground beyond is still the
+    // farm's, round its ends.
+    let wall: Vec<(i32, i32)> = (-2..=2).map(|row| (3, row)).collect();
+    build(&mut world, &wall, "wall");
+    let from = world.seats[0].wizard.center();
+    cast_at(&mut world, vec2(200.0, 0.0));
+    let to = world.seats[0].wizard.center();
+    assert!(
+        (to.x - from.x - blink.range).abs() <= 2.0,
+        "through the wall: {from:?} to {to:?}"
+    );
+    assert!(!world.map.blocks(world.seats[0].wizard.body.rect()));
+}
+
+#[test]
+fn blink_never_lands_where_it_could_not_walk_to() {
+    let mut world = world_with(Spell::Blink, Upgrade::Power, 0);
+    // A ring of wall round a room of three by three cells, its middle seven
+    // cells ahead: the blink's end is in the room, which no one walks to.
+    let mut ring = Vec::new();
+    for col in 5..=9 {
+        for row in -2..=2 {
+            if col == 5 || col == 9 || row == -2 || row == 2 {
+                ring.push((col, row));
+            }
+        }
+    }
+    build(&mut world, &ring, "wall");
+    let here = world.map.cell_at(world.seats[0].wizard.center()).expect("on the map");
+    let from = world.seats[0].wizard.center();
+    cast_at(&mut world, vec2(56.0, 0.0));
+    let body = world.seats[0].wizard.body;
+    let at = world.map.cell_at(body.center()).expect("on the map");
+    assert!(at.col < here.col + 5, "into the room: {from:?} to {at:?}");
+    assert!(at.col > here.col, "it still went as far as it could");
+    assert!(!world.map.blocks(body.rect()));
+}
+
 /// Seat 0 holds `input`; seats 1 and 2 are in play and hold nothing.
 fn three(input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| match seat {
@@ -543,6 +595,17 @@ fn a_fan_fired_down_a_lane_goes_down_it_and_a_wall_ahead_still_stops_it() {
     // Fired at the south wall a little off square, they burst on it.
     let at_wall = bolts_in_town(twin, vec2(240.0, 256.0), vec2(0.4, 1.0).normalized());
     assert!(at_wall.iter().all(|&age| age < 10), "{at_wall:?}");
+}
+
+#[test]
+fn a_bolt_goes_over_the_farm_s_well() {
+    // The well is cells 24 and 25 of rows 13 and 14, x 192 to 208 and y 104
+    // to 120: fired east across it from the cell beside it, the bolt flies on
+    // over it, the track and the pen's fences.
+    let feet = vec2(188.0, 108.0);
+    let east = bolts_in("farm", Slot::of(Spell::Firebolt), feet, vec2(1.0, 0.0));
+    assert_eq!(east.len(), 1, "{east:?}");
+    assert!(east[0] > 20, "it burst at the well: {east:?}");
 }
 
 #[test]

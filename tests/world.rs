@@ -1288,3 +1288,101 @@ fn one_drop_in_is_heard_once_and_a_match_s_start_not_at_all() {
     assert!(world.seats[1].in_play());
     assert_eq!(heard(&events), 1, "{events:?}");
 }
+
+#[test]
+fn each_seat_sees_its_own_hearts_under_its_own_wizard_and_no_other() {
+    let world = World::new(1, starting("storm"));
+    for seat in 0..SEATS {
+        let mut list = DrawList::new();
+        world.draw_seat(seat as u32, &mut list);
+        let rows: Vec<u32> = list.tagged("own_hearts").filter_map(|c| c.tag).map(|t| t.id).collect();
+        assert_eq!(rows, vec![seat as u32], "seat {seat} sees {rows:?}");
+        let most = world.seats[seat].hearts_most(&world.tuning) as usize;
+        assert_eq!(list.tagged("own_heart").count(), most);
+    }
+    // One who is down has the stand-up's bar there instead.
+    let mut world = world;
+    world.seats[1].wizard.down = true;
+    let mut list = DrawList::new();
+    world.draw_seat(1, &mut list);
+    assert_eq!(list.tagged("own_hearts").count(), 0);
+}
+
+/// A walker held still with its middle `offset` from seat 0's wizard, to the
+/// pixel; seat 0 fires a firebolt straight right, and whether it is struck.
+fn bolt_right_strikes(offset: Vec2) -> bool {
+    let mut world = quiet();
+    run(&mut world, 1, inputs(1, Input::NONE));
+    let center = world.seats[0].wizard.center() + offset;
+    let cell = world.map.cell_at(center).expect("on the map");
+    let id = world.ids.next_id();
+    let health = world.tuning.zombie.health;
+    let mut zombie = Zombie::at(&world.map, cell, id, health, 0);
+    zombie.body.x = (center.x - zombie.body.w as f32 / 2.0).round() as i32;
+    zombie.body.y = (center.y - zombie.body.h as f32 / 2.0).round() as i32;
+    zombie.stun = 1000;
+    world.zombies.push(zombie);
+    let ahead = world.seats[0].wizard.center() + wizards::wizards::HAND + vec2(80.0, 0.0);
+    let pointer = Some(on_screen(&world, ahead));
+    let fire = Input {
+        pointer,
+        mouse_left: true,
+        ..Input::NONE
+    };
+    run(&mut world, 1, inputs(1, fire));
+    let rest = Input {
+        pointer,
+        ..Input::NONE
+    };
+    run(&mut world, 40, inputs(1, rest));
+    world
+        .zombies
+        .iter()
+        .find(|zombie| zombie.id == id)
+        .is_none_or(|zombie| zombie.health < health)
+}
+
+#[test]
+fn a_bolt_strikes_what_it_is_drawn_across_and_not_past_it() {
+    // A bolt is drawn 9 pixels over its ground, and a walker's body's middle
+    // is 2 over its feet: one whose middle is 5 over the bolt's ground is
+    // crossed at its middle, 9 over at its legs, 2 under at the top of its
+    // head. 20 over, the bolt passes under its feet; 8 under, over its head.
+    assert!(bolt_right_strikes(vec2(30.0, -5.0)), "across its middle");
+    assert!(bolt_right_strikes(vec2(30.0, -9.0)), "across its legs");
+    assert!(bolt_right_strikes(vec2(30.0, 2.0)), "across its head");
+    assert!(!bolt_right_strikes(vec2(30.0, -20.0)), "under its feet");
+    assert!(!bolt_right_strikes(vec2(30.0, 8.0)), "over its head");
+}
+
+#[test]
+fn a_teammate_s_cast_is_heard_from_where_it_stood_and_one_s_own_in_full() {
+    let mut world = World::new(1, starting("storm"));
+    let toward = world.seats[1].wizard.center() + wizards::wizards::HAND + vec2(40.0, 0.0);
+    let camera = wizards::view::camera_of(&world, 1);
+    let at = toward - camera;
+    let mut held = [Input::NONE; SEATS];
+    held[1] = Input {
+        pointer: Some((at.x as i32, at.y as i32)),
+        mouse_left: true,
+        ..Input::NONE
+    };
+    let events = run(&mut world, 1, held);
+    let spell = world.seats[1].slots[0].spell;
+    let cast = Event::Cast { by: 1, spell };
+    assert!(events.contains(&cast), "{events:?}");
+    let heard = events
+        .iter()
+        .find(|event| matches!(event, Event::Heard { by: 1, .. }))
+        .expect("heard by the others");
+    let sound = wizards::spells::cast_sound(spell);
+    // The caster hears its cast in full and not again; the others hear it placed.
+    assert_eq!(World::sound_seat(&cast, 1), Some(sound));
+    assert_eq!(World::sound_seat(heard, 1), None);
+    assert_eq!(World::sound_seat(&cast, 0), None);
+    assert_eq!(World::sound_seat(heard, 0), Some(sound));
+    let place = World::sound_at(heard).expect("a place");
+    let stood = world.seats[1].wizard.center();
+    assert!(vec2(place.0, place.1).distance(stood) < 4.0, "{place:?} {stood:?}");
+    assert!(world.ear(0).is_some());
+}

@@ -99,11 +99,13 @@ He picked C.
   wizards' widths, done in a tenth of a second, toward where the wizard walks,
   or where it aims when it stands, then three quarters of a second before the
   next. A pad's X holds Shift, and by touch it has its own button (the
-  engine's A156). Walls stop it as they stop a walk. It is not a guard: a
-  dash out of a walker's leap gets away because the leap was aimed where the
-  wizard stood, and a dash into a bite is bitten. It is kept well under blink
-  (a spell, four times as far, a guard and a burst), so blink is still worth a
-  slot. It is no spell and no pick, the same for every wizard, so it leaves
+  engine's A156). Walls stop it as they stop a walk. A dash out of a
+  walker's leap gets away because the leap was aimed where the wizard stood;
+  and from 2026-12-15, asked by the owner, nothing hurts the wizard for a
+  fifth of a second from a dash's start (`[wizard.dash] guard`), so a dash
+  through a bite is not bitten either. It is kept well under blink (a spell,
+  four times as far, through inner walls, a longer guard and a burst), so
+  blink is still worth a slot. It is no spell and no pick, the same for every wizard, so it leaves
   the levels and the picks as they are.
 
 ## Spells
@@ -127,7 +129,7 @@ shapes and one of the four glows:
 | Fire pot | lobbed | fire | leaves a patch that burns for a while |
 | Thunderhead | lobbed | storm | a cloud that strikes what is under it |
 | Holy ground | blast | arcane | a ring that hurts the undead who stand in it |
-| Blink | blast | arcane | the wizard leaps toward the pointer, a burst where they land |
+| Blink | blast | arcane | the wizard leaps toward the pointer, through fences and inner walls to ground it could walk to, a burst where they land |
 | Ward | blast | frost | a shield that takes the next hits, on a teammate too |
 
 Upgrades are offered at a breather beside the new spells. "The picks and
@@ -143,7 +145,7 @@ it, and Reach makes it longer. Two spells of it:
 | Spell | Shape | Glow | What it does |
 |---|---|---|---|
 | Stone spikes | sweep | earth | a line of spikes breaks out of the ground toward the pointer, to its length or the first wall, its front running out over a fifth of a second; each zombie it comes up under is hurt and stunned, standing still and neither biting nor spitting |
-| Fire breath | sweep | fire | held: a cone of fire that hurts and sets burning all in it a few times a second, but not through a wall, for two seconds at most; let go or run out, its slot waits |
+| Fire breath | sweep | fire | a press: a cone of fire that hurts and sets burning all in it a few times a second, but not through a wall, for two seconds, held or let go; then its slot waits |
 
 - Earth is a fifth glow, a dull amber (AGENTS.md has its four colors), with
   its own upgrade, Tremor: a stun a share longer a rank. While the spikes are
@@ -270,7 +272,18 @@ copied at the cast is not changed by a pick made while the bolt flies.
   back at the next breather unchanged: waiting is not a way to draw again.
 - The breather is ten seconds as now, and holds while any wizard in play
   owes a pick, to thirty seconds at most (`[picks] hold`). Then the wave
-  comes, and what is owed waits for the next breather.
+  comes, and what is owed waits for the next breather. From 2026-12-15,
+  asked by the owner ("don't do a timer, just let everyone choose"), it
+  holds to a minute, the most kept for one whose link is lost, and the top
+  line counts nothing while anyone picks till that minute's last ten
+  seconds.
+- A spell a seat gives up for another is not dealt to it again till the run
+  starts over (2026-12-15, asked by the owner).
+- Between waves, with its card taken, a seat may swap the spells of two of
+  its slots: a click on one's square in the HUD takes it up, a click on
+  another swaps them, their ranks and waits with them (2026-12-15, asked by
+  the owner: to keep a spell but move it to Space, and put a new one on the
+  left button).
 
 ### The card
 

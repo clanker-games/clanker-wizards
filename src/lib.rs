@@ -410,6 +410,10 @@ pub struct NovaTuning {
     /// pulls before the throw.
     pub pull: f32,
     pub pull_steps: u32,
+    /// Steps from a pulling nova's cast when nothing hurts its wizard: the
+    /// pull, and a little after the throw while what it drew in flies.
+    #[serde(default)]
+    pub pull_guard: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -605,6 +609,21 @@ pub enum Event {
         choice: Choice,
         slot: Option<u8>,
     },
+    /// Seat `by`'s cast as its teammates hear it: `sound`, from where it
+    /// stands, at `x`, `y` on the map, quieter the farther it is from them.
+    /// The caster hears its own `Cast` in full; this is for the others.
+    Heard {
+        by: u32,
+        sound: &'static str,
+        x: f32,
+        y: f32,
+    },
+    /// Seat `by` swapped the spells of two of its slots, between waves.
+    Swapped {
+        by: u32,
+        from: u8,
+        to: u8,
+    },
 }
 
 /// The whole state of the game.
@@ -799,6 +818,7 @@ impl Game for World {
         wizards::arrive_and_leave(self, &held, events);
         codex::step(self, &held);
         picks::take(self, &held, events);
+        picks::swap(self, &held, events);
         wizards::step(self, &held, events);
         spells::cast(self, &held, events);
         spells::cast_ultimates(self, &held, events);
@@ -832,26 +852,10 @@ impl Game for World {
     /// a teammate stood up, and a friend dropping in or leaving.
     fn sound_seat(event: &Event, seat: u32) -> Option<&'static str> {
         match *event {
-            Event::Cast { by, spell } if by == seat => Some(match spell {
-                Spell::Firebolt => "firebolt",
-                Spell::Frost => "frost_throw",
-                Spell::Nova => "nova",
-                Spell::Spark => "spark",
-                Spell::Lance => "lance",
-                Spell::Pot => "pot_throw",
-                Spell::Holy => "holy",
-                Spell::Thunder => "thunder_throw",
-                Spell::Blink => "blink",
-                Spell::Ward => "ward",
-                Spell::Spikes => "spikes",
-                Spell::Breath => "breath",
-                Spell::Meteor => "meteor",
-                Spell::Blizzard => "blizzard",
-                Spell::Tempest => "tempest",
-                Spell::Rift => "rift",
-                Spell::Quake => "quake",
-            }),
+            Event::Cast { by, spell } if by == seat => Some(spells::cast_sound(spell)),
             Event::Pull { by } if by == seat => Some("pull"),
+            // A teammate's cast, from where it stood.
+            Event::Heard { by, sound, .. } if by != seat => Some(sound),
             // An ultimate's landing is heard by all.
             Event::Burst {
                 spell: Spell::Meteor,
@@ -877,6 +881,7 @@ impl Game for World {
             Event::WaveHeld { .. } => Some("wave_held"),
             Event::Fallen { .. } => Some("fallen"),
             Event::Picked { by, .. } if by == seat => Some("picked"),
+            Event::Swapped { by, .. } if by == seat => Some("picked"),
             Event::Clink { by } if by == seat => Some("clink"),
             Event::Strike { by } if by == seat => Some("strike"),
             Event::Warded { on, by } if on == seat || by == seat => Some("ward_break"),
@@ -893,6 +898,24 @@ impl Game for World {
             _ => None,
         }
     }
+
+    fn sound_at(event: &Event) -> Option<(f32, f32)> {
+        match *event {
+            Event::Heard { x, y, .. } => Some((x, y)),
+            _ => None,
+        }
+    }
+
+    /// Each seat hears from the middle of its own view, where its wizard is.
+    fn ear(&self, seat: u32) -> Option<(f32, f32)> {
+        let middle = view::camera_of(self, seat as usize)
+            + vec2(view::CANVAS_W / 2.0, view::CANVAS_H / 2.0);
+        Some((middle.x, middle.y))
+    }
+
+    /// A teammate's cast carries about a canvas: at the edge of the view a
+    /// third quieter, half a view past it silent.
+    const HEARING: f32 = 320.0;
 
     fn set_tuning(&mut self, tuning: Tuning) {
         self.tuning = tuning;

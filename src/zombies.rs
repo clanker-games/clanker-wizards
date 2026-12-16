@@ -417,7 +417,27 @@ impl Zombie {
             (self.body.y + self.body.h) as f32,
         )
     }
+
+    /// Whether a bolt over the ground at `at` strikes it. A bolt is drawn at
+    /// a wizard's hand's height over its ground, so it strikes what it is
+    /// drawn across: an oval round the sprite as drawn, a little past its
+    /// edges, and as tall as it is. Its feet alone, as it once was, sat under
+    /// a bolt that crossed the sprite's legs, and one flying left or right
+    /// went by.
+    pub fn struck_at(&self, at: Vec2) -> bool {
+        let height = self.kind.height() as f32;
+        let middle = self.feet() - vec2(0.0, height / 2.0) - crate::wizards::HAND;
+        let across = self.kind.width() as f32 / 2.0 + STRUCK_SIDE;
+        let up = height / 2.0 + STRUCK_END;
+        let off = at - middle;
+        (off.x / across).powi(2) + (off.y / up).powi(2) < 1.0
+    }
 }
+
+/// How far past a sprite's sides, and over its head and under its feet, a
+/// bolt still strikes it, in pixels: about the bolt's own size.
+pub const STRUCK_SIDE: f32 = 3.0;
+pub const STRUCK_END: f32 = 2.0;
 
 /// Seat `by` hurts zombie `index` by `damage`. A zombie with no health left
 /// goes at the start of the zombies' step.
@@ -898,7 +918,7 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
         let reach = kind.bite_reach();
         let target = world
             .up()
-            .filter(|(_, wizard)| wizard.guard == 0)
+            .filter(|(_, wizard)| !wizard.guarded())
             .find(|(_, wizard)| wizard.center().distance(center) < reach)
             .map(|(seat, _)| seat);
         let Some(seat) = target else {
@@ -1017,7 +1037,7 @@ fn fly_bile(world: &mut World, events: &mut Vec<Event>) {
         events.push(Event::Splat);
         let hit: Vec<usize> = world
             .up()
-            .filter(|(_, wizard)| wizard.guard == 0 && wizard.center().distance(at) <= splash)
+            .filter(|(_, wizard)| !wizard.guarded() && wizard.center().distance(at) <= splash)
             .map(|(seat, _)| seat)
             .collect();
         for seat in hit {

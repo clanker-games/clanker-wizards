@@ -682,49 +682,58 @@ modes = [[1.0, 1.0, 0.06], [1.5, 0.5, 0.04]]
 seconds = 0.3
 level = 0.08
 
-# A ward cast: glass ringing as it closes round the wizard, its partials a
-# little out of tune, and a breath of air rising with it.
+# A ward cast: frost closing round the wizard, a soft low chime under a
+# breath of cold air. It rang high glass at 660 Hz for a second at first,
+# which players heard as shrill (playtest, 2026-12-15): now a fifth under G4,
+# its high partials gone, shorter, and 5 dB quieter by its loudness.
 [ward]
-energy = -24.9
+energy = -27.0
 seed = 31
 
-[[ward.layer]]              # the glass
+[[ward.layer]]              # the chime
 kind = "modes"
-hz = 660
-modes = [[1.0, 1.0, 0.3], [1.503, 0.4, 0.25], [2.01, 0.5, 0.22], [2.76, 0.35, 0.16], [4.1, 0.15, 0.1]]
-attack = 0.03
-seconds = 1.0
-level = 0.5
+hz = 392
+modes = [[1.0, 1.0, 0.2], [1.503, 0.3, 0.14], [2.01, 0.2, 0.1]]
+attack = 0.04
+seconds = 0.6
+level = 0.4
 
-[[ward.layer]]              # the air
+[[ward.layer]]              # the cold air
 kind = "noise"
 filter = "band"
-hz = [900, 2600]
+hz = [500, 1300]
 sweep = 0.25
 glide = "line"
-q = 1.5
-rise = 0.2
-decay = 0.05
-seconds = 0.5
-level = 0.2
+q = 1.2
+rise = 0.15
+decay = 0.08
+seconds = 0.45
+level = 1.0
 
-# A ward shatters: glass struck and breaking through, and the pieces ringing
-# as they fall.
+[[ward.layer]]              # frost setting
+kind = "thump"
+hz = [240, 140]
+decay = 0.05
+seconds = 0.15
+level = 0.25
+
+# A ward shatters: ice struck and breaking through, and the pieces falling.
+# Lower than the glass it was, with the ward's cast (playtest, 2026-12-15).
 [ward_break]
-energy = -29.3
+energy = -31.8
 seed = 33
 
 [[ward_break.layer]]        # the blow
 kind = "noise"
 filter = "high"
-hz = 3500
+hz = 2200
 decay = 0.002
 seconds = 0.02
 level = 0.4
 
 [[ward_break.layer]]        # the pane
 kind = "modes"
-hz = 1900
+hz = 1100
 modes = [[1.0, 1.0, 0.05], [1.34, 0.8, 0.04], [1.83, 0.7, 0.035], [2.6, 0.5, 0.03], [3.7, 0.3, 0.02]]
 seconds = 0.3
 level = 0.08
@@ -732,7 +741,7 @@ level = 0.08
 [[ward_break.layer]]        # breaking
 kind = "noise"
 filter = "band"
-hz = 2800
+hz = 1600
 q = 1.0
 decay = 0.02
 seconds = 0.15
@@ -743,7 +752,7 @@ kind = "grains"
 at = 0.01
 count = 16
 over = 0.25
-hz = [3000, 9000]
+hz = [1500, 4500]
 q = 6.0
 decay = 0.004
 each = [0.15, 0.6]

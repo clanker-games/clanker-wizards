@@ -1,7 +1,7 @@
 //! The dash: a press of Shift sends a wizard `[wizard.dash] pixels` over its
 //! steps, the way its keys walk or, standing, the way it aims; then it waits.
-//! Walls and the map's edge stop it, it is no guard, and a wizard down or
-//! reading the codex does not dash.
+//! Walls and the map's edge stop it, nothing hurts the wizard for its `guard`
+//! steps, and a wizard down or reading the codex does not dash.
 
 use engine::prelude::*;
 use wizards::{Event, SEATS, Tuning, World};
@@ -149,10 +149,25 @@ fn a_wall_stops_a_dash() {
 }
 
 #[test]
-fn a_dash_is_no_guard() {
+fn a_dash_guards_for_its_time_and_does_not_blink() {
     let mut world = quiet();
+    let dash = world.tuning.wizard.dash.clone();
+    assert!(dash.guard >= dash.steps, "the guard lasts the dash");
+    // A walker on the wizard bites at once, but not one that is dashing.
+    let center = world.seats[0].wizard.center();
+    let cell = world.map.cell_at(center).expect("on the map");
+    let id = world.ids.next_id();
+    let mut walker = wizards::Zombie::at(&world.map, cell, id, 40, 0);
+    walker.body.x = center.x as i32 - walker.body.w / 2;
+    walker.body.y = center.y as i32 - walker.body.h / 2;
+    world.zombies.push(walker);
+    let hearts = world.seats[0].wizard.hearts;
     run(&mut world, 1, inputs(1, SHIFT));
-    assert_eq!(world.seats[0].wizard.guard, 0);
+    assert!(world.seats[0].wizard.guarded());
+    assert_eq!(world.seats[0].wizard.guard, 0, "no blink: the dash's own guard");
+    assert_eq!(world.seats[0].wizard.hearts, hearts, "bitten as it dashed");
+    run(&mut world, dash.guard, inputs(1, Input::NONE));
+    assert!(!world.seats[0].wizard.guarded(), "the guard is over");
 }
 
 #[test]

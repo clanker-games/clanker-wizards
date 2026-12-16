@@ -1056,7 +1056,12 @@ fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
     let events = cast_at(&mut world, vec2(40.0, 0.0));
     assert!(events.contains(&Event::Pull { by: 0 }), "{events:?}");
     assert_eq!(world.zombies[index].health, 1000, "no throw yet");
+    // The wizard drew them onto itself: nothing hurts it through the pull
+    // and the throw.
     let pulling = world.tuning.spells.nova.pull_steps;
+    let guard = world.tuning.spells.nova.pull_guard;
+    assert!(guard > pulling, "the guard outlasts the pull");
+    assert!(world.seats[0].wizard.guarded());
     let mut list = DrawList::new();
     world.draw(&mut list);
     assert!(list.tagged("pull_ring").count() > 0);
@@ -1065,6 +1070,7 @@ fn pull_draws_in_what_stands_beyond_the_nova_then_throws_it() {
     assert!(pulled < before - 4.0, "pulled from {before} to {pulled}");
     let events = run(&mut world, 3, inputs(1, Input::NONE));
     assert!(world.zombies[index].health < 1000, "thrown and hurt");
+    assert!(world.seats[0].wizard.guarded(), "guarded as they fly");
     let throw = Event::Burst {
         by: 0,
         spell: Spell::Nova,
@@ -1093,4 +1099,120 @@ fn a_slot_s_ranks_show_as_pips_over_its_square() {
     world.draw(&mut list);
     // Its backing and a pip a rank, on slot 1 alone.
     assert_eq!(list.tagged("slot_ranks").count(), 1 + 3);
+}
+
+/// The top line of the HUD as seat 0 sees it.
+fn top_line(world: &World) -> String {
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    list.tagged("wave")
+        .filter_map(|command| match &command.op {
+            engine::Op::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn while_anyone_picks_the_breather_counts_nothing_till_its_last_seconds() {
+    let mut world = quiet(5);
+    hold_a_wave(&mut world, 2);
+    assert!(top_line(&world).ends_with("PICKING"), "{}", top_line(&world));
+    let hold = world.tuning.picks.hold;
+    assert!(hold >= 60 * 60, "a minute to pick, at least");
+    let to = hold - 300 - world.waves.in_phase;
+    run(&mut world, to, inputs(2, Input::NONE));
+    assert!(top_line(&world).ends_with("PICK IN 5"), "{}", top_line(&world));
+    // Both pick: the breather's own count is shown, or the wave comes.
+    click(&mut world, 0, 2, 0);
+    click(&mut world, 1, 2, 0);
+    assert!(!top_line(&world).contains("PICK"), "{}", top_line(&world));
+}
+
+#[test]
+fn a_spell_given_up_is_not_dealt_again_till_the_run_starts_over() {
+    let mut world = spells_only(20);
+    hold_a_wave(&mut world, 1);
+    let dealt = choices(&world, 0);
+    let [Choice::Spell { spell }] = dealt[..] else {
+        panic!("{dealt:?}");
+    };
+    // It takes the place of the firebolt, on the left button.
+    click(&mut world, 0, 1, 0);
+    press(&mut world, 0, Some((160, 20)));
+    assert_eq!(world.seats[0].slots[0].spell, spell);
+    assert_eq!(world.seats[0].given_up, vec![Spell::Firebolt]);
+    let dealt_now = |world: &World| -> Vec<Spell> {
+        picks::could_deal(world, 0)
+            .into_iter()
+            .filter_map(|(choice, _)| match choice {
+                Choice::Spell { spell } => Some(spell),
+                _ => None,
+            })
+            .collect()
+    };
+    let could = dealt_now(&world);
+    assert!(!could.contains(&Spell::Firebolt), "{could:?}");
+    assert!(!could.contains(&spell), "it holds it");
+    // A run that starts over may deal it again.
+    picks::forget(&mut world);
+    assert!(world.seats[0].given_up.is_empty());
+    assert!(!dealt_now(&world).contains(&Spell::Firebolt), "the start holds it");
+    world.seats[0].slots[0] = Slot::of(Spell::Pot);
+    assert!(dealt_now(&world).contains(&Spell::Firebolt));
+}
+
+/// A press of the left button on slot `slot`'s square in the HUD, then let go.
+fn click_square(world: &mut World, slot: usize) -> Vec<Event> {
+    let center = picks::SLOT_SQUARES[slot].center();
+    let at = Some((center.x as i32, center.y as i32));
+    let mut events = press(world, 0, at);
+    let mut held = inputs(1, Input::NONE);
+    held[0].pointer = at;
+    events.extend(run(world, 1, held));
+    events
+}
+
+#[test]
+fn between_waves_two_clicks_on_the_slots_swap_their_spells_and_ranks() {
+    let mut world = quiet(3);
+    run(&mut world, 1, inputs(1, Input::NONE));
+    world.seats[0].slots[0].ranks[Upgrade::Power.index()] = 2;
+    let start = world.seats[0].slots;
+    let mut events = click_square(&mut world, 0);
+    assert_eq!(world.seats[0].swap_from, Some(0));
+    events.extend(click_square(&mut world, 2));
+    let slots = world.seats[0].slots;
+    assert_eq!((slots[0], slots[1], slots[2]), (start[2], start[1], start[0]));
+    assert_eq!(world.seats[0].swap_from, None);
+    assert!(events.contains(&Event::Swapped { by: 0, from: 0, to: 2 }));
+    assert!(
+        !events.iter().any(|event| matches!(event, Event::Cast { .. })),
+        "a click on a square casts nothing: {events:?}"
+    );
+    // A click on the one taken up puts it down.
+    click_square(&mut world, 1);
+    click_square(&mut world, 1);
+    assert_eq!(world.seats[0].swap_from, None);
+    assert_eq!(world.seats[0].slots, slots);
+
+    // In a wave the squares are no buttons.
+    world.waves.phase = Phase::Wave;
+    world.waves.to_come = 50;
+    click_square(&mut world, 0);
+    click_square(&mut world, 1);
+    assert_eq!(world.seats[0].slots, slots);
+    assert_eq!(world.seats[0].swap_from, None);
+}
+
+#[test]
+fn no_swap_while_the_card_is_up() {
+    let mut world = quiet(3);
+    hold_a_wave(&mut world, 1);
+    assert!(world.seats[0].card.is_some());
+    assert!(!picks::may_swap(&world, 0));
+    let slots = world.seats[0].slots;
+    click_square(&mut world, 0);
+    click_square(&mut world, 1);
+    assert_eq!(world.seats[0].slots, slots);
 }

@@ -33,6 +33,9 @@ pub struct DashTuning {
     pub steps: u32,
     /// Steps from the end of one dash before the next may start.
     pub wait: u32,
+    /// Steps from its start when the wizard cannot be hurt: it dodges.
+    #[serde(default)]
+    pub guard: u32,
 }
 
 /// One seat of the match.
@@ -77,6 +80,14 @@ pub struct Seat {
     /// seat's, as its slots are.
     #[serde(default)]
     pub ultimate: Option<Spell>,
+    /// The spells it gave up for others this run, which no card deals it
+    /// again till the run starts over.
+    #[serde(default)]
+    pub given_up: Vec<Spell>,
+    /// The slot whose square it clicked between waves, to swap with the next
+    /// one it clicks.
+    #[serde(default)]
+    pub swap_from: Option<u8>,
     pub wizard: Wizard,
 }
 
@@ -97,6 +108,8 @@ impl Default for Seat {
             left_down: false,
             codex: Codex::default(),
             ultimate: None,
+            given_up: Vec::new(),
+            swap_from: None,
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }
@@ -177,6 +190,10 @@ pub struct Wizard {
     pub dash_way: Vec2,
     #[serde(default)]
     pub dash_wait: u32,
+    /// Steps left when a dash keeps it from being hurt, apart from `guard`
+    /// so that it does not blink.
+    #[serde(default)]
+    pub dodge: u32,
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -218,6 +235,7 @@ impl Wizard {
             dash: 0,
             dash_way: Vec2::ZERO,
             dash_wait: 0,
+            dodge: 0,
         }
     }
 
@@ -232,6 +250,11 @@ impl Wizard {
     /// Where it really is, with the fraction of a pixel not moved yet.
     pub fn center(&self) -> Vec2 {
         self.body.center()
+    }
+
+    /// Nothing may hurt it now: a guard after a hurt or a stand-up, or a dash.
+    pub fn guarded(&self) -> bool {
+        self.guard > 0 || self.dodge > 0
     }
 
     /// Where its spells leave from, as drawn.
@@ -365,6 +388,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         wizard.ultimate_wait = wizard.ultimate_wait.saturating_sub(1);
         wizard.dash_wait = wizard.dash_wait.saturating_sub(1);
         wizard.guard = wizard.guard.saturating_sub(1);
+        wizard.dodge = wizard.dodge.saturating_sub(1);
         // After the camera was read for the pointer: the view drawn before
         // this step shook as much as the camera above did.
         wizard.shake = wizard.shake.saturating_sub(1);
@@ -390,6 +414,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         if wizard.down {
             wizard.walk = 0;
             wizard.dash = 0;
+            wizard.dodge = 0;
             continue;
         }
 
@@ -404,6 +429,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 walking.normalized()
             };
             wizard.dash = tuning.dash.steps.max(1);
+            wizard.dodge = wizard.dodge.max(tuning.dash.guard);
             events.push(Event::Dashed { by: seat as u32 });
         }
         if wizard.dash > 0 {

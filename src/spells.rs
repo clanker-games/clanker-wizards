@@ -18,8 +18,6 @@ use crate::{Event, SEATS, SpellsTuning, World, zombies};
 pub const MOST_BOLTS: usize = 48;
 pub const MOST_ORBS: usize = 16;
 
-/// How near a bolt passes a zombie's middle to strike it.
-pub const BOLT_REACH: f32 = 5.0;
 
 /// How high an orb's arc goes at its middle, for show.
 pub const ORB_ARC: f32 = 18.0;
@@ -709,7 +707,7 @@ pub const SMOKE: Emitter = Emitter {
 /// it is let go.
 pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     for (seat, input) in held.iter().enumerate() {
-        end_breaths(world, seat, input);
+        end_breaths(world, seat);
         let slot = &world.seats[seat];
         if !slot.in_play() || slot.wizard.down {
             continue;
@@ -727,10 +725,12 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 }
                 world.seats[seat].latched[index] = false;
             }
-            if !holds(index, input) || world.seats[seat].wizard.waits[index] > 0 {
+            let slot = world.seats[seat].slots[index];
+            // A breath once begun breathes on to its end, held or not.
+            let breathing = slot.spell == Spell::Breath && world.seats[seat].wizard.breath[index] > 0;
+            if !(holds(index, input) || breathing) || world.seats[seat].wizard.waits[index] > 0 {
                 continue;
             }
-            let slot = world.seats[seat].slots[index];
             let spell = slot.spell;
             let patches = world.patches.len();
             if cast_one(world, seat, slot) {
@@ -746,7 +746,7 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 wizard.cast_spell = spell;
                 wizard.waits[index] = wait;
                 wizard.cast_show = CAST_SHOW;
-                // A breath puffs again while it is held, till it runs out.
+                // A breath puffs again till it runs out, held or let go.
                 if spell == Spell::Breath {
                     let every = breath.every.max(1);
                     let breathed = wizard.breath[index] + every;
@@ -761,20 +761,23 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 // when the pull ends.
                 if spell == Spell::Nova && world.patches.len() > patches {
                     events.push(Event::Pull { by: seat as u32 });
+                    heard(world, seat, "pull", events);
                 } else {
                     events.push(Event::Cast {
                         by: seat as u32,
                         spell,
                     });
+                    heard(world, seat, cast_sound(spell), events);
                 }
             }
         }
     }
 }
 
-/// A breath ends when its button is let go or its wizard may not cast, and
-/// its slot waits its whole wait from then, as it does when it runs out.
-fn end_breaths(world: &mut World, seat: usize, input: &Input) {
+/// A breath ends early only when its wizard may not cast, or its slot holds
+/// another spell; its slot then waits its whole wait from then, as it does
+/// when it runs out. Letting go of its button does not end it.
+fn end_breaths(world: &mut World, seat: usize) {
     let seated = &world.seats[seat];
     let may = seated.in_play()
         && !seated.wizard.down
@@ -783,7 +786,7 @@ fn end_breaths(world: &mut World, seat: usize, input: &Input) {
     for index in 0..SLOTS {
         let slot = world.seats[seat].slots[index];
         if world.seats[seat].wizard.breath[index] == 0
-            || (may && holds(index, input) && slot.spell == Spell::Breath)
+            || (may && slot.spell == Spell::Breath)
         {
             continue;
         }
@@ -1018,6 +1021,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                     .bursts
                     .push(Burst::new(NOVA_SPARKS_IN, center, tick, by));
                 world.patches.push(patch);
+                // It drew the crowd onto itself: nothing hurts it till the
+                // throw has them flying.
+                let wizard = &mut world.seats[seat].wizard;
+                wizard.dodge = wizard.dodge.max(tuning.pull_guard);
                 return true;
             }
             nova_throw(world, center, reach, damage, push, by);
@@ -1028,8 +1035,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             let damage = slot.damage(tuned, tuning.damage);
             let reach = slot.reach(tuned, tuning.reach);
             let push = slot.grown(tuned, Upgrade::Force, tuning.push);
-            let bounds = world.bounds();
-            let wizard = &mut world.seats[seat].wizard;
+            let wizard = &world.seats[seat].wizard;
             let from = wizard.center();
             let toward = wizard.aim_ground() - from;
             let way = wizard.aim();
@@ -1040,12 +1046,9 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             } else {
                 toward.length().min(tuning.range)
             };
-            // In short hops, so a fence stops it and it slides along.
-            let hops = (length / 4.0).ceil().max(1.0);
-            for _ in 0..hops as u32 {
-                world.map.move_body(&mut wizard.body, way * (length / hops));
-                crate::wizards::keep_inside(&mut wizard.body, bounds);
-            }
+            let body = blink_landing(world, seat, way, length);
+            let wizard = &mut world.seats[seat].wizard;
+            wizard.body = body;
             wizard.knock = Vec2::ZERO;
             wizard.guard = wizard.guard.max(tuning.guard);
             let to = wizard.center();
@@ -1576,7 +1579,7 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     let struck = (0..world.zombies.len()).find(|&index| {
         let zombie = &world.zombies[index];
         zombie.health > 0
-            && zombie.body.center().distance(bolt.pos) < BOLT_REACH
+            && zombie.struck_at(bolt.pos)
             && !bolt.struck.contains(&zombie.id)
     });
     if struck.is_some() || wall {
@@ -1695,8 +1698,9 @@ fn step_spikes(world: &mut World, spikes: &mut Spikes) {
 /// The kinds of cell that stop a body but not a spell: low things a spell
 /// cast at the height of a wizard's hand goes over. A fence is drawn as a
 /// rail and a post in its cell, so a bolt drawn over one read as bursting on
-/// nothing when it stopped there (playtest, 2026-12-15).
-pub const LOW: [&str; 2] = ["fence", "trough"];
+/// nothing when it stopped there (playtest, 2026-12-15). A well too: one
+/// that met a well's top edge burst in the air above it (the same day).
+pub const LOW: [&str; 3] = ["fence", "trough", "well"];
 
 /// Whether a spell at `pos` is in a wall, or off the map: a solid cell that
 /// is not one of the `LOW` things it goes over.
@@ -2041,5 +2045,88 @@ pub fn cast_ultimates(world: &mut World, held: &[Input; SEATS], events: &mut Vec
             by: seat as u32,
             spell,
         });
+        heard(world, seat, cast_sound(spell), events);
     }
+}
+
+/// Where seat `seat`'s wizard lands blinking `length` pixels the way `way`:
+/// the farthest point on the line where it stands clear, inside the map,
+/// out of the shut way on, and on ground it could walk to from where it
+/// stands, which is ground the zombies reach too. So it passes through a
+/// fence or an inner wall, but never into a shut house or out of the
+/// fight. With no such point it stays.
+fn blink_landing(world: &World, seat: usize, way: Vec2, length: f32) -> Body {
+    let wizard = &world.seats[seat].wizard;
+    let start = wizard.body;
+    let from = wizard.center();
+    let Some(here) = world.map.cell_at(from) else {
+        return start;
+    };
+    let open = world.map.open_kinds();
+    let field = world.map.distance_field(&[here], &open, Neighbors::Eight);
+    let bounds = world.bounds();
+    let shut: Vec<Rect> = if crate::chapters::way_open(world) {
+        Vec::new()
+    } else {
+        crate::chapters::way_cells(world)
+            .into_iter()
+            .map(|cell| world.map.cell_rect(cell))
+            .collect()
+    };
+    let mut far = length.floor();
+    while far >= 1.0 {
+        let center = from + way * far;
+        let mut body = start;
+        body.x = (center.x - start.w as f32 / 2.0).round() as i32;
+        body.y = (center.y - start.h as f32 / 2.0).round() as i32;
+        body.rem = Vec2::ZERO;
+        let rect = body.rect();
+        let clear = bounds.contains(vec2(rect.x, rect.y))
+            && bounds.contains(vec2(rect.right() - 0.5, rect.bottom() - 0.5))
+            && !world.map.blocks(rect)
+            && !shut.iter().any(|cell| cell.overlaps(rect));
+        let reached = world
+            .map
+            .cell_at(body.center())
+            .is_some_and(|cell| field.distance(cell).is_some());
+        if clear && reached {
+            return body;
+        }
+        far -= 1.0;
+    }
+    start
+}
+
+/// The sound a cast of `spell` makes.
+pub fn cast_sound(spell: Spell) -> &'static str {
+    match spell {
+        Spell::Firebolt => "firebolt",
+        Spell::Frost => "frost_throw",
+        Spell::Nova => "nova",
+        Spell::Spark => "spark",
+        Spell::Lance => "lance",
+        Spell::Pot => "pot_throw",
+        Spell::Holy => "holy",
+        Spell::Thunder => "thunder_throw",
+        Spell::Blink => "blink",
+        Spell::Ward => "ward",
+        Spell::Spikes => "spikes",
+        Spell::Breath => "breath",
+        Spell::Meteor => "meteor",
+        Spell::Blizzard => "blizzard",
+        Spell::Tempest => "tempest",
+        Spell::Rift => "rift",
+        Spell::Quake => "quake",
+    }
+}
+
+/// Seat `seat`'s cast, for its teammates to hear from where it stands.
+fn heard(world: &World, seat: usize, sound: &'static str, events: &mut Vec<Event>) {
+    let at = world.seats[seat].wizard.center();
+    events.push(Event::Heard {
+        by: seat as u32,
+        sound,
+        x: at.x,
+        y: at.y,
+    });
 }

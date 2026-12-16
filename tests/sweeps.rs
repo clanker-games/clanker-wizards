@@ -252,7 +252,7 @@ fn fire_breath_burns_all_in_its_cone_while_it_is_held() {
 }
 
 #[test]
-fn a_breath_runs_out_or_is_let_go_and_then_its_slot_waits() {
+fn a_breath_runs_out_held_or_let_go_and_then_its_slot_waits() {
     let mut world = world_with(Spell::Breath, Upgrade::Power, 0);
     let breath = world.tuning.spells.breath.clone();
     let held = aimed(&world, vec2(60.0, 0.0), true);
@@ -269,36 +269,38 @@ fn a_breath_runs_out_or_is_let_go_and_then_its_slot_waits() {
     // Held through the wait, it breathes again after it.
     let events = run(&mut world, breath.wait, held);
     assert!(events.contains(&Event::Cast { by: 0, spell: Spell::Breath }));
-    // Let go after a puff or two: the slot waits its whole wait from then.
-    run(&mut world, breath.every * 2, held);
-    hold(&mut world, 1, vec2(60.0, 0.0), false);
+    // Pressed once and let go: it breathes on to its end all the same, every
+    // puff of it, and then the slot waits.
+    while wizards::spells::breathing(&world, 0) || world.seats[0].wizard.waits[0] > 0 {
+        hold(&mut world, 1, vec2(60.0, 0.0), false);
+    }
+    let mut events = hold(&mut world, 1, vec2(60.0, 0.0), true);
+    events.extend(hold(&mut world, 1, vec2(60.0, 0.0), false));
+    assert!(wizards::spells::breathing(&world, 0), "let go, it breathes on");
+    events.extend(hold(&mut world, breath.steps, vec2(60.0, 0.0), false));
+    let puffs = events
+        .iter()
+        .filter(|event| matches!(event, Event::Cast { .. }))
+        .count() as u32;
+    assert_eq!(puffs, breath.steps / breath.every, "the whole breath");
     assert!(!wizards::spells::breathing(&world, 0));
-    assert_eq!(world.seats[0].wizard.waits[0], breath.wait);
+    assert!(world.seats[0].wizard.waits[0] > 0, "and the slot waits");
 }
 
 #[test]
 fn fire_breath_does_not_go_through_a_wall() {
     let mut world = world_with(Spell::Breath, Upgrade::Power, 0);
-    // The farm's well, two cells thick and as much in a spell's way as a
-    // wall is, with open ground either side of it in a row; a fence a spell
-    // goes over.
-    let map = &world.map;
-    let open = |col: u32, row: u32| !map.is_solid(Cell::new(col, row));
-    let wall = |col: u32, row: u32| map.kind(Cell::new(col, row)) == Some("well");
-    let (col, row, past) = (0..map.height())
-        .flat_map(|row| (2..map.width() - 3).map(move |col| (col, row)))
-        .find_map(|(col, row)| {
-            let past = (col + 1..col + 3).find(|&past| open(past, row))?;
-            ((col..past).all(|cell| wall(cell, row)) && open(col - 1, row) && open(col - 2, row))
-                .then_some((col, row, past))
-        })
-        .expect("the well on open ground");
-    // The wizard on the cell left of it, a zombie on the cell past it.
-    let left = world.map.cell_rect(Cell::new(col - 1, row)).center();
-    let right = world.map.cell_rect(Cell::new(past, row)).center();
-    let body = &mut world.seats[0].wizard.body;
-    body.x = (left.x - body.w as f32 / 2.0).round() as i32;
-    body.y = (left.y - body.h as f32 / 2.0).round() as i32;
+    // A stone wall two cells thick and three tall, a cell past the wizard's
+    // own, on the farm's open ground; a zombie on the cell past it.
+    let here = world.map.cell_at(world.seats[0].wizard.center()).expect("on the map");
+    for col in here.col + 2..=here.col + 3 {
+        for row in here.row - 1..=here.row + 1 {
+            assert!(!world.map.is_solid(Cell::new(col, row)), "open ground");
+            world.map.set(Cell::new(col, row), "wall");
+        }
+    }
+    let right = world.map.cell_rect(Cell::new(here.col + 4, here.row)).center();
+    assert!(!world.map.is_solid(Cell::new(here.col + 4, here.row)));
     let offset = right - world.seats[0].wizard.center();
     assert!(offset.length() < world.tuning.spells.breath.range);
     let across = zombie_at(&mut world, offset, Kind::Walker);

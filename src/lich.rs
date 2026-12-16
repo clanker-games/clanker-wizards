@@ -281,7 +281,7 @@ fn fly(world: &mut World, events: &mut Vec<Event>) {
         }
         let struck = world
             .up()
-            .filter(|(_, wizard)| wizard.guard == 0)
+            .filter(|(_, wizard)| !wizard.guarded())
             .find(|(_, wizard)| wizard.center().distance(hex.pos) < HEX_REACH)
             .map(|(seat, _)| seat);
         match struck {

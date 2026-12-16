@@ -218,7 +218,10 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     match codex::staged(world, reader) {
         Some(stage) => scene(&stage, codex::stage_camera(), d),
         None if codex::open(world, reader) => {}
-        None => scene(world, camera_of(world, seat), d),
+        None => {
+            scene(world, camera_of(world, seat), d);
+            own_hearts(world, seat, d);
+        }
     }
     d.camera(Vec2::ZERO);
     if codex::open(world, reader) {
@@ -229,6 +232,41 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     }
     hud(world, seat, d);
 }
+
+/// Under the seat's own wizard, and no other, a row of its hearts: the one
+/// figure on the map that is the player's own, picked out from teammates of
+/// like robes. Drawn after the lights, so the dark does not hide it.
+fn own_hearts(world: &World, seat: usize, d: &mut DrawList) {
+    let Some(own) = world.seats.get(seat) else {
+        return;
+    };
+    if !own.in_play() || own.wizard.down {
+        return;
+    }
+    let max = own.hearts_most(&world.tuning);
+    let width = (max * OWN_PIP) as f32 + 1.0;
+    let feet = own.wizard.feet();
+    let left = (feet.x - width / 2.0).round();
+    let top = feet.y + 2.0;
+    d.rect(Rect::new(left, top, width, 4.0), INK)
+        .tag("own_hearts", seat as u32);
+    for heart in 0..max {
+        let color = if heart < own.wizard.hearts {
+            HEART
+        } else {
+            HEART_GONE
+        };
+        let x = left + 1.0 + (heart * OWN_PIP) as f32;
+        d.rect(Rect::new(x, top + 1.0, (OWN_PIP - 1) as f32, 2.0), color)
+            .tag("own_heart", heart);
+    }
+}
+
+/// The steps before a breather's most when the top line counts the picking down.
+const PICK_COUNTED: u32 = 600;
+
+/// The pixels a heart takes in the row under one's own wizard, its gap with it.
+const OWN_PIP: u32 = 4;
 
 /// The world under the HUD, as seen with the canvas's top-left at `camera`
 /// on the map: the map, the shadows, the figures, the lights and the glow.
@@ -781,8 +819,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
         }
-        Phase::Breather if waves::held_for_a_pick(world) && waves.timer == 0 => {
-            format!("WAVE {} HELD  PICKING", waves.wave)
+        // While anyone picks, no count: the breather waits for them, and
+        // only its last seconds before its most are counted.
+        Phase::Breather if waves::held_for_a_pick(world) => {
+            let left = world.tuning.picks.hold.saturating_sub(waves.in_phase);
+            if left <= PICK_COUNTED {
+                format!("WAVE {} HELD  PICK IN {}", waves.wave, seconds(left))
+            } else {
+                format!("WAVE {} HELD  PICKING", waves.wave)
+            }
         }
         Phase::Breather => format!("WAVE {} HELD  NEXT IN {}", waves.wave, seconds(waves.timer)),
         Phase::Fallen => format!("FALLEN AT WAVE {}", waves.wave),
@@ -881,8 +926,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let spell = own.slots[slot].spell;
             let glow = fx::colors_of(spell)[1];
             let wait = own.slots[slot].wait_of(&world.tuning);
-            let at = vec2(4.0 + slot as f32 * 16.0, 154.0);
-            let square = Rect::new(at.x, at.y, 12.0, 12.0);
+            let square = picks::SLOT_SQUARES[slot];
+            let at = vec2(square.x, square.y);
             d.rect(square, INK).tag("slot", slot as u32);
             // A breath of fire shows the breath it has left, draining.
             let breathed = own.wizard.breath[slot];
@@ -902,7 +947,24 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 d.rect(fill, color).tag("slot", slot as u32);
             }
             d.rect_outline(square, glow).tag("slot", slot as u32);
+            // The square taken up to swap is ringed in bone, blinking.
+            if own.swap_from == Some(slot as u8) && (world.tick / 15).is_multiple_of(2) {
+                let ring = Rect::new(at.x - 1.0, at.y - 1.0, 14.0, 14.0);
+                d.rect_outline(ring, BONE).tag("swap_from", slot as u32);
+            }
             slot_ranks(d, at, &own.slots[slot], glow, slot as u32);
+        }
+        // Between waves, how to swap the spells of two buttons.
+        if picks::may_swap(world, seat.min(SEATS - 1)) {
+            let line = if own.swap_from.is_some() {
+                "CLICK ANOTHER TO SWAP"
+            } else {
+                "CLICK TWO TO SWAP"
+            };
+            let width = 8.0 * line.len() as f32;
+            d.rect(Rect::new(1.0, 138.0, width + 6.0, 11.0), INK.with_alpha(170))
+                .tag("swap_word", 1);
+            d.text(vec2(4.0, 140.0), line, DIM).tag("swap_word", 0);
         }
         if let Some(spell) = own.ultimate {
             ultimate_square(world, own, spell, d);

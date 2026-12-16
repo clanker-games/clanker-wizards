@@ -541,6 +541,27 @@
   so the routes and the bots play as before. `tests/buildings.rs`. Seen in
   screenshots, not yet in a window by the owner; the tower's top is still
   dark past the braziers' reach.
+- Done: the owner's playtest notes of 2026-12-15, evening. Own hearts under
+  one's own wizard (`view::own_hearts`); the dash guards for 12 steps and a
+  pulling nova for 30 (`Wizard::dodge`, apart from `guard` so it does not
+  blink); fire breath breathes to its end once pressed; a bolt strikes by an
+  oval round the sprite as drawn (`Zombie::struck_at`), where it had struck
+  within 5 px of the feet' middle, which sat 5 px under where a bolt drawn at
+  the hand crossed a zombie; the breather holds to a minute with no count
+  till its last ten seconds; a spell given up is not dealt again
+  (`Seat::given_up`); two slots swap between waves by their squares
+  (`picks::swap`, `Event::Swapped`); teammates' casts are heard placed
+  (`Event::Heard`, `ear`, `HEARING` 320); blink lands on the farthest point
+  on its line clear of walls and reached from the wizard's cell by the
+  walking field (`spells::blink_landing`); the ward's sound is a G4 chime,
+  5 dB under; and spells fly over wells, which made a bolt burst in the air
+  over the farm's. Asked of the engine, not built: the ultimate on E, a
+  gamepad's aim and buttons, and the codex in the Esc menu
+  (`docs/for-the-engine-controls.md`). The game builds against the engine as
+  checked out beside it, 6556829, 18 commits past the pinned efb4643, with
+  `Cargo.lock` brought up to it; the pin is not moved. Seen in screenshots
+  and tests, not yet in a window by the owner; the bots were not rerun for
+  balance, and bigger hitboxes and the guards make the waves easier.
 - Next: a play in a window of a whole run, farm to dawn, with the new kinds,
   M3's spells and the lich: whether its hexes can be read and stepped round,
   and whether four players beat it as easily as four bots do. Then M8. The

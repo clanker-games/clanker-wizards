@@ -34,12 +34,13 @@ lone_reach = 32.0
 lone_push = 110.0
 
 # The dash, on Shift: `pixels` over `steps`, toward where the wizard walks or,
-# standing, where it aims, then `wait` steps before the next. No guard: it
-# dodges a walker's leap by getting out of its way.
+# standing, where it aims, then `wait` steps before the next. For `guard`
+# steps from its start nothing hurts the wizard: bites, bile and hexes pass.
 [wizard.dash]
 pixels = 14.0
 steps = 6
 wait = 45
+guard = 12
 
 [spells]
 # A bolt that meets a wall no steeper than this, in pixels into it for each
@@ -84,6 +85,10 @@ wait = 240
 # before the throw.
 pull = 120.0
 pull_steps = 15
+# Steps from a pulling nova's cast when nothing hurts its wizard, who drew
+# the crowd onto itself: the pull, and the throw's first moments (playtest,
+# 2026-12-15).
+pull_guard = 30
 
 # Chain spark: fired, storm. It jumps from what it strikes to the nearest
 # zombie it has not struck, within `jump_reach`.
@@ -146,7 +151,9 @@ strike_every = 30
 strikes = 1
 
 # Blink: a blast, arcane. The wizard leaps toward the pointer, as far as
-# `range`, stopped by fences, and cannot be bitten for `guard` steps; a burst
+# `range`, through fences and inner walls to the farthest ground on the line
+# it could walk to (never into a shut room), and cannot be bitten for `guard`
+# steps; a burst
 # where it lands hurts and throws back what is near. Force throws harder.
 [spells.blink]
 damage = 12
@@ -420,8 +427,11 @@ every_least = 4
 
 [picks]
 # The most steps a breather lasts while a wizard in play still owes a pick:
-# the breather's own ten seconds, held to thirty while someone chooses.
-hold = 1800
+# the breather's own ten seconds, held to a minute while someone chooses. It
+# is there for one who went away from the keys, or whose link is lost; no
+# count is shown till its last ten seconds (playtest, 2026-12-15: it was
+# thirty, and the count hurried the choosing).
+hold = 3600
 # How often each spell a seat does not hold is dealt, against the weights of
 # the upgrades below. At most one new spell is on a card.
 spell_weight = 2

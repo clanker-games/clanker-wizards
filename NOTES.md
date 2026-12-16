@@ -11,12 +11,26 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Dashing makes you untouchable for a fifth of a second: bites, bile and hexes pass through you.
+- Pulling the crowd in with the nova no longer hurts you: nothing can touch you while it pulls and as it throws.
+- Fire breath, once started, breathes to its end even if you let go of the button.
+- Bolts hit what they are drawn across: a zombie's legs and head count now, so shots left and right land where they look like they should.
+- Blink goes through fences and inner walls to the farthest open ground in line, but never into a closed-off room.
+- A spell you gave up for another is not offered to you again until the run starts over.
+- Between waves, click two of your spell squares in the bottom left to swap which button casts which, ranks and all.
+- The breather waits up to a minute for everyone to pick, with no countdown until its last ten seconds.
+
 ## Interface
 
+- A row of your own hearts under your wizard, and no one else's, so you can tell yourself from a teammate at a glance.
+- You hear your teammates' spells, quieter the farther away they are.
+- Ward's sound is a softer, lower chime, and its shatter is lower too.
 - The farm has a real farmhouse and barn: thatch and timber over fieldstone with a candle in the window, a plank barn with braced double doors, and a well by the wheat.
 - The keep looks like a castle now: battlements along its walls, a tower front with arrow slits and crimson banners by the door, braziers at the door, and overgrown grass wards either side of the flagged yard.
 
 ## Fixes
+
+- Spells fly over the wells on the farm and in the keep, instead of bursting in the air just above them.
 
 # v0.3 · 2026-12-15
 
