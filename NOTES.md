@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.5 · 2026-12-17
+
+## Gameplay
+
 - The lich no longer comes with a whole wave at once: a small push as it rises, then more undead pour in from the gates every ten seconds until it falls. The gates flash before each surge.
 - The town ends in a boss: the butcher. It lowers its head and charges down a lane it marks on the ground, throwing anyone in its way, and slams the ground when you get close. Dash out of its lane, or let it run into a wall and stand dazed.
 - Beat the butcher and each wizard picks one of two masteries for their ultimate, kept for the run: a bigger meteor or a starfall, a whiteout or a hailstorm, and so on.
@@ -18,15 +26,11 @@ v0.3, dated today, and commits nothing. -->
 - The codex has pages for the butcher, the three new undead and the masteries.
 - The lich is no longer the end. At the dawn the team climbs out of the crypt into a second act: the fen, the abbey and the barrow, each a new map unlike the others, 27 waves in all.
 - The fen is a marsh of black water that slows you down, crossed by boardwalks. It ends with the witch doctor, who plants totems that heal the undead, throws hex dolls that pin you where they land (dash away), and drums up the drowned dead.
-- The run ends in the barrow with the barrow king. Get past his sword on the throne, then break his standing stones by standing beside them until his armour cracks, and survive the dark when he is at bay.
+- The run ends in the barrow with the barrow king. Get past its sword on the throne, then break its standing stones by standing beside them until its armour cracks, and survive the dark when it is at bay.
 - Two new undead in the second act: bog dead that rise out of the water, and grave knights whose shields turn spells from the front.
 - A fourth spell slot in the second act, on the 1 key: pick its spell from a card of three in the fen's first breather.
 - Beating the witch doctor gives you both masteries of your ultimate.
 - The game now opens on a title screen with three save slots. The run is saved when you reach the fen, so you can play the second act another night. Saves work when playing alone; online matches can't save yet.
-
-## Interface
-
-## Fixes
 
 # v0.4 · 2026-12-16
 
