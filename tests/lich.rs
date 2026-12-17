@@ -353,3 +353,90 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
     assert!(events.contains(&Event::LichDown), "{events:?}");
     assert_eq!(world.waves.phase, Phase::Dawn);
 }
+
+/// The crypt's last wave with nothing walking: every kind stands where it
+/// comes in, so the wizards are never reached and the wave goes on.
+fn crypt_held_still(mut tuning: Tuning) -> World {
+    tuning.zombie.speed = 0.0;
+    for kind in [
+        &mut tuning.zombie.runner,
+        &mut tuning.zombie.brute,
+        &mut tuning.zombie.spitter,
+        &mut tuning.zombie.knight,
+        &mut tuning.zombie.lich,
+        &mut tuning.zombie.bloater,
+        &mut tuning.zombie.archer,
+        &mut tuning.zombie.wraith,
+    ] {
+        kind.speed = 0.0;
+    }
+    tuning.zombie.bow.range = 0.0;
+    tuning.zombie.lunge.most = 0;
+    tuning.zombie.cast.raise = 0;
+    crypt_held(tuning)
+}
+
+fn surges(events: &[Event]) -> Vec<u32> {
+    (events.iter())
+        .filter_map(|event| match event {
+            Event::Surge { zombies } => Some(*zombies),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_lich_s_wave_comes_in_surges_till_it_falls() {
+    let mut world = crypt_held_still(Tuning::default());
+    let events = run(&mut world, 1, inputs(2, Input::NONE));
+    assert!(events.contains(&Event::LichRose));
+    let surge = world.tuning.waves.surge.clone();
+    let wizards = world.in_play().count() as u32;
+    let whole = wizards::waves::size_of(&world.tuning.waves, world.waves.wave, wizards) as f32;
+    let push = world.waves.size;
+    assert_eq!(
+        push,
+        (whole * world.tuning.zombie.cast.wave_share).round() as u32,
+        "a push as it rises"
+    );
+    assert!(push > 0 && (push as f32) < whole / 2.0, "{push} of {whole}");
+    assert!(world.waves.boss);
+    // Nothing more till the wait is out, then a surge of its share.
+    let events = run(&mut world, surge.every - 2, inputs(2, Input::NONE));
+    assert!(surges(&events).is_empty(), "{:?}", surges(&events));
+    let events = run(&mut world, 2, inputs(2, Input::NONE));
+    let share = (whole * surge.share).round() as u32;
+    assert_eq!(surges(&events), vec![share]);
+    assert_eq!(world.waves.size, push + share);
+    // Surge after surge, never more on the map and to come than the most.
+    let most = (whole * surge.most).round() as usize;
+    for _ in 0..8 {
+        let events = run(&mut world, surge.every, inputs(2, Input::NONE));
+        let on = world.zombies.len() - 1 + world.waves.to_come as usize;
+        assert!(on <= most, "{on} past {most}");
+        assert!(surges(&events).iter().all(|&zombies| zombies <= share));
+    }
+    assert_eq!(world.zombies.len() - 1 + world.waves.to_come as usize, most);
+    // At the most, none come.
+    let events = run(&mut world, surge.every, inputs(2, Input::NONE));
+    assert!(surges(&events).is_empty());
+    // When it falls the surges end with the wave.
+    let index = lich_index(&world);
+    world.zombies[index].health = 1;
+    world.zombies[index].burn = 31;
+    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    assert!(events.contains(&Event::LichDown));
+    assert!(!world.waves.boss);
+    let events = run(&mut world, surge.every + 1, inputs(2, Input::NONE));
+    assert!(surges(&events).is_empty());
+    assert!(world.zombies.is_empty());
+}
+
+#[test]
+fn a_tuning_from_before_surges_brings_none() {
+    let mut tuning = Tuning::default();
+    tuning.waves.surge = Default::default();
+    let mut world = crypt_held_still(tuning);
+    let events = run(&mut world, 2000, inputs(2, Input::NONE));
+    assert!(surges(&events).is_empty());
+}

@@ -15,12 +15,14 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+pub mod butcher;
 pub mod chapters;
 pub mod codex;
 pub mod fx;
 pub mod lich;
 pub mod picks;
 pub mod scenarios;
+pub mod undead;
 pub mod spells;
 pub mod view;
 pub mod waves;
@@ -29,7 +31,7 @@ pub mod zombies;
 
 pub use chapters::ChaptersTuning;
 pub use codex::{Codex, Page};
-pub use picks::{Boon, Card, Choice, PicksTuning, Upgrade, UpgradesTuning};
+pub use picks::{Boon, Card, Choice, Mastery, MasteriesTuning, PicksTuning, Upgrade, UpgradesTuning};
 pub use spells::{Blast, Bolt, Glow, Orb, Patch, SLOTS, Shape, Slot, Spell};
 pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
@@ -66,6 +68,9 @@ pub struct Tuning {
     pub waves: WavesTuning,
     pub picks: PicksTuning,
     pub upgrades: UpgradesTuning,
+    /// What a mastery of an ultimate does. None in a tuning from before them.
+    #[serde(default)]
+    pub masteries: MasteriesTuning,
     pub chapters: ChaptersTuning,
 }
 
@@ -439,6 +444,27 @@ pub struct ZombieTuning {
     pub spitter: zombies::KindTuning,
     pub knight: zombies::KindTuning,
     pub lich: zombies::KindTuning,
+    /// The town's boss, and its charge and slam. None in a tuning from
+    /// before it.
+    #[serde(default)]
+    pub butcher: zombies::KindTuning,
+    #[serde(default)]
+    pub charge: butcher::ChargeTuning,
+    /// The bloater, the bone archer and the wraith, and the bloater's gas,
+    /// the archer's bow and the wraith's fading. None in a tuning from
+    /// before them: none of them comes.
+    #[serde(default)]
+    pub bloater: zombies::KindTuning,
+    #[serde(default)]
+    pub archer: zombies::KindTuning,
+    #[serde(default)]
+    pub wraith: zombies::KindTuning,
+    #[serde(default)]
+    pub gas: undead::GasTuning,
+    #[serde(default)]
+    pub bow: undead::BowTuning,
+    #[serde(default)]
+    pub fade: undead::FadeTuning,
     /// What a spitter's bile does, a knight's armor, and what the lich casts.
     pub spit: zombies::SpitTuning,
     pub armor: zombies::ArmorTuning,
@@ -455,6 +481,10 @@ impl ZombieTuning {
             Kind::Spitter => Some(&self.spitter),
             Kind::Knight => Some(&self.knight),
             Kind::Lich => Some(&self.lich),
+            Kind::Butcher => Some(&self.butcher),
+            Kind::Bloater => Some(&self.bloater),
+            Kind::Archer => Some(&self.archer),
+            Kind::Wraith => Some(&self.wraith),
         }
     }
 }
@@ -482,6 +512,10 @@ pub struct WavesTuning {
     /// fewest steps between two, however many wizards hold.
     pub quicker: f32,
     pub every_least: u32,
+    /// A boss's wave after the push that comes as it rises: `[waves.surge]`.
+    /// None in a tuning from before it, whose boss's wave came all at once.
+    #[serde(default)]
+    pub surge: waves::SurgeTuning,
 }
 
 impl Default for Tuning {
@@ -603,6 +637,28 @@ pub enum Event {
         dead: u32,
     },
     LichDown,
+    /// The butcher rose; lowered its head at seat `on`'s wizard; set off on
+    /// its charge; raised its fists; slammed the ground or ran into a wall;
+    /// and went down.
+    ButcherRose,
+    HeadDown {
+        on: u32,
+    },
+    Charged,
+    SlamRaised,
+    Slammed,
+    ButcherDown,
+    /// A bloater burst in gas; a bone archer drew on seat `on`'s wizard; and
+    /// it loosed.
+    Popped,
+    Drew {
+        on: u32,
+    },
+    Loosed,
+    /// A surge of `zombies` more is coming in at the gates in a boss's wave.
+    Surge {
+        zombies: u32,
+    },
     /// Seat `by` took `choice` off its card; a new spell went in `slot`.
     Picked {
         by: u32,
@@ -646,6 +702,11 @@ pub struct World {
     /// Spitters' bile in the air.
     #[serde(default)]
     pub biles: Vec<zombies::Bile>,
+    /// Bloaters' gas on the ground, and bone archers' arrows in the air.
+    #[serde(default)]
+    pub gases: Vec<undead::Gas>,
+    #[serde(default)]
+    pub arrows: Vec<undead::Arrow>,
     /// The lich's hexes in the air, and where the dead fell for it to raise.
     #[serde(default)]
     pub hexes: Vec<lich::Hex>,
@@ -681,6 +742,8 @@ impl World {
             bolts: Vec::new(),
             orbs: Vec::new(),
             biles: Vec::new(),
+            gases: Vec::new(),
+            arrows: Vec::new(),
             hexes: Vec::new(),
             graves: Vec::new(),
             patches: Vec::new(),
@@ -893,6 +956,17 @@ impl Game for World {
             Event::Hexed => Some("hex"),
             Event::Raised { .. } => Some("raised"),
             Event::LichDown => Some("dawn"),
+            Event::ButcherRose => Some("butcher_rose"),
+            // Only the one it lowers its head at hears it snort.
+            Event::HeadDown { on } if on == seat => Some("head_down"),
+            Event::Charged => Some("charge"),
+            Event::SlamRaised => Some("slam_raised"),
+            Event::Slammed => Some("slam"),
+            Event::ButcherDown => Some("butcher_down"),
+            Event::Popped => Some("pop"),
+            // Only the one it draws on hears the bow creak.
+            Event::Drew { on } if on == seat => Some("bow_draw"),
+            Event::Loosed => Some("loose"),
             Event::Joined { heard: true, .. } | Event::Watching { .. } => Some("joined"),
             Event::Left { .. } => Some("left"),
             _ => None,
@@ -975,6 +1049,18 @@ impl Game for World {
         }
         if self.zombies.iter().filter(|z| z.kind == Kind::Lich).count() > 1 {
             return Err("two liches".to_string());
+        }
+        if self.zombies.iter().filter(|z| z.kind == Kind::Butcher).count() > 1 {
+            return Err("two butchers".to_string());
+        }
+        if self.gases.len() > undead::MOST_GASES || self.arrows.len() > undead::MOST_ARROWS {
+            return Err(format!(
+                "{} clouds of gas and {} arrows, more than {} and {}",
+                self.gases.len(),
+                self.arrows.len(),
+                undead::MOST_GASES,
+                undead::MOST_ARROWS
+            ));
         }
         if self.biles.len() > zombies::MOST_BILES {
             return Err(format!(

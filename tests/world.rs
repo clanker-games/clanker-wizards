@@ -1026,6 +1026,15 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         Event::Hexed,
         Event::Raised { dead: 2 },
         Event::LichDown,
+        Event::ButcherRose,
+        Event::HeadDown { on: 0 },
+        Event::Charged,
+        Event::SlamRaised,
+        Event::Slammed,
+        Event::ButcherDown,
+        Event::Popped,
+        Event::Drew { on: 0 },
+        Event::Loosed,
         Event::Picked {
             by: 0,
             choice: Choice::Boon {

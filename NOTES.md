@@ -11,6 +11,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The lich no longer comes with a whole wave at once: a small push as it rises, then more undead pour in from the gates every ten seconds until it falls. The gates flash before each surge.
+- The town ends in a boss: the butcher. It lowers its head and charges down a lane it marks on the ground, throwing anyone in its way, and slams the ground when you get close. Dash out of its lane, or let it run into a wall and stand dazed.
+- Beat the butcher and each wizard picks one of two masteries for their ultimate, kept for the run: a bigger meteor or a starfall, a whiteout or a hailstorm, and so on.
+- Three new undead. Bloaters waddle in from the town and burst in a cloud of green gas when they die. Bone archers in the keep stand off and draw a red line before they shoot. Wraiths in the crypt drift straight through walls and fade in and out; you can only hit them while they show.
+- The codex has pages for the butcher, the three new undead and the masteries.
+
 ## Interface
 
 ## Fixes

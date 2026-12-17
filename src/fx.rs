@@ -26,6 +26,21 @@ pub const HEX: [Color; 3] = [
     Color::hex(0xe0f0a0),
 ];
 
+/// An arrow: its bone shaft, its iron head, and the streak behind it.
+pub const ARROW_SHAFT: Color = Color::hex(0xefe6cf);
+pub const ARROW_HEAD: Color = Color::hex(0x3e3d57);
+pub const ARROW_STREAK: Color = Color::hex(0x403a30);
+
+/// A bloater's gas: dark, its glow.
+pub const GAS: [Color; 2] = [Color::hex(0x4d6a1e), Color::hex(0x9ec23a)];
+
+/// The dust of the butcher's slam.
+pub const SLAM_DUST: Color = Color::hex(0xb8a27a);
+
+/// The butcher's warnings on the ground: the lane its charge will run and
+/// the ring its slam will reach, a dull red that brightens as it comes.
+pub const BUTCHER_WARN: Color = Color::hex(0xe0402a);
+
 /// The most hexes that light the dark: the rest only glow.
 pub const MOST_HEX_LIGHTS: usize = 16;
 
@@ -291,6 +306,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
             BlastKind::Storm => (STORM[1], 22.0),
             BlastKind::Pot => (FIRE[1], blast.reach * 2.2 + 12.0),
             BlastKind::Blink => (ARCANE[1], 18.0),
+            BlastKind::Slam => continue,
         };
         d.light(blast.pos, reach * left.max(0.25), color)
             .bands(4)
@@ -374,6 +390,9 @@ pub fn glow(d: &mut DrawList, world: &World) {
         .tag("orb_mark", orb.id);
     }
 
+    butcher_marks(world, d);
+    undead_marks(world, d);
+
     // Where bile will land: a sickly ring that closes as it drops, so a
     // wizard can step out of it.
     for bile in &world.biles {
@@ -388,6 +407,19 @@ pub fn glow(d: &mut DrawList, world: &World) {
         .closed()
         .blend(Blend::Add)
         .tag("bile_mark", bile.id);
+    }
+
+    // Arrows in the air: a shaft of bone with a dark head, and a faint streak
+    // behind it.
+    for arrow in &world.arrows {
+        let way = arrow.vel.normalized();
+        let tail = arrow.pos - way * 5.0;
+        d.line(arrow.pos - way * 12.0, tail, ARROW_STREAK)
+            .blend(Blend::Add)
+            .tag("arrow", arrow.id);
+        d.line(tail, arrow.pos, ARROW_SHAFT).tag("arrow", arrow.id);
+        d.rect(Rect::centered(arrow.pos, 1.0, 1.0), ARROW_HEAD)
+            .tag("arrow", arrow.id);
     }
 
     // Bile in the air: a pale glob and the drops it sheds.
@@ -619,6 +651,17 @@ pub fn glow(d: &mut DrawList, world: &World) {
                 .closed()
                 .blend(Blend::Add)
                 .tag("pot_ring", index as u32);
+            }
+            BlastKind::Slam => {
+                let eased = 1.0 - (1.0 - t) * (1.0 - t);
+                let reach = blast.reach * (0.3 + 0.7 * eased);
+                d.stroke(
+                    &ring(blast.pos, reach, reach * 0.55, 28),
+                    2.0,
+                    SLAM_DUST.with_alpha(fade),
+                )
+                .closed()
+                .tag("slam_ring", index as u32);
             }
             BlastKind::Arcane => {
                 // Eased out: fast at first, slowing as it reaches.
@@ -1418,5 +1461,120 @@ fn ice_on(d: &mut DrawList, zombie: &zombies::Zombie, tick: u32) {
         d.rect(Rect::new(body.x + 1.0, body.y + glint, 1.0, 1.0), FROST[3])
             .blend(Blend::Add)
             .tag("frozen", zombie.id);
+    }
+}
+
+/// The butcher's warnings: with its head down, the lane its charge will run,
+/// to a wall or its length, two lines that close in and brighten as it is
+/// about to set off; with its fists up, the ring its slam will reach.
+fn butcher_marks(world: &World, d: &mut DrawList) {
+    let tuning = &world.tuning.zombie.charge;
+    let Some(butcher) = crate::butcher::butcher(world) else {
+        return;
+    };
+    if butcher.charging(tuning) == Some(crate::butcher::Charge::Windup) {
+        let t = butcher.charge as f32 / tuning.windup.max(1) as f32;
+        let from = butcher.body.center();
+        let way = butcher.charge_way;
+        let most = tuning.speed * tuning.steps as f32 * DT;
+        let mut length = 0.0;
+        while length < most {
+            let ahead = from + way * (length + 4.0);
+            if world.map.cell_at(ahead).is_none_or(|cell| world.map.is_solid(cell)) {
+                break;
+            }
+            length += 4.0;
+        }
+        let side = vec2(-way.y, way.x) * (crate::butcher::RUN_INTO * (1.4 - 0.4 * t));
+        let alpha = (60.0 + 170.0 * t) as u8;
+        let color = BUTCHER_WARN.with_alpha(alpha);
+        let to = from + way * length;
+        for edge in [side, side * -1.0] {
+            d.line(from + edge, to + edge, color)
+                .blend(Blend::Add)
+                .tag("charge_lane", butcher.id);
+        }
+        // Chevrons down the lane, running out from it as it is about to go.
+        let chevrons = (length / 16.0) as u32;
+        for chevron in 0..chevrons {
+            let at = from + way * (chevron as f32 * 16.0 + 10.0 + 6.0 * t);
+            let back = at - way * 3.0;
+            d.line(back + side * 0.5, at, color)
+                .blend(Blend::Add)
+                .tag("charge_lane", butcher.id);
+            d.line(back - side * 0.5, at, color)
+                .blend(Blend::Add)
+                .tag("charge_lane", butcher.id);
+        }
+    }
+    if butcher.slam > 0 {
+        let t = butcher.slam as f32 / tuning.slam_windup.max(1) as f32;
+        let reach = tuning.slam_reach;
+        let alpha = (70.0 + 160.0 * t) as u8;
+        d.stroke(
+            &ring(butcher.feet(), reach, reach * 0.55, 28),
+            1.0,
+            BUTCHER_WARN.with_alpha(alpha),
+        )
+        .closed()
+        .blend(Blend::Add)
+        .tag("slam_mark", butcher.id);
+        let inner = reach * t;
+        d.stroke(
+            &ring(butcher.feet(), inner, inner * 0.55, 20),
+            1.0,
+            BUTCHER_WARN.with_alpha(alpha / 2),
+        )
+        .closed()
+        .blend(Blend::Add)
+        .tag("slam_mark", butcher.id);
+    }
+}
+
+/// On the ground: each cloud of a bloater's gas, a ring at its reach and
+/// puffs that roll inside it, thinning as it goes; and each bone archer
+/// drawing, the line its arrow will fly, brightening as it is about to loose.
+fn undead_marks(world: &World, d: &mut DrawList) {
+    let gas = &world.tuning.zombie.gas;
+    for cloud in &world.gases {
+        let left = 1.0 - cloud.age as f32 / gas.life.max(1) as f32;
+        let alpha = (40.0 + 110.0 * left) as u8;
+        d.stroke(
+            &ring(cloud.pos, gas.reach, gas.reach * 0.55, 24),
+            1.0,
+            GAS[1].with_alpha(alpha),
+        )
+        .closed()
+        .blend(Blend::Add)
+        .tag("gas", cloud.id);
+        for puff in 0..7u32 {
+            let angle = puff as f32 * 0.9 + cloud.age as f32 * 0.02 * if puff % 2 == 0 { 1.0 } else { -1.0 };
+            let (sin, cos) = trig::sin_cos(angle);
+            let out = gas.reach * (0.3 + 0.1 * (puff % 4) as f32);
+            let at = cloud.pos + vec2(cos * out, sin * out * 0.55);
+            let size = 3.0 + (puff % 3) as f32;
+            d.circle(at, size, GAS[0].with_alpha(alpha / 2))
+                .blend(Blend::Add)
+                .tag("gas", cloud.id);
+        }
+    }
+    let bow = &world.tuning.zombie.bow;
+    for zombie in &world.zombies {
+        if zombie.kind != crate::Kind::Archer || zombie.draw == 0 {
+            continue;
+        }
+        let Some(target) = world
+            .up()
+            .find(|(seat, _)| *seat as u32 == zombie.draw_on)
+            .map(|(_, wizard)| wizard.center())
+        else {
+            continue;
+        };
+        let t = zombie.draw as f32 / bow.draw.max(1) as f32;
+        let from = crate::undead::bow_of(zombie);
+        let alpha = (30.0 + 150.0 * t) as u8;
+        d.line(from, target, BUTCHER_WARN.with_alpha(alpha))
+            .blend(Blend::Add)
+            .tag("aim", zombie.id);
     }
 }

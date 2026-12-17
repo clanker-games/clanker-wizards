@@ -200,6 +200,8 @@ pub fn load(world: &mut World) {
     world.bolts.clear();
     world.orbs.clear();
     world.biles.clear();
+    world.gases.clear();
+    world.arrows.clear();
     world.hexes.clear();
     world.graves.clear();
     world.patches.clear();

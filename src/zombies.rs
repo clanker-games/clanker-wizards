@@ -63,18 +63,35 @@ pub enum Kind {
     /// The crypt's last wave: stands off and casts back, and raises the
     /// fallen. It never comes in at a gate (`lich.rs`).
     Lich,
+    /// The town's boss: charges and slams (`butcher.rs`). It never comes in
+    /// at a gate.
+    Butcher,
+    /// Swollen and slow; bursts in gas as it goes down (`undead.rs`).
+    Bloater,
+    /// Stands off and looses arrows after a draw that shows.
+    Archer,
+    /// Drifts through walls, fading in and out: hit only while it shows.
+    Wraith,
 }
 
 impl Kind {
     /// The kinds that come in at the gates: not the lich, which rises at its
     /// slab.
-    pub const ALL: [Kind; 5] = [
+    pub const ALL: [Kind; 8] = [
         Kind::Walker,
         Kind::Runner,
         Kind::Brute,
         Kind::Spitter,
         Kind::Knight,
+        Kind::Bloater,
+        Kind::Archer,
+        Kind::Wraith,
     ];
+
+    /// Whether it is a boss, whose wave comes in surges till it falls.
+    pub fn boss(self) -> bool {
+        matches!(self, Kind::Lich | Kind::Butcher)
+    }
 
     /// Its sprite in `figures.sprites`.
     pub fn sprite(self) -> &'static str {
@@ -85,6 +102,10 @@ impl Kind {
             Kind::Spitter => "spitter",
             Kind::Knight => "knight",
             Kind::Lich => "lich",
+            Kind::Butcher => "butcher",
+            Kind::Bloater => "bloater",
+            Kind::Archer => "archer",
+            Kind::Wraith => "wraith",
         }
     }
 
@@ -93,7 +114,15 @@ impl Kind {
     /// in it. Its bulk is in its sprite, its shadow and the room it keeps.
     pub fn size(self) -> (i32, i32) {
         match self {
-            Kind::Walker | Kind::Brute | Kind::Spitter | Kind::Knight | Kind::Lich => {
+            Kind::Walker
+            | Kind::Brute
+            | Kind::Spitter
+            | Kind::Knight
+            | Kind::Lich
+            | Kind::Butcher
+            | Kind::Bloater
+            | Kind::Archer
+            | Kind::Wraith => {
                 (ZOMBIE_W, ZOMBIE_H)
             }
             Kind::Runner => (5, 4),
@@ -103,10 +132,13 @@ impl Kind {
     /// How wide its shadow and the flames of a burn on it are.
     pub fn width(self) -> i32 {
         match self {
-            Kind::Walker | Kind::Spitter => 6,
+            Kind::Walker | Kind::Spitter | Kind::Archer => 6,
             Kind::Runner => 5,
+            Kind::Bloater => 10,
+            Kind::Wraith => 7,
             Kind::Brute | Kind::Lich => 10,
             Kind::Knight => 8,
+            Kind::Butcher => 14,
         }
     }
 
@@ -114,20 +146,25 @@ impl Kind {
     /// more than [`GRID`].
     pub fn room(self) -> f32 {
         match self {
-            Kind::Walker | Kind::Spitter => APART / 2.0,
-            Kind::Runner => 3.0,
+            Kind::Walker | Kind::Spitter | Kind::Archer => APART / 2.0,
+            Kind::Runner | Kind::Wraith => 3.0,
+            Kind::Bloater => 4.0,
             Kind::Brute | Kind::Knight | Kind::Lich => 4.0,
+            Kind::Butcher => 5.0,
         }
     }
 
     /// Its sprite's height from its feet to the top of its head.
     pub fn height(self) -> i32 {
         match self {
-            Kind::Walker | Kind::Spitter => 12,
+            Kind::Walker | Kind::Spitter | Kind::Archer => 12,
+            Kind::Bloater => 13,
+            Kind::Wraith => 11,
             Kind::Runner => 9,
             Kind::Brute => 15,
             Kind::Knight => 14,
             Kind::Lich => 19,
+            Kind::Butcher => 20,
         }
     }
 
@@ -135,6 +172,7 @@ impl Kind {
     pub fn bite_reach(self) -> f32 {
         match self {
             Kind::Brute | Kind::Lich => BITE_REACH + 2.0,
+            Kind::Butcher => BITE_REACH + 3.0,
             _ => BITE_REACH,
         }
     }
@@ -145,8 +183,10 @@ impl Kind {
             Kind::Walker | Kind::Knight => 14,
             Kind::Runner => 5,
             Kind::Brute => 16,
-            Kind::Spitter => 12,
-            Kind::Lich => 18,
+            Kind::Spitter | Kind::Archer => 12,
+            Kind::Lich | Kind::Butcher => 18,
+            Kind::Bloater => 16,
+            Kind::Wraith => 10,
         }
     }
 }
@@ -189,7 +229,7 @@ pub enum Lunge {
 }
 
 /// A kind's numbers, besides the walker's own in `[zombie]`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KindTuning {
     /// Its health, times a walker's in the same wave.
@@ -347,6 +387,36 @@ pub struct Zombie {
     /// Steps until it may start a lunge.
     #[serde(default)]
     pub lunge_wait: u32,
+    /// The butcher's steps into its charge, 0 when it is not charging; the
+    /// seat it charges, its way, the steps it has run, whether it has met a
+    /// wall, the seats it has run into (a bit each), and the steps until it
+    /// may charge again.
+    #[serde(default)]
+    pub charge: u32,
+    #[serde(default)]
+    pub charge_on: u32,
+    #[serde(default)]
+    pub charge_way: Vec2,
+    #[serde(default)]
+    pub charge_ran: u32,
+    #[serde(default)]
+    pub charge_done: bool,
+    #[serde(default)]
+    pub charge_struck: u8,
+    #[serde(default)]
+    pub charge_wait: u32,
+    /// Its steps with its fists raised, 0 when they are not, and until it
+    /// may slam again.
+    #[serde(default)]
+    pub slam: u32,
+    #[serde(default)]
+    pub slam_wait: u32,
+    /// A bone archer's steps into its draw, 0 when it is not drawing, and
+    /// the seat it draws on; its steps until it may draw are in `spit`.
+    #[serde(default)]
+    pub draw: u32,
+    #[serde(default)]
+    pub draw_on: u32,
 }
 
 impl Zombie {
@@ -387,6 +457,17 @@ impl Zombie {
             lunge_on: 0,
             lunge_way: Vec2::ZERO,
             lunge_wait: 0,
+            charge: 0,
+            charge_on: 0,
+            charge_way: Vec2::ZERO,
+            charge_ran: 0,
+            charge_done: false,
+            charge_struck: 0,
+            charge_wait: 0,
+            slam: 0,
+            slam_wait: 0,
+            draw: 0,
+            draw_on: 0,
         }
     }
 
@@ -442,6 +523,10 @@ pub const STRUCK_END: f32 = 2.0;
 /// Seat `by` hurts zombie `index` by `damage`. A zombie with no health left
 /// goes at the start of the zombies' step.
 pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
+    // A wraith faded is not there to hurt.
+    if crate::undead::faded(&world.zombies[index], world.tick, &world.tuning.zombie.fade) {
+        return;
+    }
     let zombie = &mut world.zombies[index];
     if zombie.health == 0 {
         return;
@@ -491,9 +576,11 @@ pub fn chill(zombie: &mut Zombie, steps: u32, share: f32) {
 /// already. A brute or a bone knight shakes it off in `big` of the steps, and
 /// the lich is never stunned.
 pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
+    let butcher = world.tuning.zombie.charge.stun_share;
     let zombie = &mut world.zombies[index];
     let steps = match zombie.kind {
         Kind::Lich => 0,
+        Kind::Butcher => (steps as f32 * big * butcher).round() as u32,
         Kind::Brute | Kind::Knight => (steps as f32 * big).round() as u32,
         _ => steps,
     };
@@ -594,12 +681,15 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             continue;
         }
         let (by, id, feet, kind) = (zombie.last_by, zombie.id, zombie.feet(), zombie.kind);
-        let fall = if kind == Kind::Lich {
-            crate::lich::FALL
-        } else {
-            DUST
+        let fall = match kind {
+            Kind::Lich => crate::lich::FALL,
+            Kind::Butcher => crate::butcher::FALL,
+            _ => DUST,
         };
         world.bursts.push(Burst::new(fall, feet, tick, id));
+        if kind == Kind::Bloater {
+            crate::undead::pop(world, feet, id, events);
+        }
         crate::lich::grave(world, kind, feet);
         world.waves.downed += 1;
         events.push(Event::ZombieDown { by, zombie: id });
@@ -646,9 +736,11 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     }
 
     lunge(world, events);
+    crate::butcher::step(world, events);
     walk(world);
     spit(world, events);
     fly_bile(world, events);
+    crate::undead::step(world, events);
     crate::lich::step(world, events);
     bite(world, events);
 }
@@ -692,6 +784,22 @@ fn walk(world: &mut World) {
         let chase = match (&field, world.map.cell_at(*center)) {
             // A spitter in range stands and spits.
             _ if zombie.kind == Kind::Spitter && near <= tuning.spit.range => Vec2::ZERO,
+            // So does a bone archer that can see one in its range, and draws.
+            _ if zombie.kind == Kind::Archer && crate::undead::in_range(world, zombie) => {
+                Vec2::ZERO
+            }
+            // A wraith goes straight at the nearest, through what is solid.
+            _ if zombie.kind == Kind::Wraith => {
+                let mut goal = *center;
+                let mut nearest = f32::INFINITY;
+                for (_, at) in &goals {
+                    let distance = at.distance(*center);
+                    if distance < nearest {
+                        (goal, nearest) = (*at, distance);
+                    }
+                }
+                (goal - *center).normalized()
+            }
             // So does the lich, and casts.
             _ if zombie.kind == Kind::Lich && near <= tuning.cast.range => Vec2::ZERO,
             (Some(field), Some(cell)) => match field.step_from(cell) {
@@ -752,12 +860,16 @@ fn walk(world: &mut World) {
             Some(Lunge::Leap) => zombie.vel = zombie.lunge_way * lunge.speed(),
             None => {}
         }
+        // The butcher's charge and slam say how it moves while they last.
+        if let Some(vel) = crate::butcher::moving(zombie, &tuning.charge) {
+            zombie.vel = vel;
+        }
         // A stunned zombie stands where it is.
         if zombie.stun > 0 {
             zombie.vel = Vec2::ZERO;
         }
-        // Spells do not throw the lich.
-        if zombie.kind == Kind::Lich {
+        // Spells do not throw a boss.
+        if zombie.kind.boss() {
             zombie.knock = Vec2::ZERO;
         }
         let moved = zombie.vel + zombie.knock;
@@ -765,7 +877,11 @@ fn walk(world: &mut World) {
         if zombie.knock.length() < 1.0 {
             zombie.knock = Vec2::ZERO;
         }
-        map.move_body(&mut zombie.body, moved * DT);
+        if zombie.kind == Kind::Wraith {
+            crate::undead::drift(&mut zombie.body, moved * DT);
+        } else {
+            map.move_body(&mut zombie.body, moved * DT);
+        }
         // Off the map is no cell of the field: a spell that throws one out
         // through a gate would leave it standing there, and the wave unheld.
         crate::wizards::keep_inside(&mut zombie.body, bounds);
@@ -889,7 +1005,7 @@ fn lunge(world: &mut World, events: &mut Vec<Event>) {
 
 /// Whether nothing solid stands between `from` and `to`, looked at every few
 /// pixels: not a fence either, which a leap does not clear as a spell does.
-fn open_between(map: &Map, from: Vec2, to: Vec2) -> bool {
+pub fn open_between(map: &Map, from: Vec2, to: Vec2) -> bool {
     let way = to - from;
     let looks = (way.length() / 3.0).ceil().max(1.0) as u32;
     (1..looks).all(|look| {
@@ -911,6 +1027,15 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
         // Standing after a lunge, it is open, and bites nothing.
         let lunging = world.zombies[index].lunging(&lunge);
         if lunging == Some(Lunge::Rest) {
+            continue;
+        }
+        // The butcher bites only when it neither charges nor slams: those
+        // are its blows. A wraith faded bites nothing.
+        let butcher = &world.zombies[index];
+        if butcher.charge > 0
+            || butcher.slam > 0
+            || crate::undead::faded(butcher, world.tick, &world.tuning.zombie.fade)
+        {
             continue;
         }
         let center = world.zombies[index].body.center();

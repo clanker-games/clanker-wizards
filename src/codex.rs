@@ -89,13 +89,17 @@ impl Page {
 }
 
 /// The undead in the order the codex lists them: those of the gates as they
-/// first come in, then the lich.
-pub const KINDS: [Kind; 6] = [
+/// first come in, then the bosses as they come.
+pub const KINDS: [Kind; 10] = [
     Kind::Walker,
     Kind::Runner,
     Kind::Brute,
     Kind::Spitter,
     Kind::Knight,
+    Kind::Bloater,
+    Kind::Archer,
+    Kind::Wraith,
+    Kind::Butcher,
     Kind::Lich,
 ];
 
@@ -695,6 +699,10 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::Spitter => "SPITTER",
         Kind::Knight => "BONE KNIGHT",
         Kind::Lich => "THE LICH",
+        Kind::Butcher => "THE BUTCHER",
+        Kind::Bloater => "BLOATER",
+        Kind::Archer => "BONE ARCHER",
+        Kind::Wraith => "WRAITH",
     }
 }
 
@@ -713,6 +721,19 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
             "RAISES THE FALLEN",
             "STRIKE IT DOWN AND THE DEAD FALL WITH IT",
         ],
+        Kind::Bloater => ["SWOLLEN AND SLOW", "BURSTS IN GAS: STRIKE IT FROM AFAR"],
+        Kind::Archer => [
+            "STANDS OFF AND SHOOTS",
+            "IT DRAWS, THEN LOOSES STRAIGHT: STEP ASIDE",
+        ],
+        Kind::Wraith => [
+            "DRIFTS THROUGH WALLS",
+            "FADES AWAY: STRIKE IT WHILE IT SHOWS",
+        ],
+        Kind::Butcher => [
+            "IT CHARGES AT YOU",
+            "DASH OUT OF ITS LANE, OR LET IT RUN INTO A WALL",
+        ],
     }
 }
 
@@ -723,6 +744,12 @@ pub fn lich_wave(tuning: &Tuning) -> u32 {
         .map(|chapter| tuning.chapters.waves_of(chapter))
         .sum();
     held + 1
+}
+
+/// The wave the butcher comes in: the town's last.
+pub fn butcher_wave(tuning: &Tuning) -> u32 {
+    let chapter = crate::butcher::TOWN;
+    (0..=chapter).map(|chapter| tuning.chapters.waves_of(chapter)).sum()
 }
 
 /// The name of slot `slot`'s button, as the codex writes it.
@@ -1014,7 +1041,7 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
         }
         Page::Undead => {
             let kind = KINDS[row % KINDS.len()];
-            let color = if kind == Kind::Lich { LICH } else { UNDEAD };
+            let color = if kind.boss() { LICH } else { UNDEAD };
             (kind_name(kind), color, false)
         }
     }
@@ -1076,7 +1103,16 @@ fn ultimate_lines(world: &World, spell: Spell) -> Vec<Line> {
     for numbers in packed(&spell_numbers(&world.tuning, spell)) {
         lines.push(Line::of(numbers, BONE));
     }
-    wrapped(&mut lines, "ONE CHOSEN WHEN THE FARM IS HELD", DIM);
+    // Chosen at the farm's end; its two masteries, one chosen when the
+    // butcher falls.
+    let masteries: Vec<&str> = crate::Mastery::of(spell)
+        .into_iter()
+        .map(crate::Mastery::name)
+        .collect();
+    if !masteries.is_empty() {
+        lines.push(Line::of("FARM, THEN AT THE BUTCHER", DIM));
+        lines.push(Line::of(masteries.join(" OR "), fx::colors_of(spell)[2]));
+    }
     lines
 }
 
@@ -1139,21 +1175,21 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
     let tuning = &world.tuning;
     let zombie = &tuning.zombie;
     let own = zombie.of(kind);
-    let from = if kind == Kind::Lich {
-        lich_wave(tuning)
-    } else {
-        own.map_or(1, |own| own.from)
+    let from = match kind {
+        Kind::Lich => lich_wave(tuning),
+        Kind::Butcher => butcher_wave(tuning),
+        _ => own.map_or(1, |own| own.from),
     };
     let wave = world.waves.wave.max(from).max(1);
-    let color = if kind == Kind::Lich { LICH } else { UNDEAD };
+    let color = if kind.boss() { LICH } else { UNDEAD };
     let [what, how] = kind_says(kind);
     let mut lines = vec![Line::of(kind_name(kind), color), Line::of(what, SOFT)];
     wrapped(&mut lines, how, SOFT);
     // Its health in the wave it first comes in, or this one if it has come.
-    let health = if kind == Kind::Lich {
-        lich::health_in(world, wave)
-    } else {
-        waves::health_of(tuning, wave, kind)
+    let health = match kind {
+        Kind::Lich => lich::health_in(world, wave),
+        Kind::Butcher => crate::butcher::health_in(world, wave),
+        _ => waves::health_of(tuning, wave, kind),
     };
     let health = format!("HEALTH {health} IN WAVE {wave}");
     lines.push(Line::of(health, BONE));
@@ -1175,6 +1211,14 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
             );
             lines.push(Line::of(raises, BONE));
         }
+        (Kind::Butcher, _) => {
+            let charge = &zombie.charge;
+            lines.push(Line::of("ENDS THE TOWN", BONE));
+            let charges = format!("CHARGES EVERY {}", seconds(charge.wait + charge.windup));
+            lines.push(Line::of(charges, BONE));
+            let slams = format!("SLAMS WITHIN {}", whole(charge.slam_near));
+            lines.push(Line::of(slams, BONE));
+        }
         (_, Some(own)) => {
             lines.push(Line::of(format!("FROM WAVE {}", own.from), BONE));
             let share = format!("UP TO {} OF A WAVE", percent(own.most));
@@ -1195,6 +1239,24 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
         Kind::Knight => {
             let through = format!("A HIT ON ITS FRONT: {}", percent(zombie.armor.share));
             lines.push(Line::of(through, BONE));
+        }
+        Kind::Bloater => {
+            let gas = &zombie.gas;
+            lines.push(Line::of(format!("ITS GAS LASTS {}", seconds(gas.life)), BONE));
+        }
+        Kind::Archer => {
+            let bow = &zombie.bow;
+            let looses = format!("LOOSES EVERY {}", seconds(bow.wait + bow.draw));
+            lines.push(Line::of(looses, BONE));
+        }
+        Kind::Wraith => {
+            let fade = &zombie.fade;
+            let shows = format!(
+                "SHOWS {}, FADES {}",
+                seconds(fade.shown),
+                seconds(fade.hidden)
+            );
+            lines.push(Line::of(shows, BONE));
         }
         _ => {}
     }

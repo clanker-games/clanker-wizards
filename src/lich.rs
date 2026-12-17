@@ -327,6 +327,8 @@ pub fn fall(world: &mut World, events: &mut Vec<Event>) {
     world.zombies.clear();
     world.hexes.clear();
     world.biles.clear();
+    world.gases.clear();
+    world.arrows.clear();
     world.graves.clear();
     events.push(Event::LichDown);
 }

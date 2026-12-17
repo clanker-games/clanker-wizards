@@ -325,6 +325,141 @@ part legs_b
 pose legs_a 0 12 torso 0 6 head 3 2
 pose legs_b 0 12 torso 0 7 head 3 3
 
+# The butcher, the town's boss: huge and bloated, a small head sunk in its
+# shoulders, a stained apron, and a cleaver in its left
+# hand. Its apron is gray with old blood. A heavy two-frame plod, as the brute's.
+sprite butcher
+origin 7 20
+shade topleft
+outline ramp k
+part head
+.ZZZZ.
+ZQZZQZ
+ZZZZZZ
+.ZzzZ.
+
+part torso
+....ZZZZZZ....
+..ZZZZZZZZZZ..
+.ZZZqqqqqqZZZ.
+ZZZqq3333qqZZZ
+ZZ.q3R3333q.ZZ
+ZZ.33RR3x33.ZZ
+Zq.3333RR33.qZ
+4q.3x333R33.q.
+44.33R3333x...
+F..3RR33R33...
+F...3R3RR3....
+
+part legs_a
+...zz....zz...
+...zz....zz...
+..zzz....zzz..
+
+part legs_b
+....zz..zz....
+...zz....zz...
+..zzz...zzz...
+
+pose legs_a 0 17 torso 0 6 head 4 2
+pose legs_b 0 17 torso 0 7 head 4 3
+
+# A bloater: a small head on a body swollen round and pale with gas, its
+# legs short under it, a waddle in two frames.
+sprite bloater
+origin 5 13
+shade topleft
+outline ramp k
+part head
+.ZZZ.
+ZQZQZ
+.ZzZ.
+
+part torso
+...ZZZZ...
+.ZZqqqqZZ.
+ZZqqQQqqZZ
+ZqqQQQQqqZ
+ZqqQQQQqqZ
+ZZqqQQqqZZ
+.ZZqqqqZZ.
+..ZZZZZZ..
+
+part legs_a
+..zz..zz..
+..zz..zz..
+
+part legs_b
+...zz.zz..
+..zz...zz.
+
+pose legs_a 0 11 torso 0 3 head 2 0
+pose legs_b 0 11 torso 0 4 head 2 1
+
+# A bone archer: a skeleton in bone, a bow of timber in its leading hand.
+sprite archer
+origin 4 12
+shade topleft
+outline ramp k
+part head
+.www.
+wkwkw
+.www.
+.w.w.
+
+part torso
+..www.f.
+.w4w4w.f
+w.www..f
+..4w4.f.
+..w.w...
+
+part legs_a
+..w..w..
+..w..w..
+.4w..w4.
+
+part legs_b
+...ww...
+..w..w..
+..4..4..
+
+pose legs_a 0 9 torso 0 4 head 1 0
+pose legs_b 0 9 torso 0 5 head 1 1
+
+# A wraith: a pale hood and a body of mist trailing to nothing; two frames
+# of its drift.
+sprite wraith
+origin 3 11
+shade topleft
+outline ramp k
+part head
+..qqq..
+.qQQQq.
+.qQkQq.
+.qQQQq.
+
+part body_a
+.qqQqq.
+qqQQQqq
+.qQQQq.
+.qqQqq.
+..qQq..
+..q.q..
+...q...
+
+part body_b
+.qqQqq.
+qqQQQqq
+.qQQQq.
+.qqQqq.
+..qQq..
+...q.q.
+..q....
+
+pose body_a 0 4 head 0 0
+pose body_b 0 4 head 0 1
+
 # A spitter: hunched, its throat and belly swollen pale with bile.
 sprite spitter
 origin 4 12

@@ -31,6 +31,8 @@ pub const STARTS: &[&str] = &[
     "town",
     "keep_in",
     "crypt_in",
+    "butcher",
+    "new_undead",
     "lich",
     "dawn",
     "codex",
@@ -221,6 +223,37 @@ pub fn build(world: &mut World, name: &str) {
         "crypt_in" => just_in(world, 3),
         // Two wizards in the crypt with its waves held, and the lich just
         // risen at its slab: the run's last wave.
+        // Two wizards in the town with its waves held but the last, holding
+        // the meteor and the blizzard, and the butcher just come.
+        "butcher" => butcher_wave(world),
+        // Two wizards in the keep's yard in wave 12, among four each of the
+        // bloater, the bone archer and the wraith.
+        "new_undead" => {
+            just_in(world, 2);
+            let middle = world.seats[0].wizard.center();
+            let kinds = [Kind::Bloater, Kind::Archer, Kind::Wraith];
+            let open: Vec<Cell> = (0..world.map.height())
+                .flat_map(|row| (0..world.map.width()).map(move |col| Cell::new(col, row)))
+                .filter(|cell| !world.map.is_solid(*cell))
+                .filter(|cell| {
+                    let distance = world.map.cell_rect(*cell).center().distance(middle);
+                    (50.0..120.0).contains(&distance)
+                })
+                .collect();
+            world.waves.phase = Phase::Wave;
+            world.waves.wave = 12;
+            world.waves.in_phase = 200;
+            for index in 0..12 {
+                let kind = kinds[index % kinds.len()];
+                let cell = open[world.rng.index(open.len())];
+                let id = world.ids.next_id();
+                let health = waves::health_of(&world.tuning, 12, kind);
+                world
+                    .zombies
+                    .push(Zombie::of(kind, &world.map, cell, id, health, 0));
+            }
+            world.waves.size = 12;
+        }
         "lich" => lich_wave(world),
         // The lich's wave, the lich all but down and burning: it falls in
         // half a second and the dawn comes, for screenshots of the end.
@@ -276,6 +309,22 @@ fn lich_wave(world: &mut World) {
         world.seats[seat].picked = held;
     }
     waves::start_last(world, &mut Vec::new());
+}
+
+/// Two wizards in the town, its waves held but the last, every pick taken
+/// and an ultimate each, and the butcher's wave begun.
+fn butcher_wave(world: &mut World) {
+    just_in(world, crate::butcher::TOWN);
+    let held = world.waves.chapter_from + world.tuning.chapters.town.max(1) - 1;
+    world.waves.wave = held;
+    world.waves.held = held;
+    world.waves.level = held;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = held;
+    }
+    world.seats[0].ultimate = Some(crate::Spell::Meteor);
+    world.seats[1].ultimate = Some(crate::Spell::Blizzard);
+    crate::butcher::start(world, &mut Vec::new());
 }
 
 /// The farm's waves held, every seat with the picks they brought.

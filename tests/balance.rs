@@ -89,7 +89,7 @@ fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
         },
         Choice::Boon { boon: Boon::Heart } => 2,
         Choice::Boon { .. } => 1,
-        Choice::Spell { .. } | Choice::Ultimate { .. } => 0,
+        Choice::Spell { .. } | Choice::Ultimate { .. } | Choice::Mastery { .. } => 0,
     };
     (0..card.choices.len())
         .max_by_key(|&panel| (worth(&card.choices[panel]), std::cmp::Reverse(panel)))
@@ -205,6 +205,16 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         .find(|bile| bile.to.distance(me) < splash + 8.0)
         .map(|bile| bile.to);
 
+    // Gas where it stands, or the butcher's fists raised over it: step away.
+    let gas = world.tuning.zombie.gas.reach;
+    let gassed = (world.gases.iter())
+        .find(|cloud| cloud.pos.distance(me) < gas + 6.0)
+        .map(|cloud| cloud.pos);
+    let slam = world.tuning.zombie.charge.slam_reach;
+    let slamming = wizards::butcher::butcher(world)
+        .filter(|butcher| butcher.slam > 0 && butcher.body.center().distance(me) < slam + 8.0)
+        .map(|butcher| butcher.body.center());
+
     let danger = nearest.map(|(far, _)| far).unwrap_or(f32::MAX);
     let mut want = Vec2::ZERO;
     let way = wizards::chapters::way_cells(world);
@@ -223,6 +233,8 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         want = goal + vec2(0.0, 2.0) - me;
     } else if let Some(side) = hex_dodge(world, me).filter(|_| dodging()) {
         want = side;
+    } else if let Some(at) = slamming.or(gassed).filter(|_| dodging()) {
+        want = me - at;
     } else if let Some(at) = bile {
         want = out_of_ring(world, me, at);
     } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
@@ -274,7 +286,8 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     // A walker crouched at it about to spring: dash square to its line, to
     // the side the crowd pushes, as a player who sees the eyes flare would.
     let dash_ready = wizard.dash_wait == 0 && wizard.dash == 0 && !prev.shift;
-    if let Some(side) = lunge_dodge(world, seat, me, away).filter(|_| dodging() && dash_ready) {
+    let dodge = lunge_dodge(world, seat, me, away).or_else(|| charge_dodge(world, seat, me, away));
+    if let Some(side) = dodge.filter(|_| dodging() && dash_ready) {
         input.shift = true;
         input.left = side.x < -0.38;
         input.right = side.x > 0.38;
@@ -355,11 +368,36 @@ fn lunge_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2>
     Some(if square.dot(away) < 0.0 { -square } else { square })
 }
 
-/// The way off the line of the hex that will pass nearest within a second,
-/// if one will pass close: square to its flight, to the side it is not on.
+/// The way square to the butcher's lane, the side `away` leans to, if it
+/// has its head down at seat `seat` and is a few steps from setting off.
+fn charge_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2> {
+    let tuning = &world.tuning.zombie.charge;
+    let butcher = wizards::butcher::butcher(world)?;
+    let soon = butcher.charge_on == seat as u32
+        && butcher.charging(tuning) == Some(wizards::butcher::Charge::Windup)
+        && butcher.charge + 5 >= tuning.windup;
+    if !soon {
+        return None;
+    }
+    let line = (me - butcher.body.center()).normalized();
+    let square = line.perpendicular();
+    Some(if square.dot(away) < 0.0 { -square } else { square })
+}
+
+/// The way off the line of the hex or arrow that will pass nearest within a
+/// second, if one will pass close: square to its flight, to the side it is
+/// not on.
 fn hex_dodge(world: &World, me: Vec2) -> Option<Vec2> {
     let mut worst: Option<(f32, Vec2)> = None;
-    for hex in &world.hexes {
+    let hexes = world.hexes.iter().map(|hex| (hex.pos, hex.vel));
+    let arrows = world.arrows.iter().map(|arrow| (arrow.pos, arrow.vel));
+    for (pos, vel) in hexes.chain(arrows) {
+        let hex = wizards::lich::Hex {
+            id: 0,
+            pos,
+            vel,
+            age: 0,
+        };
         let speed = hex.vel.length();
         if speed < 1.0 {
             continue;

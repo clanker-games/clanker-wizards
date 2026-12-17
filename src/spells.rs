@@ -10,7 +10,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::picks::{self, UPGRADES, Upgrade};
+use crate::picks::{self, Mastery, UPGRADES, Upgrade};
 use crate::wizards::{CAST_SHOW, HAND};
 use crate::{Event, SEATS, SpellsTuning, World, zombies};
 
@@ -397,6 +397,8 @@ pub enum BlastKind {
     Pot,
     /// The way a wizard blinked, from `pos` to `to`.
     Blink,
+    /// Where the butcher slammed the ground: a ring of dust, no light.
+    Slam,
 }
 
 /// A flash of light where a spell burst.
@@ -841,6 +843,13 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
     let tuned = &world.tuning;
     let spells = &tuned.spells;
     let count = 1 + slot.more(tuned, Upgrade::Twin);
+    // The mastery of the seat's ultimate, for an ultimate's cast.
+    let mastery = if slot.spell.ultimate() {
+        world.seats[seat].mastery
+    } else {
+        None
+    };
+    let masteries = &tuned.masteries;
     let chill = |base: u32, share: f32| {
         let steps = slot.grown(tuned, Upgrade::DeepChill, base as f32).round() as u32;
         (steps, share / slot.grown(tuned, Upgrade::DeepChill, 1.0))
@@ -1169,17 +1178,23 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
         }
         Spell::Meteor => {
             let tuning = &spells.meteor;
+            // The great meteor is bigger in all; starfall is more and smaller.
+            let (times, count) = match mastery {
+                Some(Mastery::GreatMeteor) => (masteries.great_meteor, 1),
+                Some(Mastery::Starfall) => (masteries.starfall_share, masteries.starfall.max(1)),
+                _ => (1.0, 1),
+            };
             let fire = Patch {
                 life: tuning.patch_steps.max(1),
                 damage: tuning.patch_damage,
                 every: tuning.patch_every.max(1),
                 burn: tuning.burn,
-                ..Patch::new(Spell::Pot, by, tuning.patch_reach)
+                ..Patch::new(Spell::Pot, by, tuning.patch_reach * times)
             };
             let lobbed = Lobbed {
                 spell: Spell::Meteor,
-                damage: tuning.damage,
-                reach: tuning.reach,
+                damage: (tuning.damage as f32 * times).round() as u32,
+                reach: tuning.reach * times,
                 range: tuning.range,
                 flight: tuning.flight.max(1),
                 slow_steps: 0,
@@ -1187,10 +1202,23 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 burn: tuning.burn,
                 leaves: Some(fire),
             };
-            lob(world, seat, lobbed, 1)
+            lob(world, seat, lobbed, count)
         }
         Spell::Blizzard => {
-            let tuning = spells.blizzard.clone();
+            let mut tuning = spells.blizzard.clone();
+            let mut hail = (0, SNOW_EVERY);
+            match mastery {
+                Some(Mastery::Whiteout) => {
+                    tuning.reach *= masteries.whiteout;
+                    tuning.freeze = (tuning.freeze as f32 * masteries.whiteout).round() as u32;
+                }
+                Some(Mastery::Hailstorm) => {
+                    hail = (masteries.hail_damage, masteries.hail_every.max(1));
+                    let snow = tuning.snow_steps as f32 * masteries.hail_snow;
+                    tuning.snow_steps = snow.round() as u32;
+                }
+                _ => {}
+            }
             let center = world.seats[seat].wizard.center();
             let tick = world.tick;
             world.bursts.push(Burst::new(FROST_SPARKS, center, tick, by));
@@ -1210,8 +1238,9 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                     id: world.ids.next_id(),
                     pos: center,
                     life: tuning.snow_steps.max(1),
-                    every: SNOW_EVERY,
-                    slow_steps: tuning.slow_steps,
+                    every: hail.1,
+                    damage: hail.0,
+                    slow_steps: tuning.slow_steps.max(hail.1),
                     slow: tuning.slow,
                     ..Patch::new(Spell::Blizzard, by, tuning.reach)
                 };
@@ -1224,15 +1253,20 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.tempest;
+            let (long, strikes) = match mastery {
+                Some(Mastery::LongStorm) => (masteries.long_storm, 1),
+                Some(Mastery::Forked) => (1.0, masteries.forks.max(1)),
+                _ => (1.0, 1),
+            };
             let wizard = &world.seats[seat].wizard;
             let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
             let storm = Patch {
                 id: world.ids.next_id(),
                 pos: at,
-                life: tuning.steps.max(1),
+                life: ((tuning.steps as f32 * long).round() as u32).max(1),
                 damage: tuning.damage,
                 every: tuning.every.max(1),
-                strikes: 1,
+                strikes,
                 ..Patch::new(Spell::Tempest, by, tuning.reach)
             };
             world.patches.push(storm);
@@ -1243,6 +1277,11 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.rift;
+            let (deep, collapse, push) = match mastery {
+                Some(Mastery::DeepPull) => (masteries.deep_pull, 1.0, 1.0),
+                Some(Mastery::Collapse) => (1.0, masteries.collapse, masteries.collapse_push),
+                _ => (1.0, 1.0, 1.0),
+            };
             let wizard = &world.seats[seat].wizard;
             let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
             let rift = Patch {
@@ -1251,10 +1290,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 life: tuning.steps.max(1),
                 every: tuning.every.max(1),
                 tick: tuning.tick,
-                damage: tuning.damage,
-                push: tuning.push,
-                pull: tuning.pull,
-                pull_reach: tuning.pull_reach,
+                damage: (tuning.damage as f32 * collapse).round() as u32,
+                push: tuning.push * push,
+                pull: tuning.pull * deep,
+                pull_reach: tuning.pull_reach * deep,
                 ..Patch::new(Spell::Rift, by, tuning.reach)
             };
             let tick = world.tick;
@@ -1267,20 +1306,26 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.quake;
+            let (far, upheaval) = match mastery {
+                Some(Mastery::FaultLine) => (masteries.fault_line, 1.0),
+                Some(Mastery::Upheaval) => (1.0, masteries.upheaval),
+                _ => (1.0, 1.0),
+            };
             let center = world.seats[seat].wizard.center();
-            let rise = tuning.rise.max(1);
+            // The ring runs out at its own pace: a longer one takes longer.
+            let rise = ((tuning.rise as f32 * far).round() as u32).max(1);
             let quake = Patch {
                 id: world.ids.next_id(),
                 pos: center,
                 life: rise + QUAKE_SETTLE,
                 every: rise,
-                damage: tuning.damage,
-                stun: tuning.stun,
+                damage: (tuning.damage as f32 * upheaval).round() as u32,
+                stun: (tuning.stun as f32 * upheaval).round() as u32,
                 big: tuning.big,
-                ..Patch::new(Spell::Quake, by, tuning.reach)
+                ..Patch::new(Spell::Quake, by, tuning.reach * far)
             };
             world.patches.push(quake);
-            let reach = tuning.reach;
+            let reach = tuning.reach * far;
             shake_near(world, center, reach * 2.0);
             true
         }
@@ -1581,6 +1626,7 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
         zombie.health > 0
             && zombie.struck_at(bolt.pos)
             && !bolt.struck.contains(&zombie.id)
+            && !crate::undead::faded(zombie, world.tick, &world.tuning.zombie.fade)
     });
     if struck.is_some() || wall {
         let tick = world.tick;
@@ -1928,19 +1974,26 @@ pub fn shake_near(world: &mut World, at: Vec2, reach: f32) {
     }
 }
 
-/// A tempest strikes one zombie under it that is up, chosen by the world's
-/// `Rng`, from above.
+/// A tempest strikes one zombie under it that is up, or as many as its
+/// strikes (a forked storm's), each chosen by the world's `Rng`, from above.
 fn storm_strike(world: &mut World, storm: &mut Patch, events: &mut Vec<Event>) {
-    let under: Vec<usize> = (0..world.zombies.len())
+    let mut under: Vec<usize> = (0..world.zombies.len())
         .filter(|&index| {
             let zombie = &world.zombies[index];
             zombie.health > 0 && zombie.body.center().distance(storm.pos) <= storm.reach
         })
         .collect();
-    if under.is_empty() {
-        return;
+    for _ in 0..storm.strikes.max(1) {
+        if under.is_empty() {
+            return;
+        }
+        let index = under.remove(world.rng.index(under.len()));
+        strike_one(world, storm, index, events);
     }
-    let index = under[world.rng.index(under.len())];
+}
+
+/// The tempest strikes zombie `index`.
+fn strike_one(world: &mut World, storm: &mut Patch, index: usize, events: &mut Vec<Event>) {
     let at = world.zombies[index].body.center();
     let tick = world.tick;
     zombies::hurt(world, index, storm.damage, storm.by);

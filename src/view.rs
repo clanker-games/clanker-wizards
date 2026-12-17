@@ -91,6 +91,12 @@ pub const BONE: Color = Color::hex(0xefe6cf);
 pub const HEART: Color = Color::hex(0xc8524a);
 pub const HEART_GONE: Color = Color::hex(0x3e3d57);
 pub const DIM: Color = Color::hex(0x636381);
+/// A faded wraith's eyes, a faint pale green over the dark.
+pub const WRAITH_EYES: Color = Color::hex(0x5a6a3a);
+
+/// The butcher's blood red, for its name and its health.
+pub const BUTCHER: Color = Color::hex(0xd8402a);
+
 /// The lich's own violet, for its name and its health.
 pub const LICH: Color = Color::hex(0xc070e8);
 /// The dawn's gold.
@@ -401,6 +407,24 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 };
                 let sprite = zombie.kind.sprite();
                 let at = zombie_drawn_at(zombie, lunge);
+                // A wraith shown is drawn as any other; faded, only its eyes
+                // show, faintly, so it can be followed.
+                if zombie.kind == crate::Kind::Wraith {
+                    let fade = &world.tuning.zombie.fade;
+                    if crate::undead::faded(zombie, tick, fade) {
+                        for eye in [vec2(-1.0, -9.0), vec2(1.0, -9.0)] {
+                            d.rect(Rect::new(at.x + eye.x, at.y + eye.y, 1.0, 1.0), WRAITH_EYES)
+                                .blend(Blend::Add)
+                                .tag("wraith_eyes", zombie.id);
+                        }
+                    } else {
+                        d.sprite(sprite, at)
+                            .frame(frame)
+                            .flip_x(zombie.facing_left)
+                            .tag("zombie", zombie.id);
+                    }
+                    continue;
+                }
                 d.sprite(sprite, at)
                     .frame(frame)
                     .flip_x(zombie.facing_left)
@@ -705,10 +729,25 @@ pub fn warning(world: &World) -> bool {
                 && !chapters::done(world)
                 && !(lich_alone && crate::lich::due(world))
         }
-        Phase::Wave => waves.in_phase < WARN_INTO && waves.size > 0,
+        Phase::Wave => {
+            (waves.in_phase < WARN_INTO && waves.size > 0) || surge_coming(world)
+        }
         _ => false,
     }
 }
+
+/// Whether a boss's wave has a surge coming within the warning's last two
+/// seconds, or one that came in within `WARN_INTO` steps.
+fn surge_coming(world: &World) -> bool {
+    let waves = &world.waves;
+    let every = world.tuning.waves.surge.every;
+    waves.boss
+        && every > 0
+        && (waves.surge_in <= SURGE_WARN || waves.surge_in + WARN_INTO > every)
+}
+
+/// Steps before a boss's surge that the gates are marked.
+pub const SURGE_WARN: u32 = 120;
 
 /// Before a wave, where it will come in: a red ring that pulses round each
 /// gate on the screen, and a red arrow at the screen's edge to each gate off
@@ -815,6 +854,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             seconds(waves.timer)
         ),
         Phase::Wave if waves.last => format!("WAVE {}  THE LICH", waves.wave),
+        Phase::Wave if waves.boss => format!("WAVE {}  THE BUTCHER", waves.wave),
         Phase::Wave => {
             let left = waves.to_come as usize + world.zombies.len();
             format!("WAVE {}  {} LEFT", waves.wave, left)
@@ -899,6 +939,22 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         let left = (bar.w * lich.health.min(most) as f32 / most as f32).ceil();
         d.rect(Rect::new(bar.x, bar.y, left, bar.h), LICH)
             .tag("lich_bar", 2);
+        below = 22.0;
+    }
+    // The butcher's, the same way, in its blood red.
+    if let Some(butcher) = crate::butcher::butcher(world) {
+        let most = crate::butcher::health_for(world).max(1);
+        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
+        d.rect(
+            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
+            INK,
+        )
+        .tag("butcher_bar", 1);
+        d.text(vec2(bar.x - 64.0, 13.0), "BUTCHER".to_string(), BUTCHER)
+            .tag("butcher_bar", 0);
+        let left = (bar.w * butcher.health.min(most) as f32 / most as f32).ceil();
+        d.rect(Rect::new(bar.x, bar.y, left, bar.h), BUTCHER)
+            .tag("butcher_bar", 2);
         below = 22.0;
     }
 
@@ -999,6 +1055,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                     1,
                     BONE,
                 );
+            }
+            Phase::Wave if waves.boss && waves.in_phase < 150 => {
+                centered(d, 52.0, "THE BUTCHER".to_string(), 2, BUTCHER);
+                centered(d, 76.0, "DASH OUT OF ITS CHARGE".to_string(), 1, BONE);
             }
             Phase::Wave if waves.in_phase < 100 => {
                 centered(d, 52.0, format!("WAVE {}", waves.wave), 2, BONE);
@@ -1271,6 +1331,8 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
         "LMB, RMB OR SPACE: WHICH SLOT".to_string()
     } else if card.of_ultimates() {
         "THE FARM IS HELD: AN ULTIMATE".to_string()
+    } else if card.of_masteries() {
+        "THE BUTCHER IS DOWN: MASTER IT".to_string()
     } else if owed > 1 {
         format!("PICK ONE  ({owed} TO PICK)")
     } else {
@@ -1310,6 +1372,14 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
                 fx::colors_of(spell),
                 Some("X"),
                 "ULTIMATE",
+                0,
+                0,
+            ),
+            Choice::Mastery { mastery } => (
+                mastery.says(),
+                fx::colors_of(mastery.ultimate()),
+                Some("X"),
+                mastery.ultimate().name(),
                 0,
                 0,
             ),

@@ -2,6 +2,21 @@
 
 ## Status
 
+- Built, not yet played in a window nor heard (2026-12-16, asked by the
+  owner after three of them lost to the lich twice): the lich's wave in
+  surges, a push of a fifth of a wave as it rises and then 12% of one
+  every ten seconds, at most 35% on the map, till it falls; the butcher,
+  the town's boss in its last wave, which charges down a lane it marks and
+  slams the ground near it, and whose fall deals each wizard a card of two
+  masteries of its ultimate; and three more undead, the bloater (gas when
+  it bursts, from the town), the bone archer (a straight arrow after a
+  draw that shows, from the keep's last wave) and the wraith (through
+  walls, hit only while it shows, from the crypt). design.md, Zombies, The
+  butcher and The ultimates. Tests in `tests/butcher.rs`, `tests/undead.rs`
+  and `tests/lich.rs`, and both under rollback in `tests/rollback.rs`; the
+  bots measured in the playtest file's step 24. The nine new sounds are
+  made, not yet heard by the owner. Next: the second act after the lich,
+  its chapters and boss to be settled with the owner first.
 - Done: the walker's lunge and the dash (2026-12-15, asked by the owner;
   design.md, The wizards and Zombies). A walker near a wizard crouches,
   trembling with its eyes flared, leaps at where they stood, and rests;

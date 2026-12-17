@@ -180,8 +180,8 @@ fn bigger_teams_meet_zombies_sooner_apart() {
 }
 
 #[test]
-fn the_horde_and_keep_starts_have_every_kind_between_them() {
-    let kinds: Vec<Kind> = ["horde", "keep"]
+fn the_horde_keep_and_new_undead_starts_have_every_kind_between_them() {
+    let kinds: Vec<Kind> = ["horde", "keep", "new_undead"]
         .into_iter()
         .flat_map(|start| {
             let tuning = Tuning {
@@ -396,8 +396,10 @@ fn every_kind_comes_in_through_every_gate() {
                 let start = world.zombies[0].body.center();
                 run(&mut world, 360, inputs(1, Input::NONE));
                 let moved = world.zombies[0].body.center().distance(start);
+                // A bone archer stops where it sees the wizard in its range.
+                let least = if kind == Kind::Archer { 16.0 } else { 32.0 };
                 assert!(
-                    moved > 32.0,
+                    moved > least,
                     "{kind:?} at {gate:?} nudged {nudge} moved {moved}"
                 );
             }

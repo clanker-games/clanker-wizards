@@ -535,10 +535,17 @@ fn the_pages_read_the_tuning_as_it_is() {
         runner.contains(&"HEALTH 30 IN WAVE 5".to_string()),
         "{runner:?}"
     );
-    let lich = lines(&world, 0, Page::Undead, 5);
+    let lich = lines(&world, 0, Page::Undead, 9);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 15")),
         "{lich:?}"
+    );
+    // The butcher comes in the town's last wave.
+    let butcher = lines(&world, 0, Page::Undead, 8);
+    assert_eq!(butcher[0], "THE BUTCHER");
+    assert!(
+        butcher.iter().any(|line| line.ends_with("IN WAVE 7")),
+        "{butcher:?}"
     );
 
     // `play` applies an edit to the tuning as it is saved: so does the page.
@@ -563,7 +570,7 @@ fn the_pages_read_the_tuning_as_it_is() {
     assert!(power.contains(&"UP TO 2 RANKS A SPELL".to_string()));
     let runner = lines(&world, 0, Page::Undead, 1);
     assert!(runner.contains(&"FROM WAVE 7".to_string()), "{runner:?}");
-    let lich = lines(&world, 0, Page::Undead, 5);
+    let lich = lines(&world, 0, Page::Undead, 9);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 17")),
         "{lich:?}"

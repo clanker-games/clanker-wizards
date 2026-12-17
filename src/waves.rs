@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, chapters, lich, picks, wizards};
+use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, butcher, chapters, lich, picks, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +75,29 @@ pub struct Waves {
     pub lone_stood: u32,
     #[serde(default)]
     pub lone_down: u32,
+    /// Whether the wave on now is a boss's, which comes in surges till the
+    /// boss falls, and the steps until its next surge.
+    #[serde(default)]
+    pub boss: bool,
+    #[serde(default)]
+    pub surge_in: u32,
+    /// Whether the butcher has fallen this run: from then each wizard is
+    /// owed a mastery of its ultimate.
+    #[serde(default)]
+    pub butcher_down: bool,
+}
+
+/// A boss's wave after the push that comes as it rises (AGENTS.md,
+/// 2026-12-16): every `every` steps a surge of `share` of a whole wave of its
+/// number comes in at the gates, unless `most` of a whole wave are on the
+/// map or still to come in already, when it comes only to that. `every` 0:
+/// no surges.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SurgeTuning {
+    pub share: f32,
+    pub every: u32,
+    pub most: f32,
 }
 
 impl Waves {
@@ -101,6 +124,9 @@ impl Waves {
             won: 0,
             lone_stood: 0,
             lone_down: 0,
+            boss: false,
+            surge_in: 0,
+            butcher_down: false,
         }
     }
 
@@ -143,6 +169,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     chapters::open(world, events);
                 } else if world.waves.phase == Phase::Breather && lich::due(world) {
                     start_last(world, events);
+                } else if world.waves.phase == Phase::Breather && butcher::due(world) {
+                    butcher::start(world, events);
                 } else {
                     start_wave(world, 1.0, events);
                 }
@@ -170,6 +198,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             if world.waves.last && lich::lich(world).is_none() {
                 lich::fall(world, events);
                 world.waves.to_come = 0;
+                world.waves.boss = false;
                 world.waves.held += 1;
                 world.waves.won += 1;
                 events.push(Event::WaveHeld {
@@ -179,6 +208,16 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 world.waves.enter(Phase::Dawn, dawn);
                 stand_everyone_up(world, events);
                 return;
+            }
+            if world.waves.boss && !world.waves.last && butcher::butcher(world).is_none() {
+                // The butcher is down: the rest go with it, and the wave is
+                // held as any other.
+                butcher::fall(world, events);
+                world.waves.to_come = 0;
+                world.waves.boss = false;
+            }
+            if world.waves.boss {
+                surge(world, events);
             }
             world.waves.next_in = world.waves.next_in.saturating_sub(1);
             if world.waves.to_come > 0
@@ -253,11 +292,48 @@ pub fn start_last(world: &mut World, events: &mut Vec<Event>) {
     let share = world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0);
     start_wave(world, share, events);
     world.waves.last = true;
+    start_surges(world);
     lich::rise(world, events);
 }
 
+/// A boss's wave begins: after its push, its first surge comes in `[waves.surge]
+/// every` steps.
+pub fn start_surges(world: &mut World) {
+    world.waves.boss = true;
+    world.waves.surge_in = world.tuning.waves.surge.every;
+}
+
+/// A step of a boss's wave: when the wait is out a surge comes in at the
+/// gates, a share of a whole wave of its number for the wizards in play,
+/// cut to what keeps the zombies on the map and still to come within the
+/// most; none when that is reached already.
+fn surge(world: &mut World, events: &mut Vec<Event>) {
+    let tuning = world.tuning.waves.surge.clone();
+    if tuning.every == 0 {
+        return;
+    }
+    world.waves.surge_in = world.waves.surge_in.saturating_sub(1);
+    if world.waves.surge_in > 0 {
+        return;
+    }
+    world.waves.surge_in = tuning.every;
+    let wizards = world.in_play().count() as u32;
+    let whole = size_of(&world.tuning.waves, world.waves.wave, wizards) as f32;
+    let most = (whole * tuning.most).round() as u32;
+    let bosses = world.zombies.iter().filter(|zombie| zombie.kind.boss()).count() as u32;
+    let on = world.zombies.len() as u32 - bosses + world.waves.to_come;
+    let share = ((whole * tuning.share).round() as u32).max(1);
+    let zombies = share.min(most.saturating_sub(on));
+    if zombies == 0 {
+        return;
+    }
+    world.waves.to_come += zombies;
+    world.waves.size += zombies;
+    events.push(Event::Surge { zombies });
+}
+
 /// A wave starts, `share` of the size of a wave of its number.
-fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
+pub fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
     let wizards = world.in_play().count() as u32;
     let waves = &mut world.waves;
     waves.wave += 1;
@@ -267,6 +343,8 @@ fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
     waves.gap = gap_of(&world.tuning.waves, waves.wave, wizards);
     waves.came = 0;
     waves.next_in = 0;
+    waves.boss = false;
+    waves.surge_in = 0;
     waves.enter(Phase::Wave, 0);
     events.push(Event::WaveStarted {
         wave: waves.wave,
@@ -309,7 +387,15 @@ fn kind_for(world: &mut World) -> Kind {
 
 /// The kinds a zombie coming in is rolled for, in order: a new kind goes at
 /// the end, so the waves before it comes in roll as they did.
-const ROLLED: [Kind; 4] = [Kind::Brute, Kind::Runner, Kind::Spitter, Kind::Knight];
+const ROLLED: [Kind; 7] = [
+    Kind::Brute,
+    Kind::Runner,
+    Kind::Spitter,
+    Kind::Knight,
+    Kind::Bloater,
+    Kind::Archer,
+    Kind::Wraith,
+];
 
 /// The health of a zombie of `kind` in wave `wave`: a walker's, times the
 /// kind's.
@@ -358,6 +444,8 @@ fn start_over(world: &mut World) {
     world.bolts.clear();
     world.orbs.clear();
     world.biles.clear();
+    world.gases.clear();
+    world.arrows.clear();
     world.blasts.clear();
     picks::forget(world);
     for seat in 0..SEATS {
@@ -371,6 +459,8 @@ fn start_over(world: &mut World) {
     waves.wave = 0;
     waves.level = 0;
     waves.last = false;
+    waves.boss = false;
+    waves.butcher_down = false;
     waves.to_come = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);

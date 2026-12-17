@@ -310,6 +310,54 @@ fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
     assert!(cast > 0 || state.waves.won > 0, "{:?}", state.waves);
 }
 
+/// Four clients playing `start` for `end` frames over a late, lossy link,
+/// each ending on the world `sim` gives; that world.
+fn four_on(start: &str, end: u64) -> World {
+    let tuning = Tuning {
+        start: start.into(),
+        ..Tuning::default()
+    };
+    let hub = PacketHub::new(SEATS as u32, 17, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+    }
+    state
+}
+
+#[test]
+fn four_wizards_against_the_butcher_end_on_the_world_sim_gives() {
+    // Its charges and slams, its wave's surges, and four casting at it.
+    let state = four_on("butcher", 900);
+    assert!(state.waves.surge_in > 0 || state.waves.butcher_down);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+}
+
+#[test]
+fn four_wizards_against_the_three_new_undead_end_on_the_world_sim_gives() {
+    // Gas, arrows and wraiths drifting through walls under rollback.
+    let state = four_on("new_undead", 900);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+}
+
 /// What player `seat` holds at frame `frame` in a match that players come
 /// into and leave: seat 2 leaves in the breather and comes back in wave 2,
 /// and seat 3 comes in late, during wave 2; otherwise as in the crowd.

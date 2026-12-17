@@ -78,9 +78,10 @@ legend z = paving + gate
 legend Z = cobble + gate
 legend G = wall + shut_gate
 legend W = paving + way
+legend K = paving + butcher
 ##########ZZ#############WW#############ZZ##########
 #.......................::::.......................#
-#.......................::::.......................#
+#.......................:K::.......................#
 #..CCCCCCC..SSSSSSSS....::::...CCCCCCCC...BBBBBBB..#
 #..CCCCCCC..ssssssss....::::...cccccccc...BBBBBBB..#
 #..ccccccc..ssssssss....::::...cccccccc...bbbbbbb..#

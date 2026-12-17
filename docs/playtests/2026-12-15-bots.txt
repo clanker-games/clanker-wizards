@@ -385,3 +385,18 @@ waves 1 to 4 and of how the picks grow, not of a whole run, until M5.
     should say whether players feel the boons where bots do not.
     And in `no_run_sticks` (120 whole runs, one to four bots, seeds 100 to
     129): Power first reaches the dawn 29 times, Twin first 52.
+24. The lich's surges, the butcher and the three new undead (2026-12-16,
+    uncommitted on b79cf93), as tuned, five seeds a row; the bots now dash
+    out of the butcher's lane, step from its slam, its gas and an arrow's
+    line as from a hex.
+    The surges alone, before the butcher: middle 13 14 15 held, the lich
+    beaten 1, 1 and 5 times of 5 by two, three and four; three bots now
+    fight it 48 to 163 s where the whole wave ate them in about 30.
+    With the butcher, the bloater, the archer and the wraith as well:
+                     held       lich beaten   no picks
+      two bots       13-14 (14)   0 of 5      9-11 (10)
+      three bots     13-15 (14)   1 of 5      10-12 (11)
+      four bots      14-15 (15)   4 of 5      10-12 (11)
+    Every run holds the butcher's wave: it is no wall for bots that dash.
+    Read: the new undead cost the bots little before the lich and a little
+    at it (the wraiths come through the crypt's walls). Nothing changed.

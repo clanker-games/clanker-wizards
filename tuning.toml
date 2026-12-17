@@ -314,7 +314,7 @@ speed = 44.0
 from = 5
 share = 0.15
 grow = 0.03
-most = 0.35
+most = 0.25
 knock = 0.0
 
 # A brute: big and slow, much health, and a bite that throws a wizard back.
@@ -381,6 +381,101 @@ grow = 0.0
 most = 0.0
 knock = 120.0
 
+# Three undead of 2026-12-16 (undead.rs), each a share of a wave from its
+# wave, as the kinds above. The bloater, swollen and slow, from the town's
+# first wave: when it goes down it bursts in gas that lasts `[zombie.gas]
+# life` steps and hurts a wizard within `reach` of its middle every `every`.
+[zombie.bloater]
+health = 1.6
+speed = 11.0
+from = 4
+share = 0.06
+grow = 0.01
+most = 0.08
+knock = 0.0
+
+[zombie.gas]
+reach = 18.0
+life = 200
+every = 50
+
+# The bone archer, from the keep's last wave: it walks in till a wizard it can
+# see is within `[zombie.bow] range`, stands, draws for `draw` steps
+# following them, and looses an arrow straight at where they stand then, at
+# `speed` pixels a second for `life` steps; it draws again after `wait`.
+[zombie.archer]
+health = 0.7
+speed = 17.0
+from = 11
+share = 0.08
+grow = 0.01
+most = 0.10
+knock = 0.0
+
+[zombie.bow]
+range = 110.0
+draw = 48
+wait = 170
+speed = 170.0
+life = 90
+
+# The wraith, from the crypt's first wave: straight at the nearest wizard
+# through fences and walls, shown for `[zombie.fade] shown` steps and faded
+# for `hidden`, by turns; faded, nothing hits it and it bites nothing.
+[zombie.wraith]
+health = 0.6
+speed = 20.0
+from = 12
+share = 0.08
+grow = 0.02
+most = 0.12
+knock = 0.0
+
+[zombie.fade]
+shown = 150
+hidden = 75
+
+# The butcher, the town's boss (butcher.rs): it comes in the town's last wave
+# at the north end of its high street, never at a gate. Its health is so many
+# walkers' of its wave, grown for each wizard past the first as a wave is.
+# Spells do not throw it.
+[zombie.butcher]
+health = 16.0
+speed = 15.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 140.0
+
+# Its charge: a wizard within `reach`, and no nearer than `near`, with nothing
+# between, has it lower its head for `windup` steps, following them, then run
+# at `speed` for up to `steps` the way it last faced, throwing each wizard it
+# meets at `throw`. Into a wall, it stands dazed for `dazed`; else it stands
+# `rest`. It charges again `wait` steps after one ends. A wizard within
+# `slam_near` has it raise its fists for `slam_windup`, then slam all within
+# `slam_reach`, throwing them at `slam_throw`; again after `slam_wait`. A stun
+# holds it for `stun_share` of a brute's. Its wave: `wave_share` of a wave as
+# it rises, then the surges of `[waves.surge]` till it falls.
+[zombie.charge]
+on = true
+wave_share = 0.25
+reach = 130.0
+near = 32.0
+windup = 48
+steps = 36
+speed = 220.0
+throw = 230.0
+dazed = 120
+rest = 30
+wait = 300
+slam_near = 22.0
+slam_windup = 40
+slam_reach = 30.0
+slam_throw = 170.0
+slam_wait = 180
+stun_share = 0.5
+
 # What the lich casts: it stands once a wizard is within `range` and casts
 # when one is within half as far again, every `wait` steps, a ring of `ring`
 # hexes and a fan of `fan` across `fan_wide` degrees at the nearest by turns.
@@ -399,9 +494,10 @@ hex_life = 240
 raise_wait = 360
 raise = 4
 dawn = 720
-# The lich's wave as a share of a wave of its number (1 the whole wave): the
-# zombies that come in with it, besides the dead it raises.
-wave_share = 1.0
+# The push that comes in with the lich as it rises, a share of a wave of its
+# number (1 the whole wave), besides the dead it raises; then its wave comes
+# in surges (`[waves.surge]`) till it falls.
+wave_share = 0.2
 
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
@@ -424,6 +520,15 @@ tougher = 0.12
 # steps between two.
 quicker = 0.04
 every_least = 4
+
+# A boss's wave after the push that comes as it rises: every `every` steps a
+# surge of `share` of a whole wave of its number comes in at the gates, cut
+# so the zombies on the map and still to come are never more than `most` of
+# one.
+[waves.surge]
+share = 0.12
+every = 600
+most = 0.35
 
 [picks]
 # The most steps a breather lasts while a wizard in play still owes a pick:
@@ -534,6 +639,33 @@ weight = 1
 each = 0.5
 most = 1
 weight = 1
+
+# The masteries of the ultimates, one dealt to each wizard that holds one when
+# the butcher falls (picks.rs, `Mastery`). The great meteor is `great_meteor`
+# times the meteor in damage, reach and fire; starfall is `starfall` meteors,
+# each `starfall_share` of one. The whiteout reaches and freezes `whiteout`
+# times the blizzard; the hailstorm's snow hurts `hail_damage` every
+# `hail_every` steps and lasts `hail_snow` times as long. The long storm lasts
+# `long_storm` times the tempest; the forked storm strikes `forks` at once.
+# The deep pull drags `deep_pull` times as far and as hard; the collapse's
+# blow-out hurts `collapse` times and throws `collapse_push` times. The fault
+# line runs `fault_line` times as far; the upheaval stuns and hurts
+# `upheaval` times.
+[masteries]
+great_meteor = 1.5
+starfall = 3
+starfall_share = 0.6
+whiteout = 1.4
+hail_damage = 12
+hail_every = 30
+hail_snow = 2.0
+long_storm = 2.0
+forks = 3
+deep_pull = 1.5
+collapse = 2.0
+collapse_push = 1.4
+fault_line = 1.5
+upheaval = 1.6
 
 # The run's chapters: the waves each holds before the way on opens (0: it
 # never does), the steps the way waits on the team once one wizard stands in

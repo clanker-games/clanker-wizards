@@ -80,6 +80,10 @@ pub struct Seat {
     /// seat's, as its slots are.
     #[serde(default)]
     pub ultimate: Option<Spell>,
+    /// The mastery of its ultimate it took when the butcher fell, kept for
+    /// the run as the ultimate is.
+    #[serde(default)]
+    pub mastery: Option<crate::picks::Mastery>,
     /// The spells it gave up for others this run, which no card deals it
     /// again till the run starts over.
     #[serde(default)]
@@ -108,6 +112,7 @@ impl Default for Seat {
             left_down: false,
             codex: Codex::default(),
             ultimate: None,
+            mastery: None,
             given_up: Vec::new(),
             swap_from: None,
             wizard: Wizard::new(Vec2::ZERO, 0),

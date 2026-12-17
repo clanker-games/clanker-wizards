@@ -211,6 +211,133 @@ impl Boon {
     }
 }
 
+/// A mastery of an ultimate: dealt, two to a card, to each wizard that holds
+/// an ultimate once the butcher has fallen, and kept for the run (AGENTS.md,
+/// 2026-12-16). Two for each ultimate, and the card holds its own two.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mastery {
+    /// The meteor half again as big: its damage, reach and fire.
+    GreatMeteor,
+    /// Three smaller meteors side by side.
+    Starfall,
+    /// The blizzard reaches farther and freezes longer.
+    Whiteout,
+    /// Its snow hurts as it slows, and lasts longer.
+    Hailstorm,
+    /// The tempest lasts twice as long.
+    LongStorm,
+    /// Each of the tempest's strikes hits three.
+    Forked,
+    /// The rift drags from farther, harder.
+    DeepPull,
+    /// Its blow-out hurts double and throws harder.
+    Collapse,
+    /// The quake's ring runs farther.
+    FaultLine,
+    /// It stuns longer and hurts more.
+    Upheaval,
+}
+
+impl Mastery {
+    pub const ALL: [Mastery; 10] = [
+        Mastery::GreatMeteor,
+        Mastery::Starfall,
+        Mastery::Whiteout,
+        Mastery::Hailstorm,
+        Mastery::LongStorm,
+        Mastery::Forked,
+        Mastery::DeepPull,
+        Mastery::Collapse,
+        Mastery::FaultLine,
+        Mastery::Upheaval,
+    ];
+
+    /// The two masteries of `ultimate`, as its card deals them; none for a
+    /// spell that is no ultimate.
+    pub fn of(ultimate: Spell) -> Vec<Mastery> {
+        Mastery::ALL
+            .into_iter()
+            .filter(|mastery| mastery.ultimate() == ultimate)
+            .collect()
+    }
+
+    /// The ultimate it masters.
+    pub fn ultimate(self) -> Spell {
+        match self {
+            Mastery::GreatMeteor | Mastery::Starfall => Spell::Meteor,
+            Mastery::Whiteout | Mastery::Hailstorm => Spell::Blizzard,
+            Mastery::LongStorm | Mastery::Forked => Spell::Tempest,
+            Mastery::DeepPull | Mastery::Collapse => Spell::Rift,
+            Mastery::FaultLine | Mastery::Upheaval => Spell::Quake,
+        }
+    }
+
+    /// Its name on a panel, twelve letters at most.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mastery::GreatMeteor => "GREAT METEOR",
+            Mastery::Starfall => "STARFALL",
+            Mastery::Whiteout => "WHITEOUT",
+            Mastery::Hailstorm => "HAILSTORM",
+            Mastery::LongStorm => "LONG STORM",
+            Mastery::Forked => "FORKED",
+            Mastery::DeepPull => "DEEP PULL",
+            Mastery::Collapse => "COLLAPSE",
+            Mastery::FaultLine => "FAULT LINE",
+            Mastery::Upheaval => "UPHEAVAL",
+        }
+    }
+
+    /// What it does, in two lines of a panel.
+    pub fn says(self) -> [&'static str; 2] {
+        match self {
+            Mastery::GreatMeteor => ["HALF AGAIN", "AS BIG"],
+            Mastery::Starfall => ["THREE ROCKS,", "SMALLER"],
+            Mastery::Whiteout => ["REACHES AND", "FREEZES MORE"],
+            Mastery::Hailstorm => ["ITS SNOW", "HURTS TOO"],
+            Mastery::LongStorm => ["LASTS TWICE", "AS LONG"],
+            Mastery::Forked => ["EACH STRIKE", "HITS THREE"],
+            Mastery::DeepPull => ["PULLS FROM", "FARTHER"],
+            Mastery::Collapse => ["ITS BLOW-OUT", "HURTS DOUBLE"],
+            Mastery::FaultLine => ["RUNS HALF", "AGAIN AS FAR"],
+            Mastery::Upheaval => ["STUNS AND", "HURTS MORE"],
+        }
+    }
+}
+
+/// What the masteries do: `[masteries]`. All naught in a tuning from before
+/// them, whose runs never deal one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MasteriesTuning {
+    /// The great meteor's damage, reach and fire, times the meteor's.
+    pub great_meteor: f32,
+    /// Starfall's meteors, and each one's damage and reach, times one's.
+    pub starfall: u32,
+    pub starfall_share: f32,
+    /// The whiteout's reach and freeze, times the blizzard's.
+    pub whiteout: f32,
+    /// The hailstorm's snow: what it hurts every so many steps, and how
+    /// much longer it lasts, times.
+    pub hail_damage: u32,
+    pub hail_every: u32,
+    pub hail_snow: f32,
+    /// The long storm's steps, times the tempest's; the forked storm's
+    /// strikes at once.
+    pub long_storm: f32,
+    pub forks: u32,
+    /// The deep pull's reach and pull, times the rift's; the collapse's
+    /// damage and throw, times.
+    pub deep_pull: f32,
+    pub collapse: f32,
+    pub collapse_push: f32,
+    /// The fault line's reach, times the quake's; the upheaval's stun and
+    /// damage, times.
+    pub fault_line: f32,
+    pub upheaval: f32,
+}
+
 /// The number of boons: the length of a seat's boons.
 pub const BOONS: usize = Boon::ALL.len();
 
@@ -226,6 +353,8 @@ pub enum Choice {
     Spell { spell: Spell },
     /// An ultimate, the seat's for the run: one of [`Spell::ULTIMATES`].
     Ultimate { spell: Spell },
+    /// A mastery of the seat's ultimate, for the run.
+    Mastery { mastery: Mastery },
 }
 
 impl Choice {
@@ -235,6 +364,7 @@ impl Choice {
             Choice::Upgrade { upgrade, .. } => upgrade.name(),
             Choice::Boon { boon } => boon.name(),
             Choice::Spell { spell } | Choice::Ultimate { spell } => spell.name(),
+            Choice::Mastery { mastery } => mastery.name(),
         }
     }
 }
@@ -264,6 +394,11 @@ impl Card {
     /// Whether it is a card of ultimates.
     pub fn of_ultimates(&self) -> bool {
         matches!(self.choices.first(), Some(Choice::Ultimate { .. }))
+    }
+
+    /// Whether it is a card of masteries.
+    pub fn of_masteries(&self) -> bool {
+        matches!(self.choices.first(), Some(Choice::Mastery { .. }))
     }
 
     pub fn chosen_spell(&self) -> Option<Spell> {
@@ -492,12 +627,19 @@ pub fn owes_ultimate(world: &World, seat: usize) -> bool {
             || (world.chapter.saturating_add(1) == from && crate::chapters::done(world)))
 }
 
-/// Whether any wizard in play still owes a pick or its ultimate, which holds
-/// the breather.
+/// Whether seat `seat` is owed a mastery of its ultimate: it holds one and
+/// no mastery, and the butcher has fallen this run.
+pub fn owes_mastery(world: &World, seat: usize) -> bool {
+    let own = &world.seats[seat];
+    world.waves.butcher_down && own.ultimate.is_some() && own.mastery.is_none()
+}
+
+/// Whether any wizard in play still owes a pick, its ultimate or its
+/// mastery, which holds the breather.
 pub fn anyone_owes(world: &World) -> bool {
-    world
-        .in_play()
-        .any(|(seat, _)| owed(world, seat) > 0 || owes_ultimate(world, seat))
+    world.in_play().any(|(seat, _)| {
+        owed(world, seat) > 0 || owes_ultimate(world, seat) || owes_mastery(world, seat)
+    })
 }
 
 /// The panel under `pointer` on a card of `count` choices.
@@ -653,6 +795,18 @@ pub fn deal(world: &mut World) {
             world.seats[seat].card = Some(card);
             continue;
         }
+        if owes_mastery(world, seat) {
+            let ultimate = world.seats[seat].ultimate.expect("owes for its ultimate");
+            let choices = Mastery::of(ultimate)
+                .into_iter()
+                .map(|mastery| Choice::Mastery { mastery })
+                .collect();
+            world.seats[seat].card = Some(Card {
+                choices,
+                chosen: None,
+            });
+            continue;
+        }
         while owed(world, seat) > 0 && world.seats[seat].card.is_none() {
             let card = draw_card(world, seat);
             if card.choices.is_empty() {
@@ -712,8 +866,9 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         apply(world, seat, choice, slot);
         let seated = &mut world.seats[seat];
         seated.card = None;
-        // The ultimate is no pick: the level is owed in picks as before.
-        if !matches!(choice, Choice::Ultimate { .. }) {
+        // The ultimate and its mastery are no picks: the level is owed in
+        // picks as before.
+        if !matches!(choice, Choice::Ultimate { .. } | Choice::Mastery { .. }) {
             seated.picked += 1;
         }
         seated.took = Some(Took {
@@ -814,6 +969,10 @@ fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
             world.seats[seat].ultimate = Some(spell);
             world.seats[seat].wizard.ultimate_wait = 0;
         }
+        Choice::Mastery { mastery } => {
+            world.seats[seat].mastery = Some(mastery);
+            world.seats[seat].wizard.ultimate_wait = 0;
+        }
         Choice::Boon { boon } => {
             let most = world.tuning.upgrades.of_boon(boon).most;
             let rank = &mut world.seats[seat].boons[boon.index()];
@@ -835,6 +994,7 @@ pub fn forget(world: &mut World) {
         seat.picked = 0;
         seat.card = None;
         seat.ultimate = None;
+        seat.mastery = None;
         seat.given_up.clear();
         seat.swap_from = None;
         seat.took = None;

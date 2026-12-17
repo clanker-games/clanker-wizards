@@ -1384,3 +1384,268 @@ q = 3.0
 decay = 0.004
 each = [0.15, 0.45]
 level = 2.0
+
+# The butcher, the town's boss. It comes: a low bellow through a wet throat,
+# and a stamp that shakes the street.
+[butcher_rose]
+energy = -20.0
+seed = 61
+
+[[butcher_rose.layer]]       # the bellow
+kind = "noise"
+filter = "band"
+hz = [180, 110]
+sweep = 1.2
+glide = "line"
+q = 4.0
+rise = 0.25
+decay = 0.6
+seconds = 1.6
+
+[[butcher_rose.layer]]       # the rasp in it
+kind = "grains"
+count = 30
+over = 1.2
+hz = [200, 700]
+q = 3.0
+decay = 0.006
+each = [0.2, 0.5]
+level = 1.5
+
+[[butcher_rose.layer]]       # the stamp
+kind = "thump"
+at = 1.1
+hz = [90, 40]
+decay = 0.12
+seconds = 0.4
+level = 0.6
+
+# It lowers its head at you: a short wet snort through the nose, heard only
+# by the one it means.
+[head_down]
+energy = -30.0
+seed = 62
+vary = 1.0
+
+[[head_down.layer]]          # the snort
+kind = "noise"
+filter = "band"
+hz = [900, 300]
+sweep = 0.18
+glide = "line"
+q = 2.0
+attack = 0.01
+decay = 0.08
+seconds = 0.3
+
+[[head_down.layer]]          # the throat under it
+kind = "noise"
+filter = "band"
+hz = 160
+q = 4.0
+decay = 0.12
+seconds = 0.35
+level = 0.7
+
+# It sets off: three heavy footfalls running, each lower and nearer.
+[charge]
+energy = -24.0
+seed = 63
+
+[[charge.layer]]
+kind = "thump"
+hz = [120, 55]
+decay = 0.06
+seconds = 0.2
+
+[[charge.layer]]
+kind = "thump"
+at = 0.14
+hz = [110, 50]
+decay = 0.07
+seconds = 0.22
+level = 1.1
+
+[[charge.layer]]
+kind = "thump"
+at = 0.27
+hz = [100, 45]
+decay = 0.08
+seconds = 0.25
+level = 1.2
+
+[[charge.layer]]             # grit kicked up
+kind = "grains"
+count = 10
+over = 0.4
+hz = [800, 2600]
+q = 4.0
+decay = 0.003
+each = [0.1, 0.3]
+level = 0.8
+
+# It raises its fists: a strained grunt, rising.
+[slam_raised]
+energy = -32.0
+seed = 64
+vary = 1.0
+
+[[slam_raised.layer]]
+kind = "noise"
+filter = "band"
+hz = [220, 340]
+sweep = 0.4
+glide = "line"
+q = 5.0
+rise = 0.2
+decay = 0.1
+seconds = 0.5
+
+# It slams the ground, or runs into a wall: a deep blow and stones and dust
+# falling after it.
+[slam]
+energy = -19.0
+seed = 65
+vary = 1.0
+
+[[slam.layer]]               # the blow
+kind = "thump"
+hz = [140, 38]
+decay = 0.16
+seconds = 0.5
+
+[[slam.layer]]               # the crack of it
+kind = "noise"
+filter = "low"
+hz = [2200, 300]
+sweep = 0.06
+attack = 0.001
+decay = 0.05
+seconds = 0.25
+level = 0.7
+
+[[slam.layer]]               # stones falling
+kind = "grains"
+at = 0.05
+count = 16
+over = 0.5
+hz = [500, 1800]
+q = 4.0
+decay = 0.005
+each = [0.1, 0.4]
+level = 1.0
+
+# It goes down: a long falling groan and the thud of it hitting the street.
+[butcher_down]
+energy = -19.0
+seed = 66
+
+[[butcher_down.layer]]       # the groan
+kind = "noise"
+filter = "band"
+hz = [240, 70]
+sweep = 1.3
+glide = "line"
+q = 4.0
+rise = 0.1
+decay = 0.7
+seconds = 1.5
+
+[[butcher_down.layer]]       # the thud
+kind = "thump"
+at = 1.0
+hz = [80, 30]
+decay = 0.2
+seconds = 0.6
+level = 1.0
+
+[[butcher_down.layer]]       # the bell for a wave held, after it
+preset = "bell"
+at = 1.3
+pitch = 0.8
+level = 0.25
+
+# A bloater bursts: a wet pop, then the hiss of its gas going out.
+[pop]
+energy = -27.0
+seed = 71
+vary = 1.0
+
+[[pop.layer]]                # the pop
+kind = "thump"
+hz = [260, 90]
+decay = 0.03
+seconds = 0.12
+
+[[pop.layer]]                # the wet of it
+kind = "noise"
+filter = "low"
+hz = [1800, 400]
+sweep = 0.05
+attack = 0.002
+decay = 0.04
+seconds = 0.2
+level = 0.8
+
+[[pop.layer]]                # the hiss
+kind = "noise"
+filter = "band"
+hz = [3000, 1600]
+sweep = 0.8
+glide = "line"
+q = 1.5
+rise = 0.05
+decay = 0.35
+seconds = 0.9
+level = 0.5
+
+# A bone archer draws on you: wood creaking as it bends, heard only by the
+# one it means.
+[bow_draw]
+energy = -34.0
+seed = 72
+vary = 1.0
+
+[[bow_draw.layer]]           # the creak
+kind = "grains"
+count = 9
+over = 0.6
+hz = [300, 600]
+q = 8.0
+decay = 0.01
+each = [0.4, 0.8]
+
+[[bow_draw.layer]]           # the bone of its arms
+kind = "grains"
+at = 0.1
+count = 4
+over = 0.4
+hz = [1500, 2500]
+q = 6.0
+decay = 0.003
+each = [0.2, 0.4]
+level = 0.6
+
+# It looses: the string's twang and the arrow's whistle going.
+[loose]
+energy = -31.0
+seed = 73
+vary = 1.0
+
+[[loose.layer]]              # the string
+kind = "modes"
+hz = 180
+modes = [[1.0, 1.0, 0.12], [2.01, 0.4, 0.08], [3.02, 0.2, 0.05]]
+seconds = 0.25
+
+[[loose.layer]]              # the whistle
+kind = "noise"
+filter = "band"
+hz = [2400, 1500]
+sweep = 0.3
+glide = "line"
+q = 6.0
+attack = 0.01
+decay = 0.12
+seconds = 0.35
+level = 0.6

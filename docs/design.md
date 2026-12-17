@@ -178,8 +178,24 @@ minute or more, for the moment a wave turns bad.
   when chosen and at the start of each chapter, as a new map brings each
   wizard in fresh. Its square on the HUD is a fourth, apart from the three,
   filling as it comes back.
-- **No upgrades** fit them, and they are dealt on no other card: what one
-  does is the tuning's alone, so it is the same for every wizard.
+- **No upgrades** fit them, and they are dealt on no other card, but one
+  (2026-12-16, asked by the owner): when the butcher falls, each wizard is
+  dealt a card of two masteries of its own ultimate and takes one, kept for
+  the run as the ultimate is, and taken by a fall with it. It is no pick,
+  and it brings the ultimate back ready. Each ultimate's two:
+
+| Ultimate | Mastery | What it does |
+|---|---|---|
+| Meteor | Great meteor | a bigger rock: half again the hurt, the reach and the fire |
+| Meteor | Starfall | three smaller meteors fall round the mouse, each 60% of one |
+| Blizzard | Whiteout | a wider freeze, held longer |
+| Blizzard | Hailstorm | the snow hurts what is in it and lasts twice as long |
+| Tempest | Long storm | the storm lasts twice as long |
+| Tempest | Forked | each strike forks to three under the cloud |
+| Rift | Deep pull | drags from farther and harder |
+| Rift | Collapse | its blow-out hurts twice as much and throws farther |
+| Quake | Fault line | its ring runs out farther and faster |
+| Quake | Upheaval | it hurts more and stuns longer |
 
 | Ultimate | Shape | Glow | What it does |
 |---|---|---|---|
@@ -408,7 +424,43 @@ them with it when it goes down, and the run ends in the dawn:
 | Brute | from 2 | big, slow, many hearts, knocks a wizard back |
 | Spitter | from 3 | stops at range and lobs bile that lands where you stood |
 | Bone knight | from 3 | armored in front, hit from the side or behind |
+| Bloater | from 2 | swollen and slow; bursts in a green gas that hurts who stands in it |
+| Bone archer | from 3 | keeps off, draws with a line that shows, and looses straight and fast |
+| Wraith | chapter 4 | drifts through walls at a wizard; fades out by turns, and faded is neither hit nor bites |
+| The butcher | the town's last wave | its boss: charges and slams |
 | Lich | chapter 4 | the last wave: raises the fallen and casts back |
+
+The bloater, the bone archer and the wraith (2026-12-16, chosen by the
+owner from four). Each is a share of a wave from its wave, as the others:
+the bloater from 4 (the town's first), the archer from 11 (the keep's
+last), the wraith from 12 (the crypt's first), their shares kept small and
+the runners' most cut from 35% to 25% so the crypt still has walkers in
+it. A bloater's gas lasts a little over three seconds, a heart every
+five-sixths of one to a wizard in it; so it is struck from afar, or its
+cloud walked round. The archer stands where it sees a wizard within its
+range, draws for 0.8 s with a red line to them, and looses at where they
+stood: a step aside clears it, and a wall stops it, nor does it draw
+through one. Faded, a wraith shows only two faint eyes, so it can be followed.
+
+### The butcher
+
+The town's boss (2026-12-16, asked by the owner; AGENTS.md, "Settled"). It
+rises at the north end of the high street in the town's last wave, with a
+quarter of a wave, and its surges come as the lich's do till it falls:
+
+- **Charge.** At a wizard between 32 and 130 pixels off, with the way open,
+  it lowers its head for 0.8 s, a lane drawn on the ground to where it
+  will run, and its target hears a snort. Then it runs straight down the
+  lane at 220 pixels a second for 0.6 s, throwing aside each wizard it runs
+  into, and rests half a second. Into a wall, it stands dazed for two
+  seconds: the time to hurt it. A dash out of the lane clears it.
+- **Slam.** With a wizard within 22 pixels it raises its fists for two
+  thirds of a second, a ring drawn round it, and slams the ground, hurting
+  and throwing all within 30.
+- A stun ends a windup or a slam's raising, at half a brute's length.
+  Spells do not throw it, as they do not the lich.
+- Its fall takes the wave with it, as the lich's does, and deals the
+  masteries.
 
 The walker's lunge (2026-12-15, asked by the owner). A walker that comes
 within a few strides of a wizard, with no wall between, crouches with its
@@ -450,6 +502,86 @@ well. A brazier burns either side of the door, and a brazier's light soaks
 far up a wall (`view::KEEP_SOAK`), so the battlements by a fire show. The
 solid cells are as they were: nothing about the fight changes.
 
+## The second act (proposed, 2026-12-16, for the owner's yes)
+
+Asked by the owner 2026-12-16: the lich is the run's middle, not its end,
+and a second act of new chapters runs on to a bigger last boss, the witch
+doctor among its bosses. Nothing here is built. What is proposed:
+
+**The turn.** The lich falls, the dawn comes as now, and the team climbs
+out of the crypt into the morning. Its banner reads the dawn, then "THE
+DEAD STILL WALK": the lich was a servant. The way on opens out of the
+crypt's stair, and act two starts in daylight that falls to night again
+over its three chapters, as act one's did.
+
+| Chapter | Waves | Light | The ground | It ends in |
+|---|---|---|---|---|
+| 5. The fen | 4 | morning | a marsh of reeds and black water crossed by boardwalks and islands; water slows all who wade, wizards and undead alike, so the boardwalks are where the fight is | the witch doctor |
+| 6. The abbey | 4 | dusk | a burned abbey: a cloister round a yard, a nave with pillars, a graveyard behind; stained glass casts coloured light | a plain last wave, harder |
+| 7. The barrow | 4 | night, then dark | a great barrow under a hill, rings of standing stones round a pit, the dead king's throne at its heart | the last boss |
+
+That is 27 waves in all, against 15 now: a whole run is two acts of about
+ten minutes each, at the pace the bots play.
+
+**The witch doctor** (the fen's boss). It keeps to the far islands and
+never stands still for long:
+
+- **Totems.** It plants a totem on a boardwalk every while: a ring round
+  each where the undead heal and are not slowed. Broken by any spell, a
+  few hits; the first thing to do.
+- **Hex dolls.** It throws a doll that lands beside a wizard and pins them
+  for a moment unless they dash before it lands: a dash test of its own,
+  as the butcher's charge is.
+- **The drum.** When hurt to a half, then a quarter, it drums, and the fen
+  gives up a ring of bog dead round it that rise slowly from the water.
+- Its wave comes in surges, as the lich's and the butcher's.
+
+**The last boss: the barrow king**, the lich's master, bigger than any
+before it, taking several screens of the barrow to fight:
+
+- **First, on its throne.** It sits and sends the dead: its knights come
+  in surges, and its sword's sweep, a wide arc shown on the ground before
+  it falls, reaches any wizard near the dais.
+- **Then, risen** (at two thirds of its health). It walks the barrow,
+  sweeping and stamping; the standing stones light one by one, and each a
+  wizard stands by for a few seconds is broken, and each broken takes a
+  share of its armour off. It is hurt little till they are broken.
+- **Last, at bay** (at a third). It calls down the barrow's dark: the
+  lights go out but the wizards' own and the stones', and it summons
+  wraiths in numbers while it strikes harder. Its fall is the run's end,
+  the true dawn.
+
+**Two new undead** to carry the act, beside all eight of act one: the
+bog dead in the fen (they rise from the water where no gate is, so the fen's
+gates are its whole edge) and the barrow's grave knights, bone knights
+with a shield that turns spells from the front entirely and a lunge of
+their own. Both to be chosen with the owner; others may serve as well.
+
+**What a wizard gains.** Levels go on as now. By the end of act one most
+slots are full and ranked, so act two's cards lean to upgrades and a
+second ultimate mastery when the witch doctor falls (the other of the
+two). Whether act two brings new spells, a fourth slot, or neither is the
+owner's to choose.
+
+**What it needs.** Three maps (`fen.map`, `abbey.map`, `barrow.map`),
+water that slows on the ground, a boss each with tests as the butcher's,
+the two undead, and the chapters' sequence grown from four to seven with
+the dawn at four of them. The engine needs nothing new for it, as far as
+is seen.
+
+Open for the owner:
+
+- Is 27 waves too long a run? Act one could come down to 12 (three a
+  chapter) to make room.
+- The last boss: the barrow king above, or another (a dracolich, a bone
+  dragon that flies between perches and breathes grave fire; a plague
+  bishop in the abbey with its choir).
+- Is the witch doctor the fen's boss, or the abbey's, with a different boss
+  in the fen?
+- Does act two bring new spells or a fourth slot?
+- Should a run be saved at the dawn, so act two can be played another
+  night?
+
 ## Open questions
 
 | Question | Default built |
@@ -462,8 +594,9 @@ solid cells are as they were: nothing about the fight changes.
 | Do picks show for the others to see | yes, as a line in the HUD |
 | Does the codex show the undead not met yet, the lich too | yes, all of them, from wave 1 |
 | Is there a tree of skills beside the picks | no; see "The codex" for why not yet |
-| How much of a wave comes with the lich | all of one (`[zombie.cast] wave_share` 1); at 0.5 three bots beat it (playtest step 19) |
+| How much of a wave comes with the lich | a push of a fifth as it rises (`[zombie.cast] wave_share` 0.2), then a surge of 12% of a wave every ten seconds, never more than 35% on the map (`[waves.surge]`), till it falls (2026-12-16, asked by the owner after losing to it twice) |
 | Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
-| Should the ultimates be upgraded, or swapped later in a run | no: one chosen when the farm is held, kept for the run, the same for every wizard |
+| Should the ultimates be upgraded, or swapped later in a run | upgraded once: a mastery of two when the butcher falls (2026-12-16); never swapped |
+| What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |
