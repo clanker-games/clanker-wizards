@@ -14,7 +14,9 @@
 # gates (z, Z). Its windows of stained glass are lit from within (O).
 
 # Dressed stone walls, sooty, with windows of glass in them; pillars and
-# heaps of fallen stone; the altar; gravestones. All of it is solid.
+# heaps of fallen stone; the altar: all solid. The gravestones are low, and
+# the team and the dead walk among them (playtest, 2026-12-16: they caught
+# the team in the graveyard).
 kind flags
 kind ash
 kind ashlar solid
@@ -22,7 +24,7 @@ kind glass solid
 kind pillar solid
 kind rubble solid
 kind altar solid
-kind grave solid
+kind grave
 
 # Flagstones on the floors and the cloister walk, scorched black where the
 # roof came down.

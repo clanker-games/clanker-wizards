@@ -421,6 +421,10 @@ pub struct Zombie {
     /// spits, though a spell may still throw it.
     #[serde(default)]
     pub stun: u32,
+    /// Steps left held in a circle of chains: it stands where it is, but
+    /// bites and spits as it may (no boss is held).
+    #[serde(default)]
+    pub held: u32,
     /// Steps left of a freeze, a blizzard's: a stun that stands it in ice.
     #[serde(default)]
     pub frozen: u32,
@@ -483,6 +487,10 @@ pub struct Zombie {
     pub drum: u32,
     #[serde(default)]
     pub drums: u32,
+    /// The witch doctor's steps until it drums again on its own (`[zombie.
+    /// witchcraft] drum_every`), apart from the drums at a half and a quarter.
+    #[serde(default)]
+    pub drum_wait: u32,
     /// The king's steps into its sweep (0, none), the seat and way it
     /// sweeps, and until the next; its steps into a stamp and until the
     /// next; and at bay, until it calls wraiths.
@@ -535,6 +543,7 @@ impl Zombie {
             casts: 0,
             raise: 0,
             stun: 0,
+            held: 0,
             frozen: 0,
             lunge: 0,
             lunge_on: 0,
@@ -557,6 +566,7 @@ impl Zombie {
             doll_wait: 0,
             drum: 0,
             drums: 0,
+            drum_wait: 0,
             sweep: 0,
             sweep_on: 0,
             sweep_way: Vec2::ZERO,
@@ -676,6 +686,16 @@ pub fn chill(zombie: &mut Zombie, steps: u32, share: f32) {
     }
     zombie.slow = zombie.slow.max(steps);
     zombie.slow_share = zombie.slow_share.min(share);
+}
+
+/// Holds zombie `index` in chains for `steps`, or longer if it is held
+/// longer already. No boss nor totem is held.
+pub fn hold(world: &mut World, index: usize, steps: u32) {
+    let zombie = &mut world.zombies[index];
+    if zombie.kind.planted() {
+        return;
+    }
+    zombie.held = zombie.held.max(steps);
 }
 
 /// Stuns zombie `index` for `steps`, or longer if it is stunned longer
@@ -816,6 +836,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.slow = zombie.slow.saturating_sub(1);
         zombie.flash = zombie.flash.saturating_sub(1);
         zombie.stun = zombie.stun.saturating_sub(1);
+        zombie.held = zombie.held.saturating_sub(1);
         zombie.frozen = zombie.frozen.saturating_sub(1).min(zombie.stun);
     }
 
@@ -999,8 +1020,8 @@ fn walk(world: &mut World) {
         if let Some(vel) = crate::witch::moving(zombie).or_else(|| crate::king::moving(zombie)) {
             zombie.vel = vel;
         }
-        // A stunned zombie stands where it is.
-        if zombie.stun > 0 {
+        // A stunned zombie stands where it is, and so does one in chains.
+        if zombie.stun > 0 || zombie.held > 0 {
             zombie.vel = Vec2::ZERO;
         }
         // Spells do not throw a boss, nor a totem.
@@ -1077,7 +1098,7 @@ fn lunge(world: &mut World, events: &mut Vec<Event>) {
             zombie.lunge = 0;
             zombie.lunge_wait = tuning.wait;
         };
-        if zombie.stun > 0 {
+        if zombie.stun > 0 || zombie.held > 0 {
             end(zombie);
             continue;
         }
@@ -1116,6 +1137,7 @@ fn lunge(world: &mut World, events: &mut Vec<Event>) {
             || zombie.lunge_wait > 0
             || zombie.bite > 0
             || zombie.stun > 0
+            || zombie.held > 0
             || zombie.health == 0
         {
             continue;

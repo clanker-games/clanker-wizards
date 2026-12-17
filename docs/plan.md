@@ -2,6 +2,22 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-16, the owner's second
+  playtest, design.md "The second playtest"): a card's guard against the
+  click as it comes up and five seconds kept after the last pick; two
+  hearts more from the crypt; each seat's first three spells drawn from a
+  bottom tier, a fired one first; two support spells, chains and haste,
+  fourteen in all; blink guarding as the dash does; the farm's wheat that
+  burns; the codex's AIM page of three reticles; the dash a fifth farther,
+  the butcher's charge a fifth faster, the witch doctor tougher and more
+  of its wave drummed up, an arrow to a boss off the screen, and the
+  abbey's gravestones walked among. Tests in `tests/picks.rs`,
+  `tests/spells.rs`, `tests/fields.rs`, `tests/codex.rs` and
+  `tests/act_two.rs`; the older suites keep the rules they were written for
+  through `as_before()`. Not checked by the bots: how the random kit and
+  the two hearts move the waves held (`cargo test --release --test balance
+  waves_held -- --ignored`), nor the witch doctor's new numbers in a run.
+  The ultimate on Q and the fourth slot on E wait on the engine.
 - Built, not yet played in a window nor heard (2026-12-16, "build as
   written", design.md, The second act): the lich's dawn goes on into a
   second act of three chapters, each a map of its own drawn for it: the

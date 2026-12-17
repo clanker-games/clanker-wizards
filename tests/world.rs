@@ -8,6 +8,20 @@ use engine::assets::check_folder;
 use engine::prelude::*;
 use wizards::{Event, Phase, SEATS, SLOTS, Slot, Spell, Tuning, World, Zombie, waves, zombies};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 #[test]
 fn the_assets_folder_is_the_asset_list_and_it_loads() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
@@ -36,13 +50,13 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 fn starting(name: &str) -> Tuning {
     Tuning {
         start: name.into(),
-        ..Tuning::default()
+        ..as_before()
     }
 }
 
 /// A world whose first wave waits for as long as a test needs.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     World::new(1, tuning)
 }
@@ -68,7 +82,7 @@ fn zombie_near(world: &mut World, offset: Vec2) -> usize {
 
 #[test]
 fn the_first_frame_shows_the_farm_and_the_host_s_wizard() {
-    let world = World::new(1, Tuning::default());
+    let world = World::new(1, as_before());
     let mut list = DrawList::new();
     world.draw(&mut list);
     assert!(list.tagged("farm").next().is_some());
@@ -504,7 +518,7 @@ fn a_frost_orb_slows_and_a_nova_throws_back() {
 
 #[test]
 fn a_wave_grows_with_its_number_and_the_wizards_in_play() {
-    let tuning = Tuning::default().waves;
+    let tuning = as_before().waves;
     assert_eq!(waves::size_of(&tuning, 1, 1), tuning.base);
     assert!(waves::size_of(&tuning, 2, 1) > waves::size_of(&tuning, 1, 1));
     assert!(waves::size_of(&tuning, 1, 4) > waves::size_of(&tuning, 1, 2));
@@ -879,7 +893,7 @@ fn a_friend_stood_up_in_the_same_step_is_not_counted_as_a_helper() {
 fn the_gates_are_marked_while_a_run_out_breather_waits_on_a_pick_but_not_before_the_way() {
     let tuning = Tuning {
         start: "picks".into(),
-        ..Default::default()
+        ..as_before()
     };
     let mut world = World::new(1, tuning);
     // Nobody picks: the breather runs out and holds for the cards.
@@ -967,7 +981,7 @@ fn a_wizard_alone_stands_up_once_a_chapter_when_the_tuning_says() {
 
 #[test]
 fn a_lone_stand_up_is_for_a_wizard_alone_and_off_as_built() {
-    assert_eq!(Tuning::default().wizard.lone_stands, 0);
+    assert_eq!(as_before().wizard.lone_stands, 0);
     let mut world = alone_and_bitten(0, 1);
     let events = run(&mut world, 2, inputs(1, Input::NONE));
     assert!(
@@ -1007,6 +1021,10 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         Event::Burst {
             by: 0,
             spell: Spell::Thunder,
+        },
+        Event::Burst {
+            by: 0,
+            spell: Spell::Chains,
         },
         Event::ZombieDown { by: 0, zombie: 1 },
         Event::Hurt { on: 0, hearts: 1 },
@@ -1238,7 +1256,7 @@ fn one_who_leaves_down_comes_back_whole_once_the_wave_is_held() {
     run(&mut world, 1, inputs(2, Input::NONE));
     let seat = &world.seats[1];
     assert!(seat.in_play() && !seat.wizard.down, "back standing");
-    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning));
+    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning, world.chapter));
 }
 
 #[test]
@@ -1268,7 +1286,7 @@ fn one_who_leaves_down_comes_back_whole_after_a_fall() {
     run(&mut world, 1, inputs(2, Input::NONE));
     let seat = &world.seats[1];
     assert!(seat.in_play() && !seat.wizard.down, "back standing");
-    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning));
+    assert_eq!(seat.wizard.hearts, seat.hearts_most(&world.tuning, world.chapter));
 }
 
 #[test]
@@ -1338,7 +1356,7 @@ fn each_seat_sees_its_own_hearts_under_its_own_wizard_and_no_other() {
         world.draw_seat(seat as u32, &mut list);
         let rows: Vec<u32> = list.tagged("own_hearts").filter_map(|c| c.tag).map(|t| t.id).collect();
         assert_eq!(rows, vec![seat as u32], "seat {seat} sees {rows:?}");
-        let most = world.seats[seat].hearts_most(&world.tuning) as usize;
+        let most = world.seats[seat].hearts_most(&world.tuning, world.chapter) as usize;
         assert_eq!(list.tagged("own_heart").count(), most);
     }
     // One who is down has the stand-up's bar there instead.

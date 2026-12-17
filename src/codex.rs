@@ -39,15 +39,19 @@ pub enum Page {
     Upgrades,
     Boons,
     Undead,
+    /// The seat's own reticle, one of three (playtest, 2026-12-16: asked of
+    /// the Esc menu, which is the engine's, `for-the-engine-controls.md`).
+    Aim,
 }
 
 impl Page {
-    pub const ALL: [Page; 5] = [
+    pub const ALL: [Page; 6] = [
         Page::Spells,
         Page::Ultimates,
         Page::Upgrades,
         Page::Boons,
         Page::Undead,
+        Page::Aim,
     ];
 
     /// Its place among the pages.
@@ -63,6 +67,7 @@ impl Page {
             Page::Upgrades => "UPGRADES",
             Page::Boons => "BOONS",
             Page::Undead => "UNDEAD",
+            Page::Aim => "AIM",
         }
     }
 
@@ -74,6 +79,7 @@ impl Page {
             Page::Upgrades => Upgrade::ALL.len(),
             Page::Boons => Boon::ALL.len(),
             Page::Undead => KINDS.len(),
+            Page::Aim => Reticle::ALL.len(),
         }
     }
 
@@ -84,6 +90,74 @@ impl Page {
             Page::Spells => Some(of(&Spell::ALL)),
             Page::Ultimates => Some(of(&Spell::ULTIMATES)),
             _ => None,
+        }
+    }
+}
+
+/// The mark a seat aims with, chosen on the codex's last page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reticle {
+    /// Four short arms round a dot: the first, and the one a seat starts with.
+    #[default]
+    Cross,
+    /// A dot ringed in ink, that hides the least.
+    Dot,
+    /// A ring round a dot, that is easiest to find.
+    Ring,
+}
+
+impl Reticle {
+    pub const ALL: [Reticle; 3] = [Reticle::Cross, Reticle::Dot, Reticle::Ring];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Reticle::Cross => "CROSS",
+            Reticle::Dot => "DOT",
+            Reticle::Ring => "RING",
+        }
+    }
+
+    pub fn says(self) -> &'static str {
+        match self {
+            Reticle::Cross => "FOUR SHORT ARMS ROUND A DOT.",
+            Reticle::Dot => "A DOT RINGED IN INK, THAT HIDES THE LEAST.",
+            Reticle::Ring => "A RING ROUND A DOT, THE EASIEST TO FIND.",
+        }
+    }
+
+    /// The mark drawn with its middle at `at`, in the seat's robe `color`,
+    /// over an ink shadow so it reads on any ground.
+    pub fn draw(self, d: &mut DrawList, at: Vec2, color: Color, tag: (&'static str, u32)) {
+        let (kind, index) = tag;
+        match self {
+            Reticle::Cross => {
+                for (from, to) in [
+                    (vec2(-4.0, 0.0), vec2(-2.0, 0.0)),
+                    (vec2(2.0, 0.0), vec2(4.0, 0.0)),
+                    (vec2(0.0, -4.0), vec2(0.0, -2.0)),
+                    (vec2(0.0, 2.0), vec2(0.0, 4.0)),
+                ] {
+                    d.line(at + from, at + to, INK).tag(kind, index);
+                    d.line(at + from - vec2(0.0, 1.0), at + to - vec2(0.0, 1.0), color)
+                        .tag(kind, index);
+                }
+                d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color).tag(kind, index);
+            }
+            Reticle::Dot => {
+                d.rect(Rect::new(at.x - 1.0, at.y - 1.0, 3.0, 3.0), INK)
+                    .tag(kind, index);
+                d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color).tag(kind, index);
+                d.rect(Rect::new(at.x - 1.0, at.y - 2.0, 3.0, 1.0), color)
+                    .tag(kind, index);
+            }
+            Reticle::Ring => {
+                let points = fx::ring(at + vec2(0.5, 1.5), 5.0, 5.0, 16);
+                d.stroke(&points, 1.0, INK).closed().tag(kind, index);
+                let points = fx::ring(at + vec2(0.5, 0.5), 5.0, 5.0, 16);
+                d.stroke(&points, 1.0, color).closed().tag(kind, index);
+                d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color).tag(kind, index);
+            }
         }
     }
 }
@@ -171,10 +245,10 @@ pub const SOFT: Color = Color::hex(0x9490b4);
 /// The tab of `page`, in canvas pixels. The step reads it for the click and
 /// the view for the picture, as a card's panels are.
 pub fn tab_rect(page: Page) -> Rect {
-    let width = |page: Page| 8.0 * page.name().len() as f32 + 4.0;
+    let width = |page: Page| 8.0 * page.name().len() as f32 + 2.0;
     let before: f32 = Page::ALL[..page.index()]
         .iter()
-        .map(|other| width(*other) + 2.0)
+        .map(|other| width(*other) + 1.0)
         .sum();
     Rect::new(2.0 + before, 13.0, width(page), 11.0)
 }
@@ -230,10 +304,12 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         }
         let before = (codex.page, codex.row);
         let pages = Page::ALL.len();
+        let reticle = slot.reticle as u8;
         let turn = |codex: &mut Codex, page: Page| {
             if codex.page != page {
                 codex.page = page;
-                codex.row = 0;
+                // The aim page opens on the reticle the seat has.
+                codex.row = if page == Page::Aim { reticle } else { 0 };
             }
         };
         if pressed.right {
@@ -259,6 +335,11 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         }
         if (codex.page, codex.row) != before {
             codex.since = tick;
+            // On the aim page, the row chosen is the seat's reticle.
+            if codex.page == Page::Aim {
+                let row = usize::from(codex.row).min(Reticle::ALL.len() - 1);
+                slot.reticle = Reticle::ALL[row];
+            }
         }
     }
 }
@@ -393,6 +474,29 @@ pub fn show_of(spell: Spell) -> Show {
             cast_at: 40,
             steps: 150,
             ..down_the_track
+        },
+        Spell::Chains => Show {
+            aim: (124.0, 32.0),
+            zombies: &[
+                (118.0, 28.0),
+                (126.0, 37.0),
+                (134.0, 27.0),
+                (160.0, 32.0),
+                (178.0, 26.0),
+                (192.0, 38.0),
+            ],
+            steps: 330,
+            ..down_the_track
+        },
+        // Quickened, the wizard and a friend outrun the crowd, and the
+        // wizard's firebolts come quicker.
+        Spell::Haste => Show {
+            wizard: (88.0, 32.0),
+            zombies: &[(40.0, 32.0), (150.0, 36.0)],
+            friend: Some((112.0, 36.0)),
+            cast_at: 10,
+            steps: 180,
+            ..in_the_middle
         },
         Spell::Ward => Show {
             wizard: (88.0, 32.0),
@@ -909,6 +1013,28 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
                 "THE LICH IS NOT STUNNED".to_string(),
             ]
         }
+        Spell::Chains => {
+            let chains = &spells.chains;
+            vec![
+                damage(chains.damage),
+                wait,
+                reach(chains.reach),
+                range(chains.range),
+                format!("HOLDS FOR {}", seconds(chains.hold)),
+                "BOSSES ARE NOT HELD".to_string(),
+            ]
+        }
+        Spell::Haste => {
+            let haste = &spells.haste;
+            let every = haste.every.max(1) as f32;
+            vec![
+                wait,
+                format!("LASTS {}", seconds(haste.steps)),
+                format!("FRIENDS WITHIN {}", whole(haste.reach)),
+                format!("WALK {} FASTER", percent(haste.speed)),
+                format!("WAITS {} FASTER", percent(1.0 / every)),
+            ]
+        }
         Spell::Breath => {
             let breath = &spells.breath;
             vec![
@@ -1012,6 +1138,14 @@ pub fn fits_says(upgrade: Upgrade) -> String {
     if let [only] = fitting[..] {
         return format!("{} ONLY", only.name());
     }
+    // All but one: the one named.
+    if let [but] = Spell::ALL
+        .into_iter()
+        .filter(|spell| !fits(spell))
+        .collect::<Vec<_>>()[..]
+    {
+        return format!("EVERY SPELL BUT {}", but.name());
+    }
     let shapes: Vec<Shape> = Shape::ALL
         .into_iter()
         .filter(|shape| fitting.iter().any(|spell| spell.shape() == *shape))
@@ -1087,6 +1221,11 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
             let color = if kind.boss() { LICH } else { UNDEAD };
             (kind_name(kind), color, false)
         }
+        Page::Aim => {
+            let reticle = Reticle::ALL[row % Reticle::ALL.len()];
+            let held = own.reticle == reticle;
+            (reticle.name(), lit(held), held)
+        }
     }
 }
 
@@ -1099,7 +1238,20 @@ pub fn detail(world: &World, seat: usize, page: Page, row: usize) -> Vec<Line> {
         Page::Upgrades => upgrade_lines(world, seat, Upgrade::ALL[row % Upgrade::ALL.len()]),
         Page::Boons => boon_lines(world, seat, Boon::ALL[row % Boon::ALL.len()]),
         Page::Undead => kind_lines(world, KINDS[row % KINDS.len()]),
+        Page::Aim => aim_lines(world, seat, Reticle::ALL[row % Reticle::ALL.len()]),
     }
+}
+
+fn aim_lines(world: &World, seat: usize, reticle: Reticle) -> Vec<Line> {
+    let mut lines = vec![Line::of(reticle.name(), BONE)];
+    wrapped(&mut lines, reticle.says(), SOFT);
+    lines.push(Line::of("THE MARK YOU AIM WITH.", BONE));
+    lines.push(Line::of("CHOOSE A ROW TO TAKE IT:", BONE));
+    lines.push(Line::of("YOURS ALONE, AND KEPT.", BONE));
+    if world.seats[seat].reticle == reticle {
+        lines.push(Line::of("YOU AIM WITH IT", SOFT));
+    }
+    lines
 }
 
 fn spell_lines(world: &World, seat: usize, spell: Spell) -> Vec<Line> {
@@ -1204,7 +1356,7 @@ fn boon_lines(world: &World, seat: usize, boon: Boon) -> Vec<Line> {
     let held = own.boons[boon.index()];
     lines.push(Line::of(format!("YOU HOLD {held} OF {most}"), SOFT));
     let yours = match boon {
-        Boon::Heart => format!("YOUR HEARTS: {}", own.hearts_most(tuning)),
+        Boon::Heart => format!("YOUR HEARTS: {}", own.hearts_most(tuning, world.chapter)),
         Boon::SwiftFeet => format!("YOUR WALK: {}", percent(own.walk_share(tuning))),
         Boon::SteadyHands => {
             format!("YOU STAND ONE UP IN {}", seconds(own.revive_steps(tuning)))
@@ -1362,7 +1514,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             d.rect(at, HEART_GONE).tag("codex_tab", index);
         }
         d.text(
-            vec2(at.x + 4.0, at.y + 2.0),
+            vec2(at.x + 1.0, at.y + 2.0),
             tab.name(),
             if on { BONE } else { DIM },
         )
@@ -1432,6 +1584,15 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             d.sprite(kind.sprite(), vec2(304.0, 48.0))
                 .frame((world.tick / kind.shamble()) % 2)
                 .tag("codex_icon", 0);
+        }
+        Page::Aim => {
+            // The chosen mark, large enough to see, on a patch of dusk.
+            let reticle = Reticle::ALL[chosen % Reticle::ALL.len()];
+            // Under the page's lines, which run the panel's width.
+            let patch = Rect::new(DETAIL_AT.x, 100.0, 44.0, 44.0);
+            d.rect(patch, HEART_GONE).tag("codex_icon", 1);
+            let color = crate::view::ROBE_COLORS[seat.min(SEATS - 1)];
+            reticle.draw(d, patch.center(), color, ("codex_icon", 0));
         }
         Page::Upgrades | Page::Boons => {}
     }

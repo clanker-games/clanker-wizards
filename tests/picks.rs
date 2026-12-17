@@ -7,6 +7,20 @@ use engine::prelude::*;
 use wizards::picks::{self, PANELS};
 use wizards::{Choice, Event, Phase, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
@@ -31,7 +45,7 @@ fn quiet(seed: u64) -> World {
 }
 
 fn with_spells(seed: u64) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     World::new(seed, tuning)
 }
@@ -532,12 +546,12 @@ fn a_heart_more_is_a_heart_more_and_full_at_once() {
     click(&mut world, 0, 1, 0);
     let most = world.tuning.wizard.hearts + 1;
     assert_eq!(world.seats[0].wizard.hearts, most);
-    assert_eq!(world.seats[0].hearts_most(&world.tuning), most);
+    assert_eq!(world.seats[0].hearts_most(&world.tuning, world.chapter), most);
 }
 
 #[test]
 fn waves_get_tougher() {
-    let tuning = Tuning::default();
+    let tuning = as_before();
     let first = wizards::waves::health_in(&tuning, 1);
     assert_eq!(first, tuning.zombie.health);
     let fifth = wizards::waves::health_in(&tuning, 5);
@@ -858,7 +872,7 @@ fn walked_in_a_second(rank: u8) -> f32 {
 
 #[test]
 fn swift_feet_walks_a_tenth_faster_a_rank() {
-    let speed = Tuning::default().wizard.speed;
+    let speed = as_before().wizard.speed;
     let plain = walked_in_a_second(0);
     assert!((plain - speed).abs() <= 2.0, "walked {plain}");
     for rank in 1..=2 {
@@ -892,7 +906,7 @@ fn steps_to_stand_up(rank: u8) -> u32 {
 
 #[test]
 fn steady_hands_stands_a_friend_up_in_half_the_time() {
-    let steps = Tuning::default().wizard.revive_steps;
+    let steps = as_before().wizard.revive_steps;
     assert_eq!(steps_to_stand_up(0), steps);
     assert_eq!(steps_to_stand_up(1), steps / 2);
 }
@@ -1215,4 +1229,106 @@ fn no_swap_while_the_card_is_up() {
     click_square(&mut world, 0);
     click_square(&mut world, 1);
     assert_eq!(world.seats[0].slots, slots);
+}
+
+/// The playtest of 2026-12-16's tuning, as the game plays: the click guard,
+/// the wait after the last pick and the kit drawn from the bottom tier.
+fn as_played(seed: u64) -> World {
+    let mut tuning = Tuning::default();
+    tuning.waves.first = 100_000;
+    tuning.picks.spell_weight = 0;
+    World::new(seed, tuning)
+}
+
+#[test]
+fn a_card_takes_no_click_in_the_breather_s_first_moments() {
+    let mut world = as_played(5);
+    let guard = world.tuning.picks.guard;
+    assert!(guard > 0);
+    hold_a_wave(&mut world, 1);
+    assert!(world.seats[0].card.is_some());
+    // A click still meant for the wave's last zombie, as the card comes up.
+    let events = click(&mut world, 0, 1, 0);
+    assert!(!events.iter().any(|event| matches!(event, Event::Picked { .. })));
+    assert!(world.seats[0].card.is_some());
+    // Nor is the panel lit under the mouse yet.
+    let mut list = DrawList::new();
+    wizards::view::cursor(&world, 0, over(0), &mut list);
+    assert_eq!(list.tagged("panel_lit").count(), 0);
+    // Past the guard, a click takes it.
+    run(&mut world, guard, inputs(1, Input::NONE));
+    let events = click(&mut world, 0, 1, 0);
+    assert!(events.iter().any(|event| matches!(event, Event::Picked { .. })));
+}
+
+#[test]
+fn the_last_pick_leaves_time_to_swap_before_the_wave() {
+    let mut world = as_played(5);
+    let (breather, ready) = (world.tuning.waves.breather, world.tuning.picks.ready);
+    assert!(ready > 0);
+    hold_a_wave(&mut world, 2);
+    let guard = world.tuning.picks.guard;
+    run(&mut world, guard, inputs(2, Input::NONE));
+    click(&mut world, 0, 2, 0);
+    // Seat 1 takes its card after the breather's own time has run out.
+    run(&mut world, breather + 60, inputs(2, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Breather);
+    let events = click(&mut world, 1, 2, 2);
+    assert!(events.iter().any(|event| matches!(event, Event::Picked { by: 1, .. })));
+    assert!(!events.iter().any(|event| matches!(event, Event::WaveStarted { .. })));
+    // The team has the ready time to swap in, and then the wave comes.
+    assert!(world.waves.timer + 3 >= ready, "{}", world.waves.timer);
+    let left = world.waves.timer;
+    let events = run(&mut world, left - 1, inputs(2, Input::NONE));
+    assert!(!events.iter().any(|event| matches!(event, Event::WaveStarted { .. })));
+    assert!(wizards::picks::may_swap(&world, 1));
+    let events = run(&mut world, 2, inputs(2, Input::NONE));
+    assert!(events.iter().any(|event| matches!(event, Event::WaveStarted { .. })));
+}
+
+#[test]
+fn each_seat_starts_with_a_fired_spell_and_two_others_of_the_bottom_tier() {
+    let kit = Tuning::default().picks.kit;
+    assert!(!kit.is_empty());
+    let mut kits = std::collections::BTreeSet::new();
+    for seed in 1..=12 {
+        let world = World::new(seed, Tuning::default());
+        for seat in &world.seats {
+            let spells: Vec<Spell> = seat.slots[..3].iter().map(|slot| slot.spell).collect();
+            assert_eq!(spells[0].shape(), wizards::Shape::Fired, "{spells:?}");
+            assert!(spells.iter().all(|spell| kit.contains(spell)), "{spells:?}");
+            assert!(spells[0] != spells[1] && spells[1] != spells[2] && spells[0] != spells[2]);
+            assert!(seat.slots.iter().all(|slot| slot.ranks.iter().all(|rank| *rank == 0)));
+            kits.insert(format!("{spells:?}"));
+        }
+    }
+    // At random: seeds and seats do not all start alike.
+    assert!(kits.len() > 4, "{kits:?}");
+    // The same seed starts the same.
+    assert_eq!(
+        World::new(3, Tuning::default()).seats[1].slots,
+        World::new(3, Tuning::default()).seats[1].slots
+    );
+}
+
+#[test]
+fn a_fall_draws_each_seat_a_new_kit_of_the_bottom_tier() {
+    let mut world = as_played(6);
+    let kit = world.tuning.picks.kit.clone();
+    world.waves.phase = Phase::Wave;
+    world.waves.to_come = 5;
+    world.seats[0].wizard.hearts = 0;
+    world.seats[0].wizard.down = true;
+    let fallen = world.tuning.waves.fallen;
+    run(&mut world, fallen + 1, inputs(1, Input::NONE));
+    assert_eq!(world.waves.phase, Phase::Lead);
+    let slots = world.seats[0].slots;
+    assert_eq!(slots[0].spell.shape(), wizards::Shape::Fired);
+    assert!(slots[..3].iter().all(|slot| kit.contains(&slot.spell)));
+}
+
+#[test]
+fn with_no_kit_every_seat_starts_with_firebolt_frost_orb_and_nova() {
+    let world = World::new(4, as_before());
+    assert!(world.seats.iter().all(|seat| seat.slots == Slot::START));
 }

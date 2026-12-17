@@ -9,6 +9,20 @@ use wizards::king::{self, Reign, Stone};
 use wizards::picks::{Choice, PANELS};
 use wizards::{Event, Kind, Mastery, Phase, SEATS, SLOTS, Spell, Tuning, World, Zombie, chapters, witch};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
@@ -27,7 +41,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 fn start(name: &str) -> World {
     let tuning = Tuning {
         start: name.into(),
-        ..Tuning::default()
+        ..as_before()
     };
     World::new(1, tuning)
 }
@@ -35,7 +49,7 @@ fn start(name: &str) -> World {
 /// Seat 0 alone on the farm, whose first wave waits, with no guard after a
 /// hurt and hearts to spare.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     tuning.wizard.guard = 0;
     tuning.wizard.hearts = 50;
@@ -100,7 +114,7 @@ fn the_lichs_dawn_goes_on_into_the_fen_and_keeps_the_run() {
 fn with_no_second_act_the_lichs_dawn_starts_the_run_over() {
     let mut tuning = Tuning {
         start: "dawn".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     tuning.chapters.fen = 0;
     let mut world = World::new(1, tuning);
@@ -121,7 +135,7 @@ fn a_saved_run_loads_into_the_fen_with_each_seats_kit() {
     world.seats[1].slots[0] = wizards::Slot::of(Spell::Holy);
     wizards::saving::keep(&mut world);
     let save = world.save().expect("a save");
-    let loaded = World::load(7, Tuning::default(), &save).expect("it loads");
+    let loaded = World::load(7, as_before(), &save).expect("it loads");
     assert_eq!(loaded.chapter, chapters::FEN);
     assert_eq!(loaded.waves.phase, Phase::Lead);
     assert_eq!(loaded.waves.wave, world.waves.wave);
@@ -133,8 +147,8 @@ fn a_saved_run_loads_into_the_fen_with_each_seats_kit() {
     // Saved again, the same.
     assert_eq!(loaded.save(), Some(save));
     // A new game's save loads a new run.
-    let fresh = World::new(3, Tuning::default());
-    let new = World::load(3, Tuning::default(), &fresh.save().unwrap()).unwrap();
+    let fresh = World::new(3, as_before());
+    let new = World::load(3, as_before(), &fresh.save().unwrap()).unwrap();
     assert_eq!(new.chapter, 0);
     assert_eq!(fresh.summary().as_deref(), Some("A new run"));
     assert!(loaded.summary().unwrap().starts_with("The fen"));
@@ -494,4 +508,105 @@ fn the_second_acts_starts_check_and_restore() {
             }
         }
     }
+}
+
+#[test]
+fn the_witch_drums_on_its_own_every_while_too() {
+    let mut world = quiet();
+    world.tuning.zombie.witchcraft = Tuning::default().zombie.witchcraft;
+    let craft = world.tuning.zombie.witchcraft.clone();
+    assert!(craft.drum_every > 0);
+    let witch = put(&mut world, Kind::Witch, vec2(100.0, 0.0), 1_000);
+    world.zombies[witch].totem_wait = 100_000;
+    world.zombies[witch].doll_wait = 100_000;
+    world.zombies[witch].drum_wait = craft.drum_every;
+    // At full health, no drum till its wait is out; then one, and a ring.
+    let events = run(&mut world, craft.drum_every - 2, inputs(1, Input::NONE));
+    assert!(!events.contains(&Event::Drumming));
+    let events = run(&mut world, craft.drum + 4, inputs(1, Input::NONE));
+    assert!(events.contains(&Event::Drumming));
+    assert!(events.iter().any(|event| matches!(event, Event::Drummed { dead } if *dead > 0)));
+    // A drum on its own counts for no half: at a half it drums again.
+    world.zombies[witch].drum_wait = 100_000;
+    world.zombies[witch].health = 490;
+    let events = run(&mut world, 2, inputs(1, Input::NONE));
+    assert!(events.contains(&Event::Drumming));
+}
+
+#[test]
+fn the_witch_doctors_surges_bring_fewer_at_the_gates() {
+    let mut tuning = Tuning {
+        start: "witch".into(),
+        ..Tuning::default()
+    };
+    tuning.waves.surge.every = 2;
+    let surge_of = |tuning: Tuning| {
+        let mut world = World::new(1, tuning);
+        let events = run(&mut world, 4, inputs(2, Input::NONE));
+        events
+            .iter()
+            .find_map(|event| match event {
+                Event::Surge { zombies } => Some(*zombies),
+                _ => None,
+            })
+            .unwrap_or(0)
+    };
+    let mut whole = tuning.clone();
+    whole.zombie.witchcraft.surge_share = 1.0;
+    let (fewer, more) = (surge_of(tuning.clone()), surge_of(whole));
+    assert!(fewer > 0 && fewer < more, "{fewer} against {more}");
+    tuning.zombie.witchcraft.surge_share = 0.0;
+    assert_eq!(surge_of(tuning), 0);
+}
+
+#[test]
+fn an_arrow_at_the_screen_s_edge_points_to_a_boss_off_it() {
+    let mut world = start("witch");
+    run(&mut world, 1, inputs(2, Input::NONE));
+    let index = world.zombies.iter().position(|z| z.kind == Kind::Witch).unwrap();
+    let mut list = DrawList::new();
+    // Far off: an arrow; beside the wizard: none.
+    world.zombies[index].body.x = world.seats[0].wizard.body.x + 300;
+    world.draw_seat(0, &mut list);
+    assert!(list.tagged("boss_arrow").count() > 0);
+    world.zombies[index].body = world.seats[0].wizard.body;
+    world.zombies[index].body.x += 20;
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    assert_eq!(list.tagged("boss_arrow").count(), 0);
+}
+
+#[test]
+fn from_the_crypt_on_every_wizard_has_two_hearts_more() {
+    let tuning = Tuning::default();
+    let (hearts, more) = (tuning.wizard.hearts, tuning.wizard.later_hearts);
+    assert_eq!(more, 2);
+    let keep = start("keep_in");
+    assert_eq!(keep.seats[0].hearts_most(&keep.tuning, keep.chapter), hearts);
+    assert_eq!(keep.seats[0].wizard.hearts, hearts);
+    for name in ["crypt_in", "fen_in"] {
+        let mut world = start(name);
+        run(&mut world, 1, inputs(2, Input::NONE));
+        for seat in 0..2 {
+            assert_eq!(world.seats[seat].hearts_most(&world.tuning, world.chapter), hearts + more);
+            assert_eq!(world.seats[seat].wizard.hearts, hearts + more, "{name} seat {seat}");
+        }
+    }
+}
+
+#[test]
+fn the_abbey_s_gravestones_are_walked_among() {
+    let world = start("abbey_in");
+    let map = &world.map;
+    let mut graves = 0;
+    for row in 0..map.height() {
+        for col in 0..map.width() {
+            let cell = Cell { col, row };
+            if map.kind(cell) == Some("grave") {
+                graves += 1;
+                assert!(!map.is_solid(cell), "{cell:?}");
+            }
+        }
+    }
+    assert!(graves > 20, "{graves}");
 }

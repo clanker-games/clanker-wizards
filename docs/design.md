@@ -583,6 +583,63 @@ match and cannot load one into a match yet (`docs/for-the-engine-saves.md`).
 The points left to the agent, as chosen: 27 waves (act one as it was); the
 barrow king as the last boss; the witch doctor ends the fen; no new spells.
 
+## The second playtest (2026-12-16, built)
+
+What the owner asked after playing through the second act, and what was
+built of it (AGENTS.md has each as settled):
+
+- **The card's guard and the ready time.** A wave's last zombie is often
+  shot at with the button held or clicked fast, and the card came up under
+  the click. A card now takes no press for its breather's first `[picks]
+  guard` steps (two thirds of a second), and is not lit under the mouse
+  till then. The breather holds for a pick as before, and while it holds,
+  its count is kept at `[picks] ready` (five seconds) at least, so whoever
+  picks last still has those to swap slots before the wave.
+- **Two hearts more from the crypt.** The owner found the lich a little
+  hard. Of stand-ups of a wizard's own, retries of the chapter and hearts,
+  the owner chose hearts: `[wizard] later_hearts` from `later_from`, the
+  crypt, as a wizard's most. The fall takes it with the chapter.
+- **The kit.** Every seat starting with firebolt, frost orb and nova made
+  every run open alike. The bottom tier of `[picks] kit` is six spells
+  with no upkeep of their own; a seat is dealt one fired spell of it for
+  the left button, so it can always shoot, and two others at random. It is
+  drawn from an rng of its own off the world's, so the waves' rolls do not
+  change with it, again at each fall.
+- **Support spells.** Chains (lobbed, earth): a circle where it lands that
+  holds every zombie in it where it stands, for four seconds, and the dead
+  that walk into it while it lasts. Held is not stunned: a held zombie
+  still bites and spits what is in reach, but neither walks nor lunges, so
+  chains buy room and a stun buys safety. No boss is held. Tremor holds
+  longer, Reach widens it, Twin throws two. Haste (a blast, storm): the
+  wizard and the teammates up within reach walk 40% faster and their waits
+  run half again as fast, for five seconds; it does no damage, so Power
+  does not fit it, and Arc has nothing to add to.
+- **Blink.** Its guard was the hurt guard, which makes the wizard flicker
+  as a hurt does: the landing read as a hurt. It is now the dash's, which
+  does not, for half a second from the cast. Its burst stays, damage and
+  throw: it is what clears the landing.
+- **The farm's wheat burns.** A firebolt's end, a fire pot's or a meteor's
+  burning ground, and the breath's far end light the cells of wheat they
+  land on. A fire burns six seconds, catches the wheat beside it at odds
+  every while, sets the undead in it burning and leaves stubble that never
+  burns again. The wizards are not hurt by it: the fields are a thing to
+  use against the first waves, not a danger. Its rolls are a hash of the
+  cell and the step, apart from the world's rng.
+- **The reticle.** Asked of the Esc menu, which is the engine's; until it
+  takes a game's items, the codex has an AIM page of three, a cross, a dot
+  and a ring, the seat's own and kept across runs.
+- **Numbers.** The dash a fifth farther, the butcher's charge a fifth
+  faster, the witch doctor at 30 walkers' health from 22, its push 10% of a
+  wave from 25%, its surges 40% of the lich's, and a drum every nine
+  seconds besides those at a half and a quarter; an arrow at the screen's
+  edge in the bosses' violet to a boss off the screen; the abbey's
+  gravestones no longer solid. With the two hearts more, the lich a little
+  harder, asked by the owner untested: 34 walkers' health from 30, a cast
+  every 90 steps from 100, five of the dead raised from four.
+- **Q and E.** The ultimate on Q and the fourth slot on E need letter keys
+  in `Input`, which the engine does not give: asked in
+  `docs/for-the-engine-controls.md`.
+
 ## Open questions
 
 | Question | Default built |

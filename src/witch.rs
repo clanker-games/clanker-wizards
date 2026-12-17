@@ -46,8 +46,22 @@ pub struct WitchcraftTuning {
     pub ring: u32,
     pub ring_reach: f32,
     pub rise: u32,
+    /// Steps between two drums it does on its own, as well as those at a
+    /// half and a quarter of its health (0: only those). Playtest,
+    /// 2026-12-16: more of its wave is the dead it raises, fewer come in at
+    /// the gates.
+    #[serde(default)]
+    pub drum_every: u32,
+    /// The share of `[waves.surge] share` each surge of its wave brings in
+    /// at the gates (1 as the lich's; 0 none).
+    #[serde(default = "whole")]
+    pub surge_share: f32,
     /// What share of a stun holds it.
     pub stun_share: f32,
+}
+
+fn whole() -> f32 {
+    1.0
 }
 
 /// The chapter it ends.
@@ -150,6 +164,7 @@ pub fn rise(world: &mut World, events: &mut Vec<Event>) {
     let mut witch = Zombie::of(Kind::Witch, &world.map, cell, id, health, 0);
     witch.totem_wait = tuning.totem_every / 3;
     witch.doll_wait = tuning.doll_every / 2;
+    witch.drum_wait = tuning.drum_every / 2;
     let feet = witch.feet();
     world.zombies.push(witch);
     let tick = world.tick;
@@ -192,17 +207,16 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
 }
 
 /// At a half and at a quarter of its health it drums for `drum` steps,
-/// standing, and then a ring of bog dead rises round it.
+/// standing, and then a ring of bog dead rises round it; and every
+/// `drum_every` steps besides.
 fn drum(world: &mut World, index: usize, tuning: &WitchcraftTuning, events: &mut Vec<Event>) {
     let witch = &mut world.zombies[index];
+    let full = witch.full.max(1);
+    let passed = u32::from(witch.health * 2 <= full) + u32::from(witch.health * 4 <= full);
     if witch.drum == 0 {
-        let full = witch.full.max(1);
-        let due = match witch.drums {
-            0 => witch.health * 2 <= full,
-            1 => witch.health * 4 <= full,
-            _ => false,
-        };
-        if due {
+        witch.drum_wait = witch.drum_wait.saturating_sub(1);
+        let timed = tuning.drum_every > 0 && witch.drum_wait == 0;
+        if passed > witch.drums || timed {
             witch.drum = 1;
             events.push(Event::Drumming);
         }
@@ -213,7 +227,10 @@ fn drum(world: &mut World, index: usize, tuning: &WitchcraftTuning, events: &mut
         return;
     }
     witch.drum = 0;
-    witch.drums += 1;
+    if passed > witch.drums {
+        witch.drums += 1;
+    }
+    witch.drum_wait = tuning.drum_every;
     let center = witch.body.center();
     let wave = world.waves.wave;
     let health = waves::health_of(&world.tuning, wave, Kind::Bog);

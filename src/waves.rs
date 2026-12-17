@@ -172,6 +172,11 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     world.waves.in_phase = world.waves.in_phase.saturating_add(1);
     match world.waves.phase {
         Phase::Lead | Phase::Breather => {
+            // While anyone picks, the breather keeps `[picks] ready` steps in
+            // hand, so the last to pick has them to swap slots in.
+            if held_for_a_pick(world) {
+                world.waves.timer = world.waves.timer.max(world.tuning.picks.ready);
+            }
             world.waves.timer = world.waves.timer.saturating_sub(1);
             if world.waves.timer == 0 && world.in_play().next().is_some() && !held_for_a_pick(world)
             {
@@ -365,7 +370,17 @@ fn surge(world: &mut World, events: &mut Vec<Event>) {
     let most = (whole * tuning.most).round() as u32;
     let bosses = world.zombies.iter().filter(|zombie| zombie.kind.boss()).count() as u32;
     let on = world.zombies.len() as u32 - bosses + world.waves.to_come;
-    let share = ((whole * tuning.share).round() as u32).max(1);
+    // The witch doctor's wave is more of the dead it raises than of those
+    // at the gates.
+    let share = if world.chapter == chapters::FEN {
+        tuning.share * world.tuning.zombie.witchcraft.surge_share.max(0.0)
+    } else {
+        tuning.share
+    };
+    if share <= 0.0 {
+        return;
+    }
+    let share = ((whole * share).round() as u32).max(1);
     let zombies = share.min(most.saturating_sub(on));
     if zombies == 0 {
         return;
@@ -480,7 +495,7 @@ pub fn health_in(tuning: &crate::Tuning, wave: u32) -> u32 {
 fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
     world.waves.lone_down = 0;
     for seat in 0..SEATS {
-        let hearts = world.seats[seat].hearts_most(&world.tuning);
+        let hearts = world.seats[seat].hearts_most(&world.tuning, world.chapter);
         let slot = &mut world.seats[seat];
         // The wave it left lying down in is over.
         slot.left_down = false;

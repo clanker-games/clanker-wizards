@@ -255,7 +255,7 @@ fn own_hearts(world: &World, seat: usize, d: &mut DrawList) {
     if !own.in_play() || own.wizard.down {
         return;
     }
-    let max = own.hearts_most(&world.tuning);
+    let max = own.hearts_most(&world.tuning, world.chapter);
     let width = (max * OWN_PIP) as f32 + 1.0;
     let feet = own.wizard.feet();
     let left = (feet.x - width / 2.0).round();
@@ -699,6 +699,30 @@ fn friend_arrows(world: &World, seat: usize, d: &mut DrawList) {
     }
 }
 
+/// The color of the arrow to a boss off the screen: the bosses' violet of
+/// the codex, apart from the way's gold, the gates' red and the robes.
+pub const BOSS_ARROW: Color = LICH;
+
+/// For each boss up and off the screen, an arrow at the screen's edge that
+/// points to it, so the team can find the one that keeps off (playtest,
+/// 2026-12-16: the witch doctor was hard to find in the fen's reeds).
+fn boss_arrows(world: &World, seat: usize, d: &mut DrawList) {
+    if world.waves.phase != Phase::Wave {
+        return;
+    }
+    let camera = camera_of(world, seat);
+    for (index, zombie) in world.zombies.iter().enumerate() {
+        if !zombie.kind.boss() || zombie.health == 0 {
+            continue;
+        }
+        let on = zombie.body.center() - camera;
+        if let Some(foot) = edge_arrow(on, BOSS_ARROW, ("boss_arrow", index as u32), d) {
+            d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), BOSS_ARROW)
+                .tag("boss_arrow", index as u32);
+        }
+    }
+}
+
 /// Steps before a wave comes in that its gates are marked, and steps into
 /// the wave that the marks stay.
 pub const WARN_BEFORE: u32 = 300;
@@ -800,7 +824,7 @@ fn last_heart(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
     if own.wizard.down || own.wizard.hearts != 1 || world.tick % BEAT_EVERY >= BEAT_SHOWS {
         return;
     }
-    let max = own.hearts_most(&world.tuning);
+    let max = own.hearts_most(&world.tuning, world.chapter);
     let x = CANVAS_W - 4.0 - max as f32 * 6.0;
     d.rect(Rect::new(x - 1.0, 2.0, 6.0, 7.0), Color::hex(0xff8a7a))
         .tag("last_heart", 0);
@@ -905,7 +929,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
 
     // Own hearts on the right; each teammate's beside them, in its robe.
-    let max = own.hearts_most(&world.tuning);
+    let max = own.hearts_most(&world.tuning, world.chapter);
     if own.in_play() {
         for heart in 0..max {
             let color = if heart < own.wizard.hearts {
@@ -1094,6 +1118,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     }
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
+    boss_arrows(world, seat, d);
 
     // A word in the middle when the run changes.
     if own.watching {
@@ -1567,7 +1592,7 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
         if let Some(under) = codex::lit(world, seat.min(SEATS - 1), pointer) {
             d.rect_outline(under, BONE).tag("codex_lit", 0);
         }
-    } else if picks::card_up(world, seat) {
+    } else if picks::card_up(world, seat) && picks::card_ready(world) {
         let count = world.seats[seat]
             .card
             .as_ref()
@@ -1594,17 +1619,7 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
         }
     }
     let at = vec2(x as f32, y as f32);
-    let color = ROBE_COLORS[seat.min(SEATS - 1)];
-    for (from, to) in [
-        (vec2(-4.0, 0.0), vec2(-2.0, 0.0)),
-        (vec2(2.0, 0.0), vec2(4.0, 0.0)),
-        (vec2(0.0, -4.0), vec2(0.0, -2.0)),
-        (vec2(0.0, 2.0), vec2(0.0, 4.0)),
-    ] {
-        d.line(at + from, at + to, INK).tag("cursor", seat as u32);
-        d.line(at + from - vec2(0.0, 1.0), at + to - vec2(0.0, 1.0), color)
-            .tag("cursor", seat as u32);
-    }
-    d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color)
-        .tag("cursor", seat as u32);
+    let seat = seat.min(SEATS - 1);
+    let reticle = world.seats[seat].reticle;
+    reticle.draw(d, at, ROBE_COLORS[seat], ("cursor", seat as u32));
 }

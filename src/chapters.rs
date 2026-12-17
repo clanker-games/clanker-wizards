@@ -301,5 +301,6 @@ pub fn load(world: &mut World) {
     world.hexes.clear();
     world.graves.clear();
     world.patches.clear();
+    world.fires.clear();
     world.blasts.clear();
 }

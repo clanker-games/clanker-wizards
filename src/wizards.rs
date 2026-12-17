@@ -75,6 +75,10 @@ pub struct Seat {
     /// Its codex: open on its picture or not, and the page it is on.
     #[serde(default)]
     pub codex: Codex,
+    /// The mark it aims with, chosen in the codex: a preference of the seat,
+    /// kept when the run starts over.
+    #[serde(default)]
+    pub reticle: crate::codex::Reticle,
     /// The ultimate it chose this run, if it has: one of
     /// [`Spell::ULTIMATES`], cast by `b` or the middle mouse button. The
     /// seat's, as its slots are.
@@ -114,6 +118,7 @@ impl Default for Seat {
             stood_up: 0,
             left_down: false,
             codex: Codex::default(),
+            reticle: crate::codex::Reticle::Cross,
             ultimate: None,
             mastery: None,
             fourth: false,
@@ -148,10 +153,18 @@ impl Seat {
     }
 
     /// The hearts its wizard has when full: the tuning's, and its boons'.
-    pub fn hearts_most(&self, tuning: &crate::Tuning) -> u32 {
+    pub fn hearts_most(&self, tuning: &crate::Tuning, chapter: u32) -> u32 {
         let each = tuning.upgrades.heart.each;
         let more = (each * f32::from(self.boons[Boon::Heart.index()])).round() as u32;
-        tuning.wizard.hearts + more
+        // From the chapter after the keep, the crypt, every wizard has
+        // `[wizard] later_hearts` more (playtest, 2026-12-16: the lich was
+        // hard).
+        let later = if chapter >= tuning.wizard.later_from {
+            tuning.wizard.later_hearts
+        } else {
+            0
+        };
+        tuning.wizard.hearts + more + later
     }
 
     /// What its walk is grown by: one, and a share for each rank of Swift
@@ -220,6 +233,10 @@ pub struct Wizard {
     /// so that it does not blink.
     #[serde(default)]
     pub dodge: u32,
+    /// Steps left quickened by a haste: it walks faster and its spells'
+    /// waits run faster.
+    #[serde(default)]
+    pub haste: u32,
     /// Steps left pinned by a hex doll: it neither walks nor dashes.
     #[serde(default)]
     pub pinned: u32,
@@ -265,6 +282,7 @@ impl Wizard {
             dash_way: Vec2::ZERO,
             dash_wait: 0,
             dodge: 0,
+            haste: 0,
             pinned: 0,
         }
     }
@@ -315,7 +333,7 @@ pub fn bring_in(world: &mut World, seat: usize) {
     let cell = world.start_of(seat);
     let square = world.map.cell_rect(cell);
     let feet = vec2(square.center().x, square.bottom());
-    let hearts = world.seats[seat].hearts_most(&world.tuning);
+    let hearts = world.seats[seat].hearts_most(&world.tuning, world.chapter);
     let slot = &mut world.seats[seat];
     slot.here = true;
     slot.played = true;
@@ -411,10 +429,20 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         // One who reads the codex stands where it is, and its aim stays: the
         // mouse is on the page.
         let reading = crate::codex::open(world, seat);
+        let haste = world.tuning.spells.haste.clone();
         let wizard = &mut world.seats[seat].wizard;
+        // Hasted, a wait runs a step more every `every` steps.
+        let quick = wizard.haste > 0 && haste.every > 0 && wizard.haste.is_multiple_of(haste.every);
+        let tick = if quick { 2 } else { 1 };
         for wait in &mut wizard.waits {
-            *wait = wait.saturating_sub(1);
+            *wait = wait.saturating_sub(tick);
         }
+        wizard.haste = wizard.haste.saturating_sub(1);
+        let walk_share = if wizard.haste > 0 {
+            walk_share * (1.0 + haste.speed)
+        } else {
+            walk_share
+        };
         wizard.ultimate_wait = wizard.ultimate_wait.saturating_sub(1);
         wizard.dash_wait = wizard.dash_wait.saturating_sub(1);
         wizard.guard = wizard.guard.saturating_sub(1);

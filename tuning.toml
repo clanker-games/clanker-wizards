@@ -32,12 +32,16 @@ lone_stands = 0
 # how far round them and how hard (as blink's landing throws).
 lone_reach = 32.0
 lone_push = 110.0
+# Hearts more for every wizard from the chapter `later_from` on: the crypt
+# (3), once the keep is held (playtest, 2026-12-16: the lich was hard).
+later_hearts = 2
+later_from = 3
 
 # The dash, on Shift: `pixels` over `steps`, toward where the wizard walks or,
 # standing, where it aims, then `wait` steps before the next. For `guard`
 # steps from its start nothing hurts the wizard: bites, bile and hexes pass.
 [wizard.dash]
-pixels = 14.0
+pixels = 16.8
 steps = 6
 wait = 45
 guard = 12
@@ -152,8 +156,8 @@ strikes = 1
 
 # Blink: a blast, arcane. The wizard leaps toward the pointer, as far as
 # `range`, through fences and inner walls to the farthest ground on the line
-# it could walk to (never into a shut room), and cannot be bitten for `guard`
-# steps; a burst
+# it could walk to (never into a shut room), and nothing hurts it for
+# `guard` steps from the cast, as a dash guards; a burst
 # where it lands hurts and throws back what is near. Force throws harder.
 [spells.blink]
 damage = 12
@@ -209,6 +213,29 @@ every = 6
 burn = 45
 steps = 120
 wait = 90
+
+# Chains: lobbed, earth (2026-12-16). Where it lands chains rise in a
+# circle of `reach` for `hold` steps, and every zombie in it is held where it
+# stands, seen to every `every` steps: it may still bite and spit, but not
+# walk or lunge. No boss is held. Tremor holds longer, Reach widens it.
+[spells.chains]
+damage = 8
+reach = 26.0
+range = 110.0
+flight = 32
+hold = 240
+every = 6
+wait = 480
+
+# Haste: a blast, storm (2026-12-16). The wizard and every teammate up within
+# `reach` are quickened for `steps`: they walk `speed` faster, and their
+# spells' waits run a step more every `every` steps.
+[spells.haste]
+reach = 56.0
+steps = 300
+speed = 0.4
+every = 2
+wait = 900
 
 # The ultimates (design.md, "The ultimates"): a seat's fourth spell, chosen
 # when the farm is held, cast by X or the middle mouse button, each on a long
@@ -376,7 +403,7 @@ front = 60.0
 # crypt's waves are held, never at a gate, so `from` and the shares are 0.
 # Spells do not throw it.
 [zombie.lich]
-health = 30.0
+health = 34.0
 speed = 12.0
 from = 0
 share = 0.0
@@ -465,7 +492,7 @@ knock = 120.0
 # its wave times `health`, grown for the wizards as a wave is. Its totems are
 # `[zombie.totem] health` walkers each.
 [zombie.witch]
-health = 22.0
+health = 30.0
 speed = 16.0
 from = 0
 share = 0.0
@@ -490,10 +517,15 @@ knock = 0.0
 # range and half again, flying `doll_flight` steps to where they stood; it
 # pins any within `doll_reach` where it lands for `pin` steps. At a half and
 # at a quarter of its health it drums for `drum` steps and `ring` bog dead
-# rise `ring_reach` round it, each `rise` steps coming up.
+# rise `ring_reach` round it, each `rise` steps coming up; and it drums so
+# every `drum_every` steps besides. Its surges bring `surge_share` of
+# `[waves.surge] share` in at the gates (playtest, 2026-12-16: more of its
+# wave is the dead it raises).
 [zombie.witchcraft]
 on = true
-wave_share = 0.25
+wave_share = 0.1
+surge_share = 0.4
+drum_every = 540
 keep_off = 50.0
 range = 110.0
 totem_every = 420
@@ -578,7 +610,7 @@ reach = 130.0
 near = 32.0
 windup = 48
 steps = 36
-speed = 220.0
+speed = 264.0
 throw = 230.0
 dazed = 120
 rest = 30
@@ -599,14 +631,14 @@ stun_share = 0.5
 # lasts `dawn` steps before the run starts again.
 [zombie.cast]
 range = 96.0
-wait = 100
+wait = 90
 ring = 12
 fan = 5
 fan_wide = 50.0
 hex_speed = 60.0
 hex_life = 240
 raise_wait = 360
-raise = 4
+raise = 5
 dawn = 720
 # The push that comes in with the lich as it rises, a share of a wave of its
 # number (1 the whole wave), besides the dead it raises; then its wave comes
@@ -666,6 +698,16 @@ own_from = 2
 # in the breather after the chapter before it is held, so 1 is when the farm
 # is. A seat without one is dealt it in a breather from then on.
 ultimate_from = 1
+# Steps from a breather's start when a card takes no click, so a click still
+# meant for the wave's last zombie takes nothing; and steps the breather
+# still has, at least, once the last pick is made, to swap slots in
+# (playtest, 2026-12-16).
+guard = 40
+ready = 300
+# The bottom tier each seat's first three spells are drawn from: a fired
+# one, then two others at random (playtest, 2026-12-16). Empty: firebolt,
+# frost orb and nova.
+kit = ["firebolt", "spark", "lance", "frost", "pot", "nova"]
 
 # Each upgrade: what a rank adds as a share of the spell's own number, the
 # most ranks a slot may hold, and how often it is dealt against the others.
@@ -785,6 +827,18 @@ collapse = 2.0
 collapse_push = 1.4
 fault_line = 1.5
 upheaval = 1.6
+
+# The farm's wheat burns (fields.rs, playtest 2026-12-16): fire that lands
+# on it lights a cell, which burns `life` steps and goes to stubble. Every
+# `spread_every` steps each burning cell catches each neighbour of wheat at
+# `spread` odds. A zombie standing in a burning cell burns `burn` steps. At
+# most `most` cells burn at once. The wizards are not hurt by it.
+[fields]
+life = 360
+spread_every = 45
+spread = 0.3
+burn = 90
+most = 400
 
 # The run's chapters: the waves each holds before the way on opens (0: it
 # never does), the steps the way waits on the team once one wizard stands in

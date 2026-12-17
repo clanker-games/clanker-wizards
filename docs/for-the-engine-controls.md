@@ -5,11 +5,16 @@ of that day, for an agent in the engine's repository. Three of the notes are
 the engine's to do: the game reads `Input`, never keys, and its rules keep the
 engine read-only. Each is what the owner asked, then what the game would need.
 
-## 1. The ultimate on E
+## 1. The ultimate on Q and the fourth slot on E
 
-The owner: "lets move x for ultimate to the E key". The ultimate is `b`, which
-is X at the keyboard (A149's `{b}`), and the middle mouse button. `Game::KEYS`
-(A94) lets in Shift, Ctrl, the digits and the wheel, and no letter.
+The owner, 2026-12-15: "lets move x for ultimate to the E key"; then on
+2026-12-16, after the second act gave a wizard a fourth slot on the digit 1:
+"ult should now be updated by pressing Q" and "We need to a make ability 4
+to be E key". So both: the ultimate on Q, the fourth slot on E. The ultimate
+is `b`, which is X at the keyboard (A149's `{b}`), and the middle mouse
+button; the fourth slot is the digit 1. `Game::KEYS` (A94) lets in Shift,
+Ctrl, the digits and the wheel, and no letter, which is why neither is done:
+no commit was missed.
 
 What would do it, either of:
 
@@ -43,7 +48,12 @@ What it would need:
 - `Device` known to the game's draw, or a mark for the mouse's buttons, so the
   bar's `LMB` can be a pad's `RT` (A149 left out "the mouse's buttons").
 
-## 3. The codex in the menu
+## 3. The codex and the reticle in the menu
+
+The owner, 2026-12-16: "can we add in the pause menu a way to change your
+reticle? maybe like 3 presets". Until the menu takes a game's items, the
+three are the codex's AIM page; they would move to the menu with the codex.
+
 
 The owner: "can we see codex in the menu?". The codex is the game's own screen,
 opened by `start` (Enter), since the Esc menu is the engine's (A138) and has

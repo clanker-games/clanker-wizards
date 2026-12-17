@@ -11,9 +11,26 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Every wizard starts a run with a different set of three spells: one that shoots in the first slot, then two at random from the plain spells (firebolt, chain spark, ice lance, frost orb, fire pot, arcane nova).
+- Two new support spells. Chains: throw them and every zombie in the circle is held where it stands for four seconds. Haste: you and the friends near you walk faster and recast faster for five seconds.
+- Once the keep is held, every wizard has two more hearts, for the crypt, the lich and the rest of the run.
+- The farm's wheat burns. Fire that lands on a field sets it alight, the fire spreads, and the undead walking through it catch fire.
+- The dash goes a fifth farther.
+- The butcher charges a fifth faster.
+- The lich is a little tougher: more health, it casts a little more often and raises one more of the dead each time.
+- The witch doctor is tougher, and its wave is more of the drowned dead it drums up and fewer at the gates: it drums every nine seconds as well as when hurt.
+- In the abbey's graveyard you can walk among the gravestones.
+
 ## Interface
 
+- After a wave, the upgrade card ignores clicks for its first moments, so a click meant for the last zombie no longer takes a card.
+- When the last wizard picks, there are still five seconds before the next wave to swap spells.
+- An arrow at the screen's edge points to a boss that is off screen.
+- The codex has an AIM page: choose a cross, a dot or a ring for your reticle.
+
 ## Fixes
+
+- Blink no longer makes your wizard flicker as if hurt when it lands; for half a second from the cast nothing can hurt you.
 
 # v0.5 · 2026-12-17
 

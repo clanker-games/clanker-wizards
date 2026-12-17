@@ -162,6 +162,19 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 .tag("cast_light", index as u32);
         }
     }
+    // Burning wheat lights the field round it, one light to a block of two
+    // cells by two, so a whole field afire costs a quarter of its cells.
+    for (index, fire) in world.fires.iter().enumerate() {
+        if fire.col % 2 != 0 || fire.row % 2 != 0 {
+            continue;
+        }
+        let left = fire.left(&world.tuning.fields).min(0.3) / 0.3;
+        let flicker = (wobble(tick / 4, fire.col * 97 + fire.row) % 5) as f32;
+        d.light(fire_middle(world, fire) + vec2(4.0, 4.0), (20.0 + flicker) * left.max(0.3), FIRE[1])
+            .bands(4)
+            .dither()
+            .tag("field_light", index as u32);
+    }
     // A breath lights the ground it burns, flickering.
     for (seat, _) in world.in_play() {
         let Some(breath) = breath_of(world, seat) else {
@@ -232,6 +245,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 let left = 1.0 - patch.age as f32 / patch.life.max(1) as f32;
                 (quake_front(patch) + 12.0 * left, EARTH[1])
             }
+            Spell::Chains => (patch.reach * 1.3, EARTH[1]),
             // A pull draws its light in as it goes, to the throw's edge.
             Spell::Nova | Spell::Rift => {
                 let t = patch.age as f32 / patch.life.max(1) as f32;
@@ -335,7 +349,49 @@ pub fn glow(d: &mut DrawList, world: &World) {
             Spell::Tempest => tempest(d, patch, tick),
             Spell::Rift => rift(d, patch, tick),
             Spell::Quake => quake(d, patch),
+            Spell::Chains => chains_circle(d, patch, tick),
             _ => fire_patch(d, patch, tick),
+        }
+    }
+
+    for (index, fire) in world.fires.iter().enumerate() {
+        field_fire(d, world, fire, index as u32, tick);
+    }
+
+    // A zombie held in chains: two taut links from the ground either side
+    // of its feet up to its middle, that glint in turn.
+    for zombie in &world.zombies {
+        if zombie.held == 0 {
+            continue;
+        }
+        let feet = zombie.feet();
+        let middle = zombie.body.center();
+        for (side, x) in [(0u32, -5.0f32), (1, 5.0)] {
+            let from = feet + vec2(x, 1.0);
+            let glint = (tick / 6 + side).is_multiple_of(2);
+            d.line(from, middle, if glint { EARTH[3] } else { EARTH[2] })
+                .blend(Blend::Add)
+                .tag("chained", zombie.id);
+        }
+    }
+
+    // A hasted wizard: storm streaks off its heels.
+    for (index, slot) in world.in_play() {
+        let wizard = &slot.wizard;
+        if wizard.haste == 0 || wizard.down {
+            continue;
+        }
+        let feet = wizard.feet();
+        for streak in 0..3u32 {
+            let roll = wobble(tick / 2 + streak * 5, index as u32 + 40);
+            let x = (roll % 9) as f32 - 4.0;
+            let up = ((tick + streak * 3) % 9) as f32;
+            d.rect(
+                Rect::new(feet.x + x, feet.y - 2.0 - up, 1.0, 2.0),
+                cool(&STORM, 1.0 - up / 9.0),
+            )
+            .blend(Blend::Add)
+            .tag("hasted", index as u32);
         }
     }
 
@@ -522,6 +578,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
         if orb.spell == Spell::Meteor {
             meteor(d, orb, tick);
+            continue;
+        }
+        if orb.spell == Spell::Chains {
+            chain_orb(d, orb);
             continue;
         }
         let at = orb.pos();
@@ -1136,6 +1196,93 @@ fn fire_patch(d: &mut DrawList, patch: &Patch, tick: u32) {
         )
         .blend(Blend::Add)
         .tag("flame", patch.id);
+    }
+}
+
+/// Chains in the air: an iron weight that turns as it flies, its links
+/// trailing behind.
+fn chain_orb(d: &mut DrawList, orb: &Orb) {
+    let at = orb.pos();
+    for back in 1..=5u32 {
+        if orb.age < back * 2 {
+            break;
+        }
+        let then = Orb {
+            age: orb.age - back * 2,
+            ..orb.clone()
+        };
+        let color = if back % 2 == 0 { EARTH[2] } else { EARTH[1] };
+        d.rect(Rect::centered(then.pos(), 1.0, 1.0), color)
+            .tag("orb", orb.id);
+    }
+    d.circle(at, 2.0, EARTH[1]).tag("orb", orb.id);
+    d.circle(at, 1.0, EARTH[3]).blend(Blend::Add).tag("orb", orb.id);
+}
+
+/// The circle of chains where they landed: a ring of runes on the ground
+/// and links that stand up round it, sinking as it ends.
+fn chains_circle(d: &mut DrawList, patch: &Patch, tick: u32) {
+    let left = patch.left();
+    let strength = left.min(0.2) / 0.2;
+    d.ellipse(
+        patch.pos,
+        patch.reach,
+        patch.reach * 0.55,
+        EARTH[0].with_alpha((60.0 * strength) as u8),
+    )
+    .blend(Blend::Add)
+    .tag("chains_circle", patch.id);
+    d.stroke(
+        &ring(patch.pos, patch.reach, patch.reach * 0.55, 24),
+        1.0,
+        EARTH[2].with_alpha((150.0 * strength) as u8),
+    )
+    .closed()
+    .blend(Blend::Add)
+    .tag("chains_circle", patch.id);
+    // The posts round the ring, each a short run of links.
+    let posts = 8u32;
+    let rise = (patch.age.min(8) as f32 / 8.0) * strength;
+    for post in 0..posts {
+        let angle = post as f32 * std::f32::consts::TAU / posts as f32;
+        let (sin, cos) = trig::sin_cos(angle);
+        let base = patch.pos + vec2(cos * patch.reach, sin * patch.reach * 0.55);
+        let tall = (4.0 * rise).round();
+        for link in 0..tall as u32 {
+            let glint = (tick / 5 + post + link).is_multiple_of(4);
+            let color = if glint { EARTH[3] } else { EARTH[1] };
+            d.rect(Rect::new(base.x, base.y - 1.0 - link as f32, 1.0, 1.0), color)
+                .tag("chains_circle", patch.id);
+        }
+    }
+}
+
+/// The middle of the cell a fire burns in.
+pub fn fire_middle(world: &World, fire: &crate::fields::Fire) -> Vec2 {
+    world.map.cell_rect(fire.cell()).center()
+}
+
+/// Wheat on fire: an ember glow over the cell and flames that rise and die,
+/// fewer as it burns out.
+fn field_fire(d: &mut DrawList, world: &World, fire: &crate::fields::Fire, index: u32, tick: u32) {
+    let left = fire.left(&world.tuning.fields);
+    let middle = fire_middle(world, fire);
+    let seed = fire.col * 131 + fire.row * 17;
+    d.rect(
+        Rect::centered(middle, 8.0, 8.0),
+        FIRE[0].with_alpha((60.0 * left.min(0.5) * 2.0) as u8),
+    )
+    .blend(Blend::Add)
+    .tag("field_fire", index);
+    let flames = 1 + (4.0 * left.max(0.2)) as u32;
+    for flame in 0..flames {
+        let roll = wobble(flame, seed);
+        let base = middle + vec2((roll % 7) as f32 - 3.0, ((roll >> 5) % 7) as f32 - 2.0);
+        let phase = (tick / 3 + flame * 5 + seed) % 8;
+        let tall = 2.0 + (phase % 4) as f32 + 2.0 * left;
+        d.rect(Rect::new(base.x - 0.5, base.y - tall, 1.0, tall), cool(&FIRE, 1.0 - phase as f32 / 10.0))
+            .blend(Blend::Add)
+            .tag("field_flame", index);
     }
 }
 

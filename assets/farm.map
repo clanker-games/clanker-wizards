@@ -9,6 +9,8 @@
 # wave is held.
 kind grass
 kind field
+# Wheat burned out (fields.rs): no fire lights it again.
+kind stubble
 kind dirt
 kind wall solid
 kind fence solid
@@ -26,6 +28,7 @@ kind fieldstone solid
 # then the track over both.
 ground grass mMMMMMMn noise 8 tones 160 warp 3 20
 ground field EffF streaks 14 1 0 even warp 2 12
+ground stubble 1eeE1 streaks 14 1 0 even warp 2 12
 ground dirt eEEE noise 5 even warp 2 10
 
 # Stone from five pieces, and fences from rails and posts.
@@ -55,6 +58,7 @@ cell 8 8
 at 0 0
 legend . = grass
 legend ~ = field
+legend , = stubble
 legend : = dirt
 legend # = wall
 legend = = fence

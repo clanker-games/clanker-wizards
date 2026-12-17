@@ -16,13 +16,27 @@ use engine::prelude::*;
 use engine::{Overlay, rasterize_at};
 use wizards::{SEATS, Slot, Spell, Tuning, World};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 /// A storm that lasts: zombies that take a while to put down, and, when
 /// `no_waits`, spells cast nearly every step, so the air stays as full as the
 /// game's limits on bolts and orbs let it.
 fn storm(no_waits: bool) -> World {
     let mut tuning = Tuning {
         start: "storm".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     if no_waits {
         tuning.spells.firebolt.wait = 1;
@@ -63,7 +77,7 @@ fn ranked(no_waits: bool) -> World {
 fn lich_storm() -> World {
     let mut tuning = Tuning {
         start: "lich".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     tuning.zombie.cast.wait = 1;
     tuning.zombie.cast.raise_wait = 30;
@@ -231,7 +245,7 @@ fn what_a_storm_frame_costs() {
 #[test]
 #[ignore = "a measure, not a check: run it in release with --ignored --nocapture"]
 fn what_a_codex_stage_costs() {
-    let tuning = Tuning::default();
+    let tuning = as_before();
     for spell in Spell::ALL {
         let steps = wizards::codex::show_of(spell).steps;
         let rounds = 200;

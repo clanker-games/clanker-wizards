@@ -10,6 +10,20 @@ use wizards::picks::PANELS;
 use wizards::spells::Slot;
 use wizards::{Boon, Event, Kind, Phase, SEATS, Spell, Tuning, Upgrade, World, zombies};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
@@ -29,7 +43,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 fn world_of(start: &str) -> World {
     let mut tuning = Tuning {
         start: start.into(),
-        ..Tuning::default()
+        ..as_before()
     };
     tuning.waves.first = 100_000;
     World::new(1, tuning)
@@ -271,7 +285,10 @@ fn left_and_right_turn_the_page_and_up_and_down_choose_a_row() {
     press(&mut world, 0, 1, LEFT);
     press(&mut world, 0, 1, LEFT);
     press(&mut world, 0, 1, LEFT);
+    assert_eq!(world.seats[0].codex.page, Page::Aim);
+    press(&mut world, 0, 1, LEFT);
     assert_eq!(world.seats[0].codex.page, Page::Undead);
+    press(&mut world, 0, 1, RIGHT);
     press(&mut world, 0, 1, RIGHT);
     assert_eq!(world.seats[0].codex.page, Page::Spells);
 
@@ -636,21 +653,21 @@ fn what_a_seat_holds_is_marked() {
 #[test]
 fn what_an_upgrade_fits_is_said_as_its_rule_has_it() {
     let says = |upgrade: Upgrade| codex::fits_says(upgrade);
-    assert_eq!(says(Upgrade::Power), "EVERY SPELL");
+    assert_eq!(says(Upgrade::Power), "EVERY SPELL BUT HASTE");
     assert_eq!(says(Upgrade::QuickHands), "EVERY SPELL");
     assert_eq!(says(Upgrade::Reach), "LOBBED, BLAST AND SWEEP SPELLS");
     assert_eq!(says(Upgrade::Twin), "FIRED AND LOBBED SPELLS");
     assert_eq!(says(Upgrade::Pierce), "FIRED SPELLS");
     assert_eq!(says(Upgrade::Burning), "FIRE SPELLS");
     assert_eq!(says(Upgrade::DeepChill), "FROST SPELLS");
-    assert_eq!(says(Upgrade::Arc), "STORM SPELLS");
+    // Haste strikes nothing: Arc fits the storm spells but it.
+    assert_eq!(says(Upgrade::Arc), "CHAIN SPARK, THUNDERHEAD");
     assert_eq!(says(Upgrade::Force), "ARCANE SPELLS");
     assert_eq!(says(Upgrade::Burst), "FIREBOLT ONLY");
     assert_eq!(says(Upgrade::Rime), "FROST ORB ONLY");
     assert_eq!(says(Upgrade::Pull), "ARCANE NOVA ONLY");
-    // The one earth spell so far: the rule is by glow, which it says once a
-    // second earth spell comes.
-    assert_eq!(says(Upgrade::Tremor), "STONE SPIKES ONLY");
+    // Stone spikes and chains: the rule is by glow.
+    assert_eq!(says(Upgrade::Tremor), "EARTH SPELLS");
     // A spell's page lists the upgrades that fit it, and no other.
     let world = quiet();
     for (row, spell) in Spell::ALL.into_iter().enumerate() {
@@ -708,7 +725,7 @@ fn the_corner_offers_the_codex_when_there_is_a_moment_to_read() {
 fn a_run_with_the_codex_read_is_the_same_twice_and_from_a_snapshot() {
     let tuning = Tuning {
         start: "crowd".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     let busy = Input {
         right: true,
@@ -743,7 +760,7 @@ fn a_run_with_the_codex_read_is_the_same_twice_and_from_a_snapshot() {
 fn the_start_codex_opens_on_the_codex_with_time_to_read() {
     let tuning = Tuning {
         start: "codex".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     let mut world = World::new(1, tuning);
     assert!(world.seats[0].codex.open);
@@ -761,7 +778,7 @@ fn the_start_codex_opens_on_the_codex_with_time_to_read() {
 
 /// The stage of `spell` with no ranks, in seat 0's robe, `steps` steps in.
 fn stage_of(spell: Spell, steps: u32) -> World {
-    codex::stage(&Tuning::default(), 0, Slot::of(spell), steps)
+    codex::stage(&as_before(), 0, Slot::of(spell), steps)
 }
 
 /// The health the zombies of a stage have between them.
@@ -786,10 +803,17 @@ fn every_spell_is_cast_on_its_stage_and_hurts_the_dead() {
         // By its end the dead have been hurt, and no wizard has.
         let end = stage_of(spell, show.steps);
         assert_eq!(end.tick, show.steps);
-        assert!(
-            health(&end) < health(&before),
-            "{spell:?} hurt nothing in its show"
-        );
+        // A spell that hurts has hurt the dead; haste has quickened its
+        // wizard and the friend beside it.
+        if spell.hurts() {
+            assert!(
+                health(&end) < health(&before),
+                "{spell:?} hurt nothing in its show"
+            );
+        } else {
+            let hasted = cast.seats.iter().filter(|seat| seat.here && seat.wizard.haste > 0);
+            assert_eq!(hasted.count(), 2, "{spell:?} quickened its wizard and the friend");
+        }
         for seat in &end.seats {
             assert!(
                 !seat.here || seat.wizard.hearts == before.tuning.wizard.hearts,
@@ -1018,8 +1042,40 @@ fn numbers_stand_two_to_a_line_where_two_fit() {
     );
     // No number of a spell is too long for a line of its own.
     for spell in Spell::ALL {
-        for number in codex::spell_numbers(&Tuning::default(), spell) {
+        for number in codex::spell_numbers(&as_before(), spell) {
             assert!(number.len() <= DETAIL_COLS, "{spell:?}: {number}");
         }
     }
+}
+
+#[test]
+fn the_aim_page_chooses_the_seat_s_own_reticle() {
+    use wizards::codex::Reticle;
+    let mut world = quiet();
+    run(&mut world, 2, inputs(2, Input::NONE));
+    assert_eq!(world.seats[0].reticle, Reticle::Cross);
+    press(&mut world, 0, 2, START);
+    click(&mut world, 0, 2, codex::tab_rect(Page::Aim).center());
+    assert_eq!(world.seats[0].codex.page, Page::Aim);
+    // The page opens on the reticle held; a row chosen is the reticle.
+    assert_eq!(world.seats[0].codex.row, 0);
+    click(&mut world, 0, 2, codex::row_rect(2).center());
+    assert_eq!(world.seats[0].reticle, Reticle::Ring);
+    press(&mut world, 0, 2, UP);
+    assert_eq!(world.seats[0].reticle, Reticle::Dot);
+    // The seat's alone.
+    assert_eq!(world.seats[1].reticle, Reticle::Cross);
+    // Shut, it aims with it: a different mark under the mouse than seat 1's.
+    press(&mut world, 0, 2, START);
+    let mut dot = DrawList::new();
+    wizards::view::cursor(&world, 0, Some((100, 80)), &mut dot);
+    let mut cross = DrawList::new();
+    wizards::view::cursor(&world, 1, Some((100, 80)), &mut cross);
+    assert!(dot.tagged("cursor").count() > 0 && cross.tagged("cursor").count() > 0);
+    assert_ne!(dot.tagged("cursor").count(), cross.tagged("cursor").count());
+    // Opened again on the aim page, the row is the reticle held.
+    world.seats[0].codex.page = Page::Spells;
+    press(&mut world, 0, 2, START);
+    click(&mut world, 0, 2, codex::tab_rect(Page::Aim).center());
+    assert_eq!(world.seats[0].codex.row, 1);
 }

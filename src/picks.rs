@@ -131,7 +131,8 @@ impl Upgrade {
             Upgrade::Pierce => spell.shape() == Shape::Fired,
             Upgrade::Burning => spell.glow() == Glow::Fire,
             Upgrade::DeepChill => spell.glow() == Glow::Frost,
-            Upgrade::Arc => spell.glow() == Glow::Storm,
+            // Haste strikes nothing for an arc to add to.
+            Upgrade::Arc => spell.glow() == Glow::Storm && spell != Spell::Haste,
             Upgrade::Force => spell.glow() == Glow::Arcane,
             Upgrade::Burst => spell == Spell::Firebolt,
             Upgrade::Rime => spell == Spell::Frost,
@@ -558,6 +559,21 @@ pub struct PicksTuning {
     /// ultimates has none: it is never.
     #[serde(default = "never")]
     pub ultimate_from: u32,
+    /// Steps from a breather's start when a card takes no press, so a click
+    /// still meant for the wave's last zombie takes nothing (playtest,
+    /// 2026-12-16).
+    #[serde(default)]
+    pub guard: u32,
+    /// Steps the breather still has, at least, once the last pick is made,
+    /// for the team to swap its slots (playtest, 2026-12-16: the last to
+    /// pick had no time to).
+    #[serde(default)]
+    pub ready: u32,
+    /// The bottom tier a run's spells are drawn from (playtest, 2026-12-16):
+    /// each seat starts with one fired spell of it in its first slot and two
+    /// others of it at random. Empty: every seat starts with `Slot::START`.
+    #[serde(default)]
+    pub kit: Vec<Spell>,
 }
 
 fn never() -> u32 {
@@ -642,6 +658,12 @@ pub fn owes_ultimate(world: &World, seat: usize) -> bool {
     world.seats[seat].ultimate.is_none()
         && (world.chapter >= from
             || (world.chapter.saturating_add(1) == from && crate::chapters::done(world)))
+}
+
+/// Whether a card up takes a press: the breather's first `[picks] guard`
+/// steps are over.
+pub fn card_ready(world: &World) -> bool {
+    world.waves.in_phase >= world.tuning.picks.guard
 }
 
 /// Whether seat `seat` is owed a mastery of its ultimate: it holds one and
@@ -900,6 +922,11 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         if !card_up(world, seat) || crate::codex::open(world, seat) {
             continue;
         }
+        // A press is a button down this step that was not the last, so one
+        // held through the guard takes nothing when it ends either.
+        if !card_ready(world) {
+            continue;
+        }
         let prev = world.prev[seat];
         let open = world.seats[seat].open();
         let pressed: [bool; SLOTS] = std::array::from_fn(|button| {
@@ -1056,18 +1083,58 @@ fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
             let rank = &mut world.seats[seat].boons[boon.index()];
             *rank = (*rank + 1).min(most);
             if boon == Boon::Heart {
-                let full = world.seats[seat].hearts_most(&world.tuning);
+                let full = world.seats[seat].hearts_most(&world.tuning, world.chapter);
                 world.seats[seat].wizard.hearts = full;
             }
         }
     }
 }
 
+/// The spells seat `seat` starts a run with, drawn from `[picks] kit` by
+/// `rng`: a fired one in the first slot, then two others at random; with no
+/// kit, `Slot::START`. The fourth slot is shut till the second act.
+pub fn kit_of(tuning: &PicksTuning, rng: &mut Rng) -> [Slot; SLOTS] {
+    let fired: Vec<Spell> = tuning
+        .kit
+        .iter()
+        .copied()
+        .filter(|spell| spell.shape() == Shape::Fired)
+        .collect();
+    if fired.is_empty() {
+        return Slot::START;
+    }
+    let first = fired[rng.index(fired.len())];
+    let mut rest: Vec<Spell> = tuning.kit.iter().copied().filter(|spell| *spell != first).collect();
+    rest.dedup();
+    let mut slots = Slot::START;
+    slots[0] = Slot::of(first);
+    for slot in slots.iter_mut().take(SLOTS - 1).skip(1) {
+        if rest.is_empty() {
+            break;
+        }
+        *slot = Slot::of(rest.remove(rng.index(rest.len())));
+    }
+    slots[SLOTS - 1] = Slot::of(first);
+    slots
+}
+
+/// Each seat's spells for a run, as `kit_of` draws them. The draws are of
+/// an rng of their own, from the world's as it stands, so the waves' rolls
+/// are as they were.
+pub fn deal_kits(world: &mut World) {
+    let mut kits = world.rng.clone();
+    let salt = u64::from(kits.u32());
+    for seat in 0..SEATS {
+        let mut rng = Rng::new(salt.wrapping_add(seat as u64 * 0x9e37_79b9));
+        world.seats[seat].slots = kit_of(&world.tuning.picks, &mut rng);
+    }
+}
+
 /// A run that starts over takes every seat's picks: its spells as a run
 /// starts them, no ranks, no picks made and no card.
 pub fn forget(world: &mut World) {
+    deal_kits(world);
     for seat in &mut world.seats {
-        seat.slots = Slot::START;
         seat.boons = [0; BOONS];
         seat.picked = 0;
         seat.card = None;

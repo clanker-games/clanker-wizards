@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 pub mod butcher;
 pub mod chapters;
 pub mod codex;
+pub mod fields;
 pub mod fx;
 pub mod king;
 pub mod lich;
@@ -50,6 +51,10 @@ pub const FARM: &str = "farm";
 ///
 /// `tuning.toml` is the only place the values live. It is embedded here as the
 /// default, `play` watches it on disk, and `sim` replaces or overrides it per run.
+fn never_chapter() -> u32 {
+    u32::MAX
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
@@ -75,6 +80,10 @@ pub struct Tuning {
     #[serde(default)]
     pub masteries: MasteriesTuning,
     pub chapters: ChaptersTuning,
+    /// The farm's wheat that fire lights. None in a tuning from before it:
+    /// fields never burn.
+    #[serde(default)]
+    pub fields: fields::FieldsTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -105,6 +114,12 @@ pub struct WizardTuning {
     pub lone_reach: f32,
     #[serde(default)]
     pub lone_push: f32,
+    /// Hearts more for every wizard from chapter `later_from` on (from the
+    /// crypt; 0 hearts, none).
+    #[serde(default)]
+    pub later_hearts: u32,
+    #[serde(default = "never_chapter")]
+    pub later_from: u32,
     /// The dash, on Shift. A tuning from before it, as a kept replay holds,
     /// has none: all naught, no dash.
     #[serde(default)]
@@ -147,6 +162,40 @@ pub struct SpellsTuning {
     pub rift: RiftTuning,
     #[serde(default)]
     pub quake: QuakeTuning,
+    /// The support spells of 2026-12-16, none in a replay made before them.
+    #[serde(default)]
+    pub chains: ChainsTuning,
+    #[serde(default)]
+    pub haste: HasteTuning,
+}
+
+/// Chains: lobbed no farther than `range`, flying `flight` steps, it hurts
+/// what it lands among by `damage` and leaves a circle of `reach` for `hold`
+/// steps that holds every zombie in it where it stands, seen to every
+/// `every` steps. No boss is held. Tremor holds longer.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChainsTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub flight: u32,
+    pub hold: u32,
+    pub every: u32,
+    pub wait: u32,
+}
+
+/// Haste: a blast that quickens the wizard and every teammate up within
+/// `reach` for `steps`: they walk `speed` faster, and their spells' waits
+/// run a step more every `every` steps.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HasteTuning {
+    pub reach: f32,
+    pub steps: u32,
+    pub speed: f32,
+    pub every: u32,
+    pub wait: u32,
 }
 
 /// The meteor: thrown no farther than `range`, it falls for `flight` steps,
@@ -789,6 +838,9 @@ pub struct World {
     /// Lines of stone spikes, rising and standing.
     #[serde(default)]
     pub spikes: Vec<spells::Spikes>,
+    /// Cells of wheat on fire.
+    #[serde(default)]
+    pub fires: Vec<fields::Fire>,
     /// Flashes of light where a spell burst, for show.
     pub blasts: Vec<Blast>,
     /// Sparks for show, computed when drawn.
@@ -823,6 +875,7 @@ impl World {
             graves: Vec::new(),
             patches: Vec::new(),
             spikes: Vec::new(),
+            fires: Vec::new(),
             blasts: Vec::new(),
             bursts: Vec::new(),
             ids: Ids::new(),
@@ -942,6 +995,7 @@ impl Game for World {
     fn new(seed: u64, tuning: Tuning) -> Self {
         let start = tuning.start.clone();
         let mut world = World::on(FARM, seed, tuning);
+        picks::deal_kits(&mut world);
         // The host's seat is in from frame 0, so the first frame shows a
         // wizard; any other seat comes in with its first input.
         wizards::bring_in(&mut world, 0);
@@ -973,6 +1027,7 @@ impl Game for World {
         spells::cast(self, &held, events);
         spells::cast_ultimates(self, &held, events);
         spells::step(self, events);
+        fields::step(self);
         zombies::step(self, events);
         wizards::revive(self, events);
         waves::step(self, events);
@@ -1038,6 +1093,7 @@ impl Game for World {
                 Spell::Nova => "nova",
                 Spell::Pot => "pot_burst",
                 Spell::Thunder => "thunder_burst",
+                Spell::Chains => "chains_burst",
                 _ => "frost_burst",
             }),
             Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
@@ -1126,7 +1182,7 @@ impl Game for World {
             if !seat.in_play() {
                 continue;
             }
-            let most = seat.hearts_most(&self.tuning);
+            let most = seat.hearts_most(&self.tuning, self.chapter);
             if wizard.hearts > most {
                 return Err(format!(
                     "seat {index}'s wizard has {} hearts, more than {most}",

@@ -9,6 +9,20 @@ use wizards::butcher::{self, Charge};
 use wizards::picks::{Choice, PANELS};
 use wizards::{Event, Kind, Mastery, Phase, SEATS, Spell, Tuning, World, Zombie};
 
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
+
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
@@ -27,7 +41,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 /// Seat 0 alone on the farm, whose first wave waits for as long as a test
 /// needs.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -170,7 +184,7 @@ fn a_stun_ends_its_head_down_and_it_takes_half_a_brute_s() {
 fn at_the_butcher() -> World {
     let tuning = Tuning {
         start: "butcher".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(2, Input::NONE));
@@ -182,7 +196,7 @@ fn the_town_s_last_wave_is_the_butcher_s() {
     // Held but the last, the breather's end brings it.
     let tuning = Tuning {
         start: "town".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     let mut world = World::new(1, tuning);
     let last = world.waves.chapter_from + world.tuning.chapters.town - 1;
@@ -205,7 +219,7 @@ fn the_town_s_last_wave_is_the_butcher_s() {
     // Without it, the town's last wave is a wave as any other.
     let mut tuning = Tuning {
         start: "town".into(),
-        ..Tuning::default()
+        ..as_before()
     };
     tuning.zombie.charge.on = false;
     let mut world = World::new(1, tuning);
@@ -301,7 +315,7 @@ fn a_fall_of_the_run_takes_the_mastery() {
 /// A world whose first wave waits, with seat 0 holding `spell` as its
 /// ultimate mastered by `mastery`, if one.
 fn mastered(spell: Spell, mastery: Option<Mastery>) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     let mut world = World::new(5, tuning);
     world.seats[0].ultimate = Some(spell);
@@ -322,7 +336,7 @@ fn cast(world: &mut World) -> Vec<Event> {
 
 #[test]
 fn each_mastery_changes_its_ultimate_as_the_tuning_says() {
-    let masteries = Tuning::default().masteries;
+    let masteries = as_before().masteries;
     // The meteor: one bigger, or three smaller.
     let meteors = |mastery| {
         let mut world = mastered(Spell::Meteor, mastery);

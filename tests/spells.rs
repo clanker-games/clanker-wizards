@@ -5,7 +5,21 @@
 
 use engine::prelude::*;
 use wizards::spells::MOST_PATCHES;
-use wizards::{Event, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
+use wizards::{Event, Kind, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
+
+/// The tuning these tests were written for, before the playtest of
+/// 2026-12-16: each seat's first spells fixed, firebolt, frost orb and nova;
+/// a card that takes a click as soon as it is up, and no wait kept after the
+/// last pick; the witch doctor drumming only at a half and a quarter. Each
+/// of those has its own tests in `picks.rs` and `act_two.rs`.
+fn as_before() -> Tuning {
+    let mut tuning = Tuning::default();
+    tuning.picks.kit.clear();
+    tuning.picks.guard = 0;
+    tuning.picks.ready = 0;
+    tuning.zombie.witchcraft.drum_every = 0;
+    tuning
+}
 
 fn inputs(input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| if seat == 0 { input } else { Input::AWAY })
@@ -25,7 +39,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 /// A world whose first wave waits, with seat 0's slot 0 holding `spell` at
 /// `rank` of `upgrade`, and its zombies hard to down.
 fn world_with(spell: Spell, upgrade: Upgrade, rank: u8) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = as_before();
     tuning.waves.first = 100_000;
     tuning.zombie.health = 1000;
     let mut world = World::new(5, tuning);
@@ -207,7 +221,7 @@ fn patches_are_held_to_their_most() {
 #[test]
 fn every_spell_has_a_name_words_a_wait_and_a_sound() {
     let sounds = include_str!("../assets/sounds.toml");
-    let tuning = Tuning::default();
+    let tuning = as_before();
     for spell in Spell::ALL {
         assert!(spell.name().len() <= 12, "{spell:?}");
         for line in spell.says() {
@@ -351,7 +365,9 @@ fn blink_leaps_toward_the_pointer_and_bursts_where_it_lands() {
         "{from:?} to {to:?}"
     );
     assert!((to.y - from.y).abs() <= 1.0);
-    assert!(world.seats[0].wizard.guard > 0);
+    // Guarded as a dash guards, with no flicker of a hurt.
+    assert!(world.seats[0].wizard.dodge > 0);
+    assert_eq!(world.seats[0].wizard.guard, 0);
     assert!(hurt(&world, landing));
     assert!(!hurt(&world, behind));
 }
@@ -553,7 +569,7 @@ fn bolts_in_town(slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
 fn bolts_in(start: &str, slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
     let tuning = Tuning {
         start: start.into(),
-        ..Tuning::default()
+        ..as_before()
     };
     let mut world = World::new(1, tuning);
     world.seats[0].slots[0] = slot;
@@ -578,7 +594,7 @@ fn bolts_in(start: &str, slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
 
 #[test]
 fn a_fan_fired_down_a_lane_goes_down_it_and_a_wall_ahead_still_stops_it() {
-    let life = Tuning::default().spells.firebolt.life;
+    let life = as_before().spells.firebolt.life;
     let mut twin = Slot::of(Spell::Firebolt);
     twin.ranks[Upgrade::Twin.index()] = 2;
     // The lane along the town's south wall is two cells wide, y 248 to 264:
@@ -610,7 +626,7 @@ fn a_bolt_goes_over_the_farm_s_well() {
 
 #[test]
 fn a_bolt_goes_over_a_fence_and_a_stone_wall_still_stops_it() {
-    let life = Tuning::default().spells.firebolt.life;
+    let life = as_before().spells.firebolt.life;
     // Beside the barn's north-east corner, in the row of the pen's north
     // fence, x 376 to 448: fired east along it, the bolt flies over the
     // fence's posts and rails, and bursts on the farm's east wall at x 472
@@ -620,11 +636,115 @@ fn a_bolt_goes_over_a_fence_and_a_stone_wall_still_stops_it() {
     assert_eq!(east.len(), 1, "{east:?}");
     assert!(east[0] > 30 && east[0] < life - 1, "{east:?}");
     // The fence still stops a wizard walking into it.
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, as_before());
     let body = &mut world.seats[0].wizard.body;
     body.x = (feet.x - body.w as f32 / 2.0).round() as i32;
     body.y = (feet.y - body.h as f32 / 2.0).round() as i32;
     run(&mut world, 60, inputs(Input { right: true, ..Input::NONE }));
     let body = &world.seats[0].wizard.body;
     assert_eq!(body.x + body.w, 376, "{body:?}");
+}
+
+#[test]
+fn chains_hold_every_zombie_in_their_circle_but_a_boss() {
+    let mut world = world_with(Spell::Chains, Upgrade::Power, 0);
+    let chains = world.tuning.spells.chains.clone();
+    let landing = vec2(50.0, 0.0);
+    let inside = zombie_near(&mut world, landing);
+    let outside = zombie_near(&mut world, vec2(-40.0, 0.0));
+    let events = cast_at(&mut world, landing);
+    assert!(events.contains(&Event::Cast { by: 0, spell: Spell::Chains }));
+    run(&mut world, chains.flight + 2, inputs(Input::NONE));
+    assert!(hurt(&world, inside));
+    assert!(zombie(&world, inside).held > 0);
+    assert_eq!(zombie(&world, outside).held, 0);
+    // Held, it stands where it is, while the one outside walks on.
+    let (at, free) = (
+        zombie(&world, inside).body.center(),
+        zombie(&world, outside).body.center(),
+    );
+    run(&mut world, 60, inputs(Input::NONE));
+    assert_eq!(zombie(&world, inside).body.center(), at);
+    assert_ne!(zombie(&world, outside).body.center(), free);
+    // The circle sinks after its hold, and the held walk again.
+    run(&mut world, chains.hold, inputs(Input::NONE));
+    assert_eq!(zombie(&world, inside).held, 0);
+    assert!(!world.patches.iter().any(|patch| patch.spell == Spell::Chains));
+    // No boss is held.
+    let id = world.ids.next_id();
+    let cell = world.map.cell_at(world.seats[0].wizard.center()).unwrap();
+    world.zombies.push(Zombie::of(Kind::Butcher, &world.map, cell, id, 10_000, 0));
+    let index = world.zombies.len() - 1;
+    wizards::zombies::hold(&mut world, index, 100);
+    assert_eq!(world.zombies[index].held, 0);
+}
+
+#[test]
+fn tremor_holds_longer_and_a_held_walker_does_not_lunge() {
+    let held = |rank: u8| {
+        let mut world = world_with(Spell::Chains, Upgrade::Tremor, rank);
+        let landing = vec2(50.0, 0.0);
+        let id = zombie_near(&mut world, landing);
+        cast_at(&mut world, landing);
+        let mut steps = 0;
+        for _ in 0..2_000 {
+            run(&mut world, 1, inputs(Input::NONE));
+            if zombie(&world, id).held > 0 {
+                steps += 1;
+                // Held, a lunge it began ends, and none begins.
+                if steps > 1 {
+                    assert_eq!(zombie(&world, id).lunge, 0, "a held walker lunges not");
+                }
+            }
+        }
+        steps
+    };
+    assert!(held(2) > held(0), "{} against {}", held(2), held(0));
+}
+
+#[test]
+fn haste_quickens_the_wizard_and_a_friend_near_but_not_one_far() {
+    let mut world = world_with(Spell::Haste, Upgrade::Power, 0);
+    let haste = world.tuning.spells.haste.clone();
+    let mut two = inputs(Input::NONE);
+    two[1] = Input::NONE;
+    run(&mut world, 1, two);
+    let near = world.seats[0].wizard.body;
+    world.seats[1].wizard.body = near;
+    world.seats[1].wizard.body.x += 16;
+    let ground = world.seats[0].wizard.center() + wizards::wizards::HAND
+        - wizards::view::camera_of(&world, 0);
+    let mut press = two;
+    press[0].pointer = Some((ground.x as i32, ground.y as i32));
+    press[0].mouse_left = true;
+    let events = run(&mut world, 1, press);
+    assert!(events.contains(&Event::Cast { by: 0, spell: Spell::Haste }));
+    assert!(world.seats[0].wizard.haste > 0);
+    assert!(world.seats[1].wizard.haste > 0);
+    // It walks faster: the same steps right carry a hasted wizard farther.
+    let walked = |world: &mut World, seat: usize| {
+        let from = world.seats[seat].wizard.center();
+        let mut right = two;
+        right[seat].right = true;
+        run(world, 30, right);
+        world.seats[seat].wizard.center().x - from.x
+    };
+    let fast = walked(&mut world, 1);
+    run(&mut world, haste.steps, two);
+    assert_eq!(world.seats[1].wizard.haste, 0);
+    let slow = walked(&mut world, 1);
+    assert!(fast > slow * 1.2, "{fast} against {slow}");
+    // Its waits run faster: a firebolt's wait is out sooner.
+    world.seats[0].slots[1] = Slot::of(Spell::Firebolt);
+    world.seats[0].wizard.waits[1] = 60;
+    world.seats[0].wizard.haste = 100;
+    run(&mut world, 30, two);
+    assert!(world.seats[0].wizard.waits[1] <= 16, "{}", world.seats[0].wizard.waits[1]);
+    // One far off is not quickened.
+    world.seats[0].wizard.waits[0] = 0;
+    world.seats[1].wizard.haste = 0;
+    world.seats[1].wizard.body = world.seats[0].wizard.body;
+    world.seats[1].wizard.body.x += 80;
+    run(&mut world, 1, press);
+    assert_eq!(world.seats[1].wizard.haste, 0);
 }
