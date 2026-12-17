@@ -287,6 +287,9 @@ bite_wait = 50
 # A burn's damage, every so many steps, for as long as it lasts.
 burn_damage = 4
 burn_every = 30
+# The share of a spell's hurt a grave knight's shield lets through, a hit on
+# its front (its front as `[zombie.armor] front` says).
+shield_share = 0.05
 
 # A walker's lunge. One with a wizard who is up within `reach` pixels (and
 # farther than its bite), no wall between, crouches for `windup` steps,
@@ -435,6 +438,117 @@ knock = 0.0
 shown = 150
 hidden = 75
 
+# The second act's undead (2026-12-16). The bog dead, from the fen's first
+# wave: they rise out of the water at the map's bog cells, standing `[zombie.
+# witchcraft] rise` steps as they come up, and wade it unslowed.
+[zombie.bog]
+health = 1.1
+speed = 13.0
+from = 16
+share = 0.12
+grow = 0.02
+most = 0.18
+knock = 0.0
+
+# The grave knight, from the barrow's first wave: a bone knight with a tall
+# shield that lets `[zombie] shield_share` of a hit on its front through.
+[zombie.grave]
+health = 3.0
+speed = 12.0
+from = 24
+share = 0.08
+grow = 0.02
+most = 0.12
+knock = 120.0
+
+# The witch doctor, the fen's boss (witch.rs): its health is a walker's of
+# its wave times `health`, grown for the wizards as a wave is. Its totems are
+# `[zombie.totem] health` walkers each.
+[zombie.witch]
+health = 22.0
+speed = 16.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 0.0
+
+[zombie.totem]
+health = 2.5
+speed = 0.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 0.0
+
+# It keeps `keep_off` pixels from a wizard and stands within `range`. A totem
+# every `totem_every` steps, `totems_most` at once, planted within
+# `totem_far` of it out of the water; the undead within `totem_reach` of one
+# heal `heal_share` of a walker's health every `heal_every` steps, to their
+# full. A doll every `doll_every` steps at the nearest wizard within its
+# range and half again, flying `doll_flight` steps to where they stood; it
+# pins any within `doll_reach` where it lands for `pin` steps. At a half and
+# at a quarter of its health it drums for `drum` steps and `ring` bog dead
+# rise `ring_reach` round it, each `rise` steps coming up.
+[zombie.witchcraft]
+on = true
+wave_share = 0.25
+keep_off = 50.0
+range = 110.0
+totem_every = 420
+totems_most = 3
+totem_far = 64.0
+totem_reach = 28.0
+heal_share = 0.25
+heal_every = 60
+doll_every = 300
+doll_flight = 60
+doll_reach = 12.0
+pin = 90
+drum = 90
+ring = 6
+ring_reach = 36.0
+rise = 60
+stun_share = 0.5
+
+# The barrow king, the run's last boss (king.rs), and its kingship. Its sword
+# sweeps an arc of `sweep_arc` degrees either way of a wizard within
+# `sweep_reach`, raised `sweep_windup` steps, then `sweep_wait` till the next.
+# Risen it stamps at one within `stamp_near`. Its armor lets `armored` of a
+# hit through till its stones break, each broken by a wizard standing within
+# `stone_reach` of it for `stone_hold` steps. At bay it calls `summon`
+# wraiths every `summon_every` steps, and the dark comes down to `dark`.
+[zombie.king]
+health = 40.0
+speed = 13.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 0.0
+
+[zombie.kingship]
+on = true
+wave_share = 0.3
+sweep_reach = 44.0
+sweep_arc = 70.0
+sweep_windup = 50
+sweep_wait = 150
+sweep_throw = 220.0
+stamp_near = 24.0
+stamp_windup = 40
+stamp_reach = 34.0
+stamp_throw = 180.0
+stamp_wait = 200
+stone_reach = 16.0
+stone_hold = 150
+armored = 0.15
+summon_every = 600
+summon = 4
+dark = "#0e0a16"
+stun_share = 0.3
+
 # The butcher, the town's boss (butcher.rs): it comes in the town's last wave
 # at the north end of its high street, never at a gate. Its health is so many
 # walkers' of its wave, grown for each wizard past the first as a wave is.
@@ -520,6 +634,11 @@ tougher = 0.12
 # steps between two.
 quicker = 0.04
 every_least = 4
+# The least share of a wave left to walkers. Deep in the second act the
+# kinds' shares come to more than a whole wave: then each is cut by the
+# same part, so walkers come and the last kinds rolled (the grave knights)
+# are not crowded out. Act one's shares come to 0.89 at most, under this.
+walkers_least = 0.1
 
 # A boss's wave after the push that comes as it rises: every `every` steps a
 # surge of `share` of a whole wave of its number comes in at the gates, cut
@@ -680,6 +799,17 @@ farm = 3
 town = 4
 keep = 4
 crypt = 3
+# The second act (2026-12-16): the fen, whose last wave is the witch
+# doctor's, the abbey, and the barrow, whose waves the barrow king's follows
+# as the lich's follows the crypt's. `fen = 0` has no second act: the run
+# ends at the lich's dawn.
+fen = 4
+abbey = 4
+barrow = 3
+water = 0.6
+fen_ambient = "#b8a8a0"
+abbey_ambient = "#5a4a64"
+barrow_ambient = "#221c30"
 town_ambient = "#3a3a5c"
 keep_ambient = "#2e2a46"
 crypt_ambient = "#262238"

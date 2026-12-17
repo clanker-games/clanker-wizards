@@ -31,11 +31,24 @@ pub const PANELS: [Rect; CHOICES] = [
 
 /// The three slots under the card while a new spell is chosen, in the order
 /// of their buttons: a click of the left button on one puts the spell there.
-pub const SLOT_BOXES: [Rect; SLOTS] = [
+pub const SLOT_BOXES: [Rect; 3] = [
     Rect::new(5.0, 121.0, 100.0, 32.0),
     Rect::new(110.0, 121.0, 100.0, 32.0),
     Rect::new(215.0, 121.0, 100.0, 32.0),
 ];
+
+/// The four, once the fourth is open.
+pub const FOUR_BOXES: [Rect; 4] = [
+    Rect::new(5.0, 121.0, 74.0, 32.0),
+    Rect::new(83.0, 121.0, 74.0, 32.0),
+    Rect::new(161.0, 121.0, 74.0, 32.0),
+    Rect::new(239.0, 121.0, 76.0, 32.0),
+];
+
+/// The boxes of a seat with `open` slots.
+pub fn slot_boxes(open: usize) -> &'static [Rect] {
+    if open > 3 { &FOUR_BOXES } else { &SLOT_BOXES }
+}
 
 /// The square of each slot in the HUD, over the bar of keys, in canvas
 /// pixels. Between waves a click on one, then on another, swaps their
@@ -44,6 +57,7 @@ pub const SLOT_SQUARES: [Rect; SLOTS] = [
     Rect::new(4.0, 154.0, 12.0, 12.0),
     Rect::new(20.0, 154.0, 12.0, 12.0),
     Rect::new(36.0, 154.0, 12.0, 12.0),
+    Rect::new(52.0, 154.0, 12.0, 12.0),
 ];
 
 /// How far round a slot's square a click still takes it, in pixels.
@@ -387,6 +401,9 @@ pub struct Card {
     /// The panel of a new spell chosen and waiting for a slot.
     #[serde(default)]
     pub chosen: Option<u8>,
+    /// A card of spells for the fourth slot: one taken goes there.
+    #[serde(default)]
+    pub fourth: bool,
 }
 
 impl Card {
@@ -634,11 +651,20 @@ pub fn owes_mastery(world: &World, seat: usize) -> bool {
     world.waves.butcher_down && own.ultimate.is_some() && own.mastery.is_none()
 }
 
+/// Whether seat `seat` is owed a spell for its fourth slot: in the second
+/// act, with the slot still empty.
+pub fn owes_fourth(world: &World, seat: usize) -> bool {
+    crate::chapters::in_act_two(world) && !world.seats[seat].fourth
+}
+
 /// Whether any wizard in play still owes a pick, its ultimate or its
 /// mastery, which holds the breather.
 pub fn anyone_owes(world: &World) -> bool {
     world.in_play().any(|(seat, _)| {
-        owed(world, seat) > 0 || owes_ultimate(world, seat) || owes_mastery(world, seat)
+        owed(world, seat) > 0
+            || owes_ultimate(world, seat)
+            || owes_mastery(world, seat)
+            || owes_fourth(world, seat)
     })
 }
 
@@ -662,7 +688,7 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
             could.push((Choice::Boon { boon }, tuning.weight));
         }
     }
-    let held = world.seats[seat].slots.map(|slot| slot.spell);
+    let held = world.seats[seat].held();
     let given_up = &world.seats[seat].given_up;
     let weight = world.tuning.picks.spell_weight;
     if weight > 0 {
@@ -672,7 +698,8 @@ pub fn could_deal(world: &World, seat: usize) -> Vec<(Choice, u32)> {
             }
         }
     }
-    for (index, slot) in world.seats[seat].slots.iter().enumerate() {
+    let open = world.seats[seat].open();
+    for (index, slot) in world.seats[seat].slots[..open].iter().enumerate() {
         for upgrade in Upgrade::ALL {
             let tuning = upgrades.of(upgrade);
             let held: u32 = slot.ranks.iter().map(|rank| u32::from(*rank)).sum();
@@ -737,6 +764,34 @@ fn draw_card(world: &mut World, seat: usize) -> Card {
     Card {
         choices,
         chosen: None,
+        fourth: false,
+    }
+}
+
+/// A card of spells for seat `seat`'s fourth slot: three it does not hold
+/// nor gave up, those on a teammate's card last.
+fn draw_fourth(world: &mut World, seat: usize) -> Card {
+    let held = world.seats[seat].held();
+    let given_up = world.seats[seat].given_up.clone();
+    let mut could: Vec<Spell> = Spell::ALL
+        .into_iter()
+        .filter(|spell| !held.contains(spell) && !given_up.contains(spell))
+        .collect();
+    if could.len() < CHOICES {
+        could = Spell::ALL
+            .into_iter()
+            .filter(|spell| !held.contains(spell))
+            .collect();
+    }
+    let mut choices = Vec::new();
+    while choices.len() < CHOICES && !could.is_empty() {
+        let spell = could.remove(world.rng.index(could.len()));
+        choices.push(Choice::Spell { spell });
+    }
+    Card {
+        choices,
+        chosen: None,
+        fourth: true,
     }
 }
 
@@ -775,6 +830,7 @@ fn draw_ultimates(world: &mut World, seat: usize) -> Card {
     Card {
         choices,
         chosen: None,
+        fourth: false,
     }
 }
 
@@ -804,7 +860,13 @@ pub fn deal(world: &mut World) {
             world.seats[seat].card = Some(Card {
                 choices,
                 chosen: None,
+                fourth: false,
             });
+            continue;
+        }
+        if owes_fourth(world, seat) {
+            let card = draw_fourth(world, seat);
+            world.seats[seat].card = Some(card);
             continue;
         }
         while owed(world, seat) > 0 && world.seats[seat].card.is_none() {
@@ -818,11 +880,12 @@ pub fn deal(world: &mut World) {
     }
 }
 
-/// The slot box under `pointer`, while a new spell is chosen.
-pub fn slot_box_at(pointer: Option<(i32, i32)>) -> Option<usize> {
+/// The slot box under `pointer`, while a new spell is chosen for a seat
+/// with `open` slots.
+pub fn slot_box_at(pointer: Option<(i32, i32)>, open: usize) -> Option<usize> {
     let (x, y) = pointer?;
     let at = vec2(x as f32, y as f32);
-    SLOT_BOXES.iter().position(|slot| slot.contains(at))
+    slot_boxes(open).iter().position(|slot| slot.contains(at))
 }
 
 /// Every seat whose card is up takes what it presses. A press is a button
@@ -838,8 +901,10 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             continue;
         }
         let prev = world.prev[seat];
-        let pressed: [bool; SLOTS] =
-            std::array::from_fn(|button| holds(button, input) && !holds(button, &prev));
+        let open = world.seats[seat].open();
+        let pressed: [bool; SLOTS] = std::array::from_fn(|button| {
+            button < open && holds(button, input) && !holds(button, &prev)
+        });
         let Some(card) = world.seats[seat].card.as_mut() else {
             continue;
         };
@@ -847,14 +912,18 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         let mut taken = None;
         if let Some(index) = panel {
             match card.choices[index] {
+                // A spell for the fourth slot goes there at once.
+                Choice::Spell { spell } if card.fourth => {
+                    taken = Some((Choice::Spell { spell }, Some((SLOTS - 1) as u8)));
+                }
                 Choice::Spell { .. } => card.chosen = Some(index as u8),
                 choice => taken = Some((choice, None)),
             }
         } else if let Some(spell) = card.chosen_spell() {
             let slot = if pressed[0] {
-                Some(slot_box_at(input.pointer).unwrap_or(0))
+                Some(slot_box_at(input.pointer, open).unwrap_or(0))
             } else {
-                (1..SLOTS).find(|button| pressed[*button])
+                (1..open).find(|button| pressed[*button])
             };
             if let Some(slot) = slot {
                 taken = Some((Choice::Spell { spell }, Some(slot as u8)));
@@ -863,12 +932,13 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         let Some((choice, slot)) = taken else {
             continue;
         };
+        // The ultimate, its mastery and the fourth slot's spell are no
+        // picks: the level is owed in picks as before.
+        let fourth = !world.seats[seat].fourth && slot == Some((SLOTS - 1) as u8);
         apply(world, seat, choice, slot);
         let seated = &mut world.seats[seat];
         seated.card = None;
-        // The ultimate and its mastery are no picks: the level is owed in
-        // picks as before.
-        if !matches!(choice, Choice::Ultimate { .. } | Choice::Mastery { .. }) {
+        if !matches!(choice, Choice::Ultimate { .. } | Choice::Mastery { .. }) && !fourth {
             seated.picked += 1;
         }
         seated.took = Some(Took {
@@ -924,7 +994,9 @@ pub fn swap(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         if !input.mouse_left || prev.mouse_left {
             continue;
         }
-        let Some(square) = slot_square_at(input.pointer) else {
+        let Some(square) = slot_square_at(input.pointer)
+            .filter(|square| *square < world.seats[seat].open())
+        else {
             continue;
         };
         let seated = &mut world.seats[seat];
@@ -953,6 +1025,12 @@ fn apply(world: &mut World, seat: usize, choice: Choice, slot: Option<u8>) {
         Choice::Spell { spell } => {
             let index = usize::from(slot.unwrap_or(0)) % SLOTS;
             let had = world.seats[seat].slots[index];
+            // The fourth slot opens with its spell, and gave nothing up.
+            if index >= world.seats[seat].open() {
+                world.seats[seat].fourth = true;
+                world.seats[seat].slots[index] = Slot::of(spell);
+                return;
+            }
             world.seats[seat].slots[index] = had.with(spell);
             // What it gave up is not dealt to it again this run.
             let given_up = &mut world.seats[seat].given_up;
@@ -995,6 +1073,7 @@ pub fn forget(world: &mut World) {
         seat.card = None;
         seat.ultimate = None;
         seat.mastery = None;
+        seat.fourth = false;
         seat.given_up.clear();
         seat.swap_from = None;
         seat.took = None;

@@ -392,6 +392,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
 
     butcher_marks(world, d);
     undead_marks(world, d);
+    act_two_marks(world, d);
 
     // Where bile will land: a sickly ring that closes as it drops, so a
     // wizard can step out of it.
@@ -1578,3 +1579,125 @@ fn undead_marks(world: &World, d: &mut DrawList) {
             .tag("aim", zombie.id);
     }
 }
+
+/// The witch doctor's and the barrow king's marks on the ground: each
+/// totem's ring, where the undead heal; a doll's shadow and the ring where it
+/// will land, closing; the rings of a drum; the arc of the king's raised
+/// sword and the ring of its raised foot, brightening; each standing stone's
+/// light, and the cracks of one broken; and a doll's straw round a pinned
+/// wizard's feet.
+fn act_two_marks(world: &World, d: &mut DrawList) {
+    let craft = &world.tuning.zombie.witchcraft;
+    for zombie in &world.zombies {
+        match zombie.kind {
+            crate::Kind::Totem => {
+                let pulse = 0.5 + 0.5 * trig::sin_cos(world.tick as f32 * 0.08).0;
+                let alpha = (40.0 + 50.0 * pulse) as u8;
+                let at = zombie.feet();
+                d.stroke(
+                    &ring(at, craft.totem_reach, craft.totem_reach * 0.55, 28),
+                    1.0,
+                    TOTEM_GLOW.with_alpha(alpha),
+                )
+                .closed()
+                .blend(Blend::Add)
+                .tag("totem_ring", zombie.id);
+            }
+            crate::Kind::Witch if zombie.drum > 0 => {
+                let t = zombie.drum as f32 / craft.drum.max(1) as f32;
+                for beat in 0..3 {
+                    let out = (t * 3.0 + beat as f32 / 3.0).fract();
+                    let reach = craft.ring_reach * out;
+                    d.stroke(&ring(zombie.feet(), reach, reach * 0.55, 24), 1.0, TOTEM_GLOW.with_alpha((200.0 * (1.0 - out)) as u8))
+                        .closed()
+                        .blend(Blend::Add)
+                        .tag("drum", zombie.id);
+                }
+            }
+            crate::Kind::King => king_marks(world, zombie, d),
+            _ => {}
+        }
+    }
+    for doll in &world.dolls {
+        let t = doll.t();
+        let reach = craft.doll_reach * (1.6 - 0.6 * t);
+        let alpha = (60.0 + 170.0 * t) as u8;
+        d.stroke(&ring(doll.to, reach, reach * 0.55, 20), 1.0, BUTCHER_WARN.with_alpha(alpha))
+            .closed()
+            .blend(Blend::Add)
+            .tag("doll_ring", doll.id);
+        d.sprite("doll", doll.pos()).tag("doll", doll.id);
+    }
+    for (index, stone) in world.stones.iter().enumerate() {
+        let index = index as u32;
+        if stone.broken {
+            d.line(stone.pos + vec2(-3.0, -6.0), stone.pos + vec2(1.0, 2.0), ARROW_HEAD)
+                .tag("stone", index);
+            continue;
+        }
+        let hold = world.tuning.zombie.kingship.stone_hold.max(1);
+        let filled = stone.held as f32 / hold as f32;
+        let risen = crate::king::king(world)
+            .is_some_and(|king| crate::king::reign(king) != crate::king::Reign::Throne);
+        if risen {
+            let reach = world.tuning.zombie.kingship.stone_reach;
+            d.stroke(&ring(stone.pos + vec2(0.0, 4.0), reach, reach * 0.55, 24), 1.0, STONE_RUNE.with_alpha(90))
+                .closed()
+                .blend(Blend::Add)
+                .tag("stone", index);
+            if filled > 0.0 {
+                let fill = reach * filled;
+                d.stroke(&ring(stone.pos + vec2(0.0, 4.0), fill, fill * 0.55, 24), 1.0, STONE_RUNE)
+                    .closed()
+                    .blend(Blend::Add)
+                    .tag("stone", index);
+            }
+        }
+    }
+    for (seat, wizard) in world.up() {
+        if wizard.pinned == 0 {
+            continue;
+        }
+        let at = wizard.feet();
+        d.stroke(&ring(at, 6.0, 3.0, 12), 1.0, PIN_STRAW)
+            .closed()
+            .tag("pinned", seat as u32);
+    }
+}
+
+/// The king's raised sword: the arc of its reach toward its way, brighter
+/// as it is about to fall; and its raised foot's ring.
+fn king_marks(world: &World, king: &crate::Zombie, d: &mut DrawList) {
+    let tuning = &world.tuning.zombie.kingship;
+    let center = king.body.center();
+    if king.sweep > 0 {
+        let t = king.sweep as f32 / tuning.sweep_windup.max(1) as f32;
+        let alpha = (40.0 + 180.0 * t) as u8;
+        let way = king.sweep_way;
+        let base = trig::atan2(way.y, way.x);
+        let half = tuning.sweep_arc.to_radians();
+        let mut points = vec![center];
+        for step in 0..=12 {
+            let angle = base - half + 2.0 * half * step as f32 / 12.0;
+            let (sin, cos) = trig::sin_cos(angle);
+            points.push(center + vec2(cos, sin) * tuning.sweep_reach);
+        }
+        d.stroke(&points, 1.0, BUTCHER_WARN.with_alpha(alpha))
+            .closed()
+            .blend(Blend::Add)
+            .tag("sweep", king.id);
+    }
+    if king.stamp > 0 {
+        let t = king.stamp as f32 / tuning.stamp_windup.max(1) as f32;
+        let reach = tuning.stamp_reach;
+        d.stroke(&ring(king.feet(), reach, reach * 0.55, 28), 1.0, BUTCHER_WARN.with_alpha((60.0 + 160.0 * t) as u8))
+            .closed()
+            .blend(Blend::Add)
+            .tag("stamp", king.id);
+    }
+}
+
+/// A totem's ring, a stone's rune light, and the straw round a pinned wizard.
+pub const TOTEM_GLOW: Color = Color::hex(0x9ec23a);
+pub const STONE_RUNE: Color = Color::hex(0x9ab8ff);
+pub const PIN_STRAW: Color = Color::hex(0xc8a860);

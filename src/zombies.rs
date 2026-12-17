@@ -72,12 +72,24 @@ pub enum Kind {
     Archer,
     /// Drifts through walls, fading in and out: hit only while it shows.
     Wraith,
+    /// The fen's dead: rise from the water where no gate is, and wade it
+    /// unslowed.
+    Bog,
+    /// The barrow's grave knights: a tall shield that turns a spell from the
+    /// front all but whole.
+    Grave,
+    /// The fen's boss (`witch.rs`), and the totems it plants, round which
+    /// the undead heal.
+    Witch,
+    Totem,
+    /// The run's last boss (`king.rs`).
+    King,
 }
 
 impl Kind {
     /// The kinds that come in at the gates: not the lich, which rises at its
     /// slab.
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 10] = [
         Kind::Walker,
         Kind::Runner,
         Kind::Brute,
@@ -86,11 +98,23 @@ impl Kind {
         Kind::Bloater,
         Kind::Archer,
         Kind::Wraith,
+        Kind::Bog,
+        Kind::Grave,
     ];
 
     /// Whether it is a boss, whose wave comes in surges till it falls.
     pub fn boss(self) -> bool {
-        matches!(self, Kind::Lich | Kind::Butcher)
+        matches!(self, Kind::Lich | Kind::Butcher | Kind::Witch | Kind::King)
+    }
+
+    /// Whether nothing throws it: a boss, or a totem planted.
+    pub fn planted(self) -> bool {
+        self.boss() || self == Kind::Totem
+    }
+
+    /// Whether it wades water as dry ground.
+    pub fn wades(self) -> bool {
+        matches!(self, Kind::Bog | Kind::Wraith | Kind::King | Kind::Totem)
     }
 
     /// Its sprite in `figures.sprites`.
@@ -106,6 +130,11 @@ impl Kind {
             Kind::Bloater => "bloater",
             Kind::Archer => "archer",
             Kind::Wraith => "wraith",
+            Kind::Bog => "bog_dead",
+            Kind::Grave => "grave_knight",
+            Kind::Witch => "witch_doctor",
+            Kind::Totem => "totem",
+            Kind::King => "barrow_king",
         }
     }
 
@@ -122,9 +151,12 @@ impl Kind {
             | Kind::Butcher
             | Kind::Bloater
             | Kind::Archer
-            | Kind::Wraith => {
-                (ZOMBIE_W, ZOMBIE_H)
-            }
+            | Kind::Wraith
+            | Kind::Bog
+            | Kind::Grave
+            | Kind::Witch
+            | Kind::Totem
+            | Kind::King => (ZOMBIE_W, ZOMBIE_H),
             Kind::Runner => (5, 4),
         }
     }
@@ -139,6 +171,9 @@ impl Kind {
             Kind::Brute | Kind::Lich => 10,
             Kind::Knight => 8,
             Kind::Butcher => 14,
+            Kind::Bog | Kind::Totem => 6,
+            Kind::Grave | Kind::Witch => 9,
+            Kind::King => 20,
         }
     }
 
@@ -151,6 +186,9 @@ impl Kind {
             Kind::Bloater => 4.0,
             Kind::Brute | Kind::Knight | Kind::Lich => 4.0,
             Kind::Butcher => 5.0,
+            Kind::Bog => APART / 2.0,
+            Kind::Grave | Kind::Witch | Kind::Totem => 4.0,
+            Kind::King => 7.0,
         }
     }
 
@@ -165,6 +203,10 @@ impl Kind {
             Kind::Knight => 14,
             Kind::Lich => 19,
             Kind::Butcher => 20,
+            Kind::Bog | Kind::Totem => 12,
+            Kind::Grave => 14,
+            Kind::Witch => 16,
+            Kind::King => 28,
         }
     }
 
@@ -173,6 +215,7 @@ impl Kind {
         match self {
             Kind::Brute | Kind::Lich => BITE_REACH + 2.0,
             Kind::Butcher => BITE_REACH + 3.0,
+            Kind::King => BITE_REACH + 5.0,
             _ => BITE_REACH,
         }
     }
@@ -187,6 +230,11 @@ impl Kind {
             Kind::Lich | Kind::Butcher => 18,
             Kind::Bloater => 16,
             Kind::Wraith => 10,
+            Kind::Bog => 15,
+            Kind::Grave => 16,
+            Kind::Witch => 12,
+            Kind::Totem => 1_000,
+            Kind::King => 20,
         }
     }
 }
@@ -417,6 +465,41 @@ pub struct Zombie {
     pub draw: u32,
     #[serde(default)]
     pub draw_on: u32,
+    /// Its health as it came in, the most a totem heals it to.
+    #[serde(default)]
+    pub full: u32,
+    /// A bog dead's steps left rising from the water: it stands and bites
+    /// nothing.
+    #[serde(default)]
+    pub rise: u32,
+    /// The witch doctor's steps until its next totem and doll, its steps
+    /// into a drum (0, none), and the drums it has done; the king's parts
+    /// reached are counted in `drums` too.
+    #[serde(default)]
+    pub totem_wait: u32,
+    #[serde(default)]
+    pub doll_wait: u32,
+    #[serde(default)]
+    pub drum: u32,
+    #[serde(default)]
+    pub drums: u32,
+    /// The king's steps into its sweep (0, none), the seat and way it
+    /// sweeps, and until the next; its steps into a stamp and until the
+    /// next; and at bay, until it calls wraiths.
+    #[serde(default)]
+    pub sweep: u32,
+    #[serde(default)]
+    pub sweep_on: u32,
+    #[serde(default)]
+    pub sweep_way: Vec2,
+    #[serde(default)]
+    pub sweep_wait: u32,
+    #[serde(default)]
+    pub stamp: u32,
+    #[serde(default)]
+    pub stamp_wait: u32,
+    #[serde(default)]
+    pub summon_wait: u32,
 }
 
 impl Zombie {
@@ -468,6 +551,19 @@ impl Zombie {
             slam_wait: 0,
             draw: 0,
             draw_on: 0,
+            full: health,
+            rise: 0,
+            totem_wait: 0,
+            doll_wait: 0,
+            drum: 0,
+            drums: 0,
+            sweep: 0,
+            sweep_on: 0,
+            sweep_way: Vec2::ZERO,
+            sweep_wait: 0,
+            stamp: 0,
+            stamp_wait: 0,
+            summon_wait: 0,
         }
     }
 
@@ -527,6 +623,12 @@ pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
     if crate::undead::faded(&world.zombies[index], world.tick, &world.tuning.zombie.fade) {
         return;
     }
+    // The barrow king's armor takes the most of a hit till its stones break.
+    let damage = if world.zombies[index].kind == Kind::King {
+        crate::king::through(world, &world.zombies[index], damage)
+    } else {
+        damage
+    };
     let zombie = &mut world.zombies[index];
     if zombie.health == 0 {
         return;
@@ -541,10 +643,14 @@ pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
 /// what burns or shines on the ground hurt with [`hurt`], under the armor.
 pub fn hit(world: &mut World, index: usize, damage: u32, by: u32, from: Vec2) {
     let zombie = &world.zombies[index];
-    let damage = if zombie.kind == Kind::Knight && armored(zombie, from, &world.tuning.zombie.armor)
-    {
+    let share = match zombie.kind {
+        Kind::Knight => world.tuning.zombie.armor.share,
+        Kind::Grave => world.tuning.zombie.shield_share,
+        _ => 1.0,
+    };
+    let damage = if share < 1.0 && armored(zombie, from, &world.tuning.zombie.armor) {
         world.zombies[index].clink = FLASH;
-        ((damage as f32 * world.tuning.zombie.armor.share).round() as u32).max(1)
+        ((damage as f32 * share).round() as u32).max(1)
     } else {
         damage
     };
@@ -577,11 +683,15 @@ pub fn chill(zombie: &mut Zombie, steps: u32, share: f32) {
 /// the lich is never stunned.
 pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
     let butcher = world.tuning.zombie.charge.stun_share;
+    let witch = world.tuning.zombie.witchcraft.stun_share;
+    let king = world.tuning.zombie.kingship.stun_share;
     let zombie = &mut world.zombies[index];
     let steps = match zombie.kind {
-        Kind::Lich => 0,
+        Kind::Lich | Kind::Totem => 0,
         Kind::Butcher => (steps as f32 * big * butcher).round() as u32,
-        Kind::Brute | Kind::Knight => (steps as f32 * big).round() as u32,
+        Kind::Witch => (steps as f32 * big * witch).round() as u32,
+        Kind::King => (steps as f32 * big * king).round() as u32,
+        Kind::Brute | Kind::Knight | Kind::Grave => (steps as f32 * big).round() as u32,
         _ => steps,
     };
     zombie.stun = zombie.stun.max(steps);
@@ -684,6 +794,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         let fall = match kind {
             Kind::Lich => crate::lich::FALL,
             Kind::Butcher => crate::butcher::FALL,
+            Kind::Witch => crate::witch::FALL,
+            Kind::King => crate::king::FALL,
             _ => DUST,
         };
         world.bursts.push(Burst::new(fall, feet, tick, id));
@@ -737,6 +849,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
 
     lunge(world, events);
     crate::butcher::step(world, events);
+    crate::witch::step(world, events);
+    crate::king::step(world, events);
     walk(world);
     spit(world, events);
     fly_bile(world, events);
@@ -802,6 +916,23 @@ fn walk(world: &mut World) {
             }
             // So does the lich, and casts.
             _ if zombie.kind == Kind::Lich && near <= tuning.cast.range => Vec2::ZERO,
+            // The witch doctor keeps off: away from the nearest within its
+            // `keep_off`, standing within its range.
+            _ if zombie.kind == Kind::Witch && near <= tuning.witchcraft.range => {
+                if near <= tuning.witchcraft.keep_off {
+                    let mut from = *center;
+                    let mut nearest = f32::INFINITY;
+                    for (_, at) in &goals {
+                        let distance = at.distance(*center);
+                        if distance < nearest {
+                            (from, nearest) = (*at, distance);
+                        }
+                    }
+                    (*center - from).normalized()
+                } else {
+                    Vec2::ZERO
+                }
+            }
             (Some(field), Some(cell)) => match field.step_from(cell) {
                 Some(next) => (world.map.cell_rect(next).center() - *center).normalized(),
                 // On a wizard's own cell: straight at the nearest there.
@@ -852,6 +983,7 @@ fn walk(world: &mut World) {
     let map = &world.map;
     let bounds = world.bounds();
     let lunge = &tuning.lunge;
+    let water = world.tuning.chapters.water;
     for (zombie, want) in world.zombies.iter_mut().zip(wants) {
         zombie.vel += (want - zombie.vel) * TURN;
         // A lunging walker crouches and stands still, and leaps straight.
@@ -864,15 +996,21 @@ fn walk(world: &mut World) {
         if let Some(vel) = crate::butcher::moving(zombie, &tuning.charge) {
             zombie.vel = vel;
         }
+        if let Some(vel) = crate::witch::moving(zombie).or_else(|| crate::king::moving(zombie)) {
+            zombie.vel = vel;
+        }
         // A stunned zombie stands where it is.
         if zombie.stun > 0 {
             zombie.vel = Vec2::ZERO;
         }
-        // Spells do not throw a boss.
-        if zombie.kind.boss() {
+        // Spells do not throw a boss, nor a totem.
+        if zombie.kind.planted() {
             zombie.knock = Vec2::ZERO;
         }
-        let moved = zombie.vel + zombie.knock;
+        // Water slows what wades it, as it does a wizard.
+        let wading = !zombie.kind.wades() && in_water(map, zombie.feet());
+        let slowed = if wading { water } else { 1.0 };
+        let moved = zombie.vel * slowed + zombie.knock;
         zombie.knock *= KNOCK_KEEP;
         if zombie.knock.length() < 1.0 {
             zombie.knock = Vec2::ZERO;
@@ -894,6 +1032,13 @@ fn walk(world: &mut World) {
             zombie.walk.saturating_add(1)
         };
     }
+}
+
+/// Whether `feet` stand in water.
+pub fn in_water(map: &Map, feet: Vec2) -> bool {
+    let feet = feet - vec2(0.0, 1.0);
+    map.cell_at(feet)
+        .is_some_and(|cell| map.kind(cell) == Some("water"))
 }
 
 /// Pixels a second a zombie of `kind` walks.
@@ -1034,6 +1179,9 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
         let butcher = &world.zombies[index];
         if butcher.charge > 0
             || butcher.slam > 0
+            || butcher.rise > 0
+            || butcher.kind == Kind::Totem
+            || butcher.sweep > 0
             || crate::undead::faded(butcher, world.tick, &world.tuning.zombie.fade)
         {
             continue;

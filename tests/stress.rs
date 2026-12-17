@@ -50,7 +50,9 @@ fn ranked(no_waits: bool) -> World {
         [Spell::Spark, Spell::Pot, Spell::Nova],
     ];
     for (seat, kit) in kits.iter().enumerate() {
-        world.seats[seat].slots = kit.map(Slot::of);
+        for (slot, spell) in kit.iter().enumerate() {
+            world.seats[seat].slots[slot] = Slot::of(*spell);
+        }
     }
     wizards::scenarios::rank_up(&mut world);
     world

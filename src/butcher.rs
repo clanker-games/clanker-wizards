@@ -155,6 +155,24 @@ pub fn rise(world: &mut World, events: &mut Vec<Event>) {
     events.push(Event::ButcherRose);
 }
 
+/// Whether the boss of a wave of surges that is not the last is down: the
+/// witch doctor's in the fen, else the butcher's.
+pub fn boss_down(world: &World) -> bool {
+    if world.chapter == crate::chapters::FEN {
+        crate::witch::witch(world).is_none()
+    } else {
+        butcher(world).is_none()
+    }
+}
+
+/// A boss of `kind`'s health in wave `wave`, grown for each wizard in play
+/// past the first as a wave's size is.
+pub fn boss_health(world: &World, kind: Kind, wave: u32) -> u32 {
+    let one = waves::health_of(&world.tuning, wave, kind) as f32;
+    let wizards = world.in_play().count().max(1) as f32;
+    (one * (1.0 + world.tuning.waves.per_wizard * (wizards - 1.0))).round() as u32
+}
+
 /// Its health: a butcher's in the wave on now, grown for each wizard past
 /// the first as a wave's size is.
 pub fn health_for(world: &World) -> u32 {

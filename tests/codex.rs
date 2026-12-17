@@ -535,13 +535,13 @@ fn the_pages_read_the_tuning_as_it_is() {
         runner.contains(&"HEALTH 30 IN WAVE 5".to_string()),
         "{runner:?}"
     );
-    let lich = lines(&world, 0, Page::Undead, 9);
+    let lich = lines(&world, 0, Page::Undead, 11);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 15")),
         "{lich:?}"
     );
     // The butcher comes in the town's last wave.
-    let butcher = lines(&world, 0, Page::Undead, 8);
+    let butcher = lines(&world, 0, Page::Undead, 10);
     assert_eq!(butcher[0], "THE BUTCHER");
     assert!(
         butcher.iter().any(|line| line.ends_with("IN WAVE 7")),
@@ -570,7 +570,7 @@ fn the_pages_read_the_tuning_as_it_is() {
     assert!(power.contains(&"UP TO 2 RANKS A SPELL".to_string()));
     let runner = lines(&world, 0, Page::Undead, 1);
     assert!(runner.contains(&"FROM WAVE 7".to_string()), "{runner:?}");
-    let lich = lines(&world, 0, Page::Undead, 9);
+    let lich = lines(&world, 0, Page::Undead, 11);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 17")),
         "{lich:?}"
@@ -779,7 +779,7 @@ fn every_spell_is_cast_on_its_stage_and_hurts_the_dead() {
         assert_eq!(before.tick, 0);
         // Nothing is cast before the step the show says, and it is cast then.
         let wizard = |stage: &World| stage.seats[0].wizard.clone();
-        assert_eq!(wizard(&stage_of(spell, show.cast_at)).waits, [0; 3]);
+        assert_eq!(wizard(&stage_of(spell, show.cast_at)).waits, [0; 4]);
         let cast = stage_of(spell, show.cast_at + 1);
         assert!(wizard(&cast).waits[0] > 0, "{spell:?} was not cast");
         assert_eq!(wizard(&cast).cast_spell, spell);

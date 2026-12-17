@@ -1,0 +1,93 @@
+# The barrow, chapter 7's section and the run's last, at night and then in
+# the dark: 54 by 36 cells of 8, 432 by 288 pixels. A great round chamber
+# under a hill, floored with old stone slabs. The team comes down the
+# passage from the south, which shuts behind it. Six standing stones (S)
+# ring the sunken middle, a hollow of bare earth strewn with bones; the dead
+# king's throne stands on a dais of stone steps against the north wall,
+# braziers either side, and he rises in front of it (K). Burial niches are
+# cut into the chamber's wall. Passages run in like the spokes of a wheel,
+# from the west and the east and from the four corners, and the dead come in
+# by them (z). There is no way on: this is the end.
+
+# The hill's earth, the stones and the throne are solid; the floor, the
+# hollow and the dais are ground.
+kind hollow
+kind barrow_floor
+kind dais
+kind earthen solid
+kind menhir solid
+kind throne solid
+
+# The passages are the farm's dirt, under everything. The hollow is darker
+# earth; the floor slabs of old stone with earth between, raised over it and
+# the passages; the dais higher again, with steps down its southern edge.
+ground hollow eeEE noise 6 even warp 3 14
+ground barrow_floor e122 cells 9 rim topleft shadow 2 topleft
+ground dais 2334 cells 5 rim topleft face dais_steps shadow 2 topleft
+
+# The hill's earth from five pieces in two versions, faced with dry stone
+# where it meets the chamber; the standing stones; the throne in four cells.
+autotile earthen earth_parts versions 2
+tile menhir menhir
+tile throne throne_a right:throne down:throne
+tile throne throne_b left:throne down:throne
+tile throne throne_c right:throne
+tile throne throne_d
+
+# Bones in the hollow, and a few on the floor.
+scatter hollow bones 16 spacing 10 clump 20
+scatter barrow_floor bones 5 spacing 12
+
+map barrow
+cell 8 8
+at 0 0
+legend - = dirt
+legend ; = hollow
+legend : = barrow_floor
+legend ^ = dais
+legend # = earthen
+legend S = menhir + stone
+legend Y = throne
+legend K = dais + king
+legend @ = dirt + start
+legend t = dirt + torch
+legend B = dais + brazier
+legend b = hollow + brazier
+legend z = dirt + gate
+legend G = earthen + shut_gate
+#zz################################################zz#
+#-----##########################################-----#
+#------#######################################-------#
+#--------###################################---------#
+###--------################################--------###
+#####---t----######::^^^^^YY^^^^^:#######----t---#####
+#######--------#####:^B^^^YY^^^B^::####--------#######
+########---------####^^^^^^^^^^^^####--------#########
+##########--------#::^^^^^K^^^^^^:##-------###########
+############------:::^^^^^^^^^^^^:::------############
+##############---::::::::::::::::::::---##############
+################::::::S:::::::S:::::::################
+###############::::::::::::::::::::::::###############
+############::::::::::::::::::::::::::::::############
+############::::::::::::;;;;;;;:::::::::::############
+#############:::::::::;;;;;;;;;;:::::::::#############
+#############::::::::;;;;;;;;;;;;::::::::#############
+z---t--------::::::::;;;;;;;;;;;;::::::::--------t---z
+z------------::::S::b;;;;;;;;;;;;b:S:::::------------z
+z------------::::::::;;;;;;;;;;;;;:::::::------------z
+#############::::::::;;;;;;;;;;;;::::::::#############
+#############::::::::;;;;;;;;;;;;::::::::#############
+##############:::::::;;;;;;;;;;;:::::::::#############
+############::::::::::;;;;;;;;;:::::::::::############
+############:::::::::::;;;;;;;::::::::::::############
+###############:::::::::::;;:::::::::::###############
+#############--:::::::S:::::::S:::::::---#############
+###########-----::::::::::::::::::::::-----###########
+#########--------::::::::::::::::::::--------#########
+#######---------##:::::::----::::::###---------#######
+#####---t-----######:::::----::::#######-----t---#####
+###---------#############-@@-#############---------###
+#---------###############-@@-###############---------#
+#-------#################t--t#################-------#
+#-----###################----###################-----#
+#zz#######################GG#######################zz#

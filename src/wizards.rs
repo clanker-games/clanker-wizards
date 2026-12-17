@@ -84,6 +84,9 @@ pub struct Seat {
     /// the run as the ultimate is.
     #[serde(default)]
     pub mastery: Option<crate::picks::Mastery>,
+    /// Its fourth slot holds a spell: gained in the second act, on digit 1.
+    #[serde(default)]
+    pub fourth: bool,
     /// The spells it gave up for others this run, which no card deals it
     /// again till the run starts over.
     #[serde(default)]
@@ -113,6 +116,7 @@ impl Default for Seat {
             codex: Codex::default(),
             ultimate: None,
             mastery: None,
+            fourth: false,
             given_up: Vec::new(),
             swap_from: None,
             wizard: Wizard::new(Vec2::ZERO, 0),
@@ -124,6 +128,23 @@ impl Seat {
     /// Its wizard is on the map.
     pub fn in_play(&self) -> bool {
         self.here && !self.watching
+    }
+
+    /// The slots it casts from: three, and the fourth once it holds a spell.
+    pub fn open(&self) -> usize {
+        if self.fourth { SLOTS } else { SLOTS - 1 }
+    }
+
+    /// The spells in its open slots.
+    pub fn held(&self) -> Vec<crate::Spell> {
+        self.slots[..self.open()].iter().map(|slot| slot.spell).collect()
+    }
+
+    /// Whether it has mastered `mastery`: the one it took, or both ways of
+    /// its ultimate once the witch doctor has fallen.
+    pub fn masters(&self, mastery: crate::picks::Mastery, witch_down: bool) -> bool {
+        self.mastery == Some(mastery)
+            || (witch_down && self.mastery.is_some() && self.ultimate == Some(mastery.ultimate()))
     }
 
     /// The hearts its wizard has when full: the tuning's, and its boons'.
@@ -199,6 +220,9 @@ pub struct Wizard {
     /// so that it does not blink.
     #[serde(default)]
     pub dodge: u32,
+    /// Steps left pinned by a hex doll: it neither walks nor dashes.
+    #[serde(default)]
+    pub pinned: u32,
 }
 
 /// A ward on a wizard: what it was cast with, and what is left of it.
@@ -241,6 +265,7 @@ impl Wizard {
             dash_way: Vec2::ZERO,
             dash_wait: 0,
             dodge: 0,
+            pinned: 0,
         }
     }
 
@@ -394,6 +419,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         wizard.dash_wait = wizard.dash_wait.saturating_sub(1);
         wizard.guard = wizard.guard.saturating_sub(1);
         wizard.dodge = wizard.dodge.saturating_sub(1);
+        wizard.pinned = wizard.pinned.saturating_sub(1);
         // After the camera was read for the pointer: the view drawn before
         // this step shook as much as the camera above did.
         wizard.shake = wizard.shake.saturating_sub(1);
@@ -420,6 +446,17 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             wizard.walk = 0;
             wizard.dash = 0;
             wizard.dodge = 0;
+            wizard.pinned = 0;
+            continue;
+        }
+        // Pinned by a doll, it stands where it is and may still cast.
+        if wizard.pinned > 0 {
+            wizard.walk = 0;
+            wizard.body.rem = Vec2::ZERO;
+            let toward = wizard.aim_at.x - wizard.center().x;
+            if toward.abs() >= 1.0 {
+                wizard.facing_left = toward < 0.0;
+            }
             continue;
         }
 
@@ -466,7 +503,10 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         };
         let diagonal = x != 0.0 && y != 0.0;
         let was_diagonal = prev.axis_x() != 0.0 && prev.axis_y() != 0.0 && !prev.away;
+        let wading = zombies::in_water(&world.map, wizard.feet());
+        let water = if wading { world.tuning.chapters.water } else { 1.0 };
         let speed = walk_share
+            * water
             * if diagonal {
                 tuning.diagonal
             } else {

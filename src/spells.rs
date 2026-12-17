@@ -269,11 +269,12 @@ impl SpellsTuning {
     }
 }
 
-/// The slots of a seat: the left button, the right button and Space.
-pub const SLOTS: usize = 3;
+/// The slots of a seat: the left button, the right button and Space, and in
+/// the second act a fourth on the digit 1.
+pub const SLOTS: usize = 4;
 
 /// The name of each slot's button in the bar of keys.
-pub const BUTTONS: [&str; SLOTS] = ["LMB", "RMB", "Space"];
+pub const BUTTONS: [&str; SLOTS] = ["LMB", "RMB", "Space", "1"];
 
 /// One slot of a seat: the spell its button casts, and the ranks of each
 /// upgrade it holds, by [`picks::Upgrade::index`].
@@ -292,11 +293,14 @@ impl Slot {
         }
     }
 
-    /// What a wizard starts a run with, one spell of each shape.
+    /// What a wizard starts a run with, one spell of each shape; the fourth
+    /// slot is shut till the second act, and what it holds then is never
+    /// read.
     pub const START: [Slot; SLOTS] = [
         Slot::of(Spell::Firebolt),
         Slot::of(Spell::Frost),
         Slot::of(Spell::Nova),
+        Slot::of(Spell::Firebolt),
     ];
 }
 
@@ -305,7 +309,8 @@ pub fn holds(slot: usize, input: &Input) -> bool {
     match slot {
         0 => input.mouse_left,
         1 => input.mouse_right,
-        _ => input.a,
+        2 => input.a,
+        _ => input.digit_1,
     }
 }
 
@@ -720,7 +725,7 @@ pub fn cast(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             world.seats[seat].latched = std::array::from_fn(|button| holds(button, input));
             continue;
         }
-        for index in 0..SLOTS {
+        for index in 0..world.seats[seat].open() {
             if world.seats[seat].latched[index] {
                 if holds(index, input) {
                     continue;
@@ -844,11 +849,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
     let spells = &tuned.spells;
     let count = 1 + slot.more(tuned, Upgrade::Twin);
     // The mastery of the seat's ultimate, for an ultimate's cast.
-    let mastery = if slot.spell.ultimate() {
-        world.seats[seat].mastery
-    } else {
-        None
-    };
+    // Both ways once the witch doctor has fallen.
+    let witch_down = world.waves.witch_down;
+    let own = &world.seats[seat];
+    let has = |mastery: Mastery| slot.spell.ultimate() && own.masters(mastery, witch_down);
     let masteries = &tuned.masteries;
     let chill = |base: u32, share: f32| {
         let steps = slot.grown(tuned, Upgrade::DeepChill, base as f32).round() as u32;
@@ -1179,10 +1183,11 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
         Spell::Meteor => {
             let tuning = &spells.meteor;
             // The great meteor is bigger in all; starfall is more and smaller.
-            let (times, count) = match mastery {
-                Some(Mastery::GreatMeteor) => (masteries.great_meteor, 1),
-                Some(Mastery::Starfall) => (masteries.starfall_share, masteries.starfall.max(1)),
-                _ => (1.0, 1),
+            let great = if has(Mastery::GreatMeteor) { masteries.great_meteor } else { 1.0 };
+            let (times, count) = if has(Mastery::Starfall) {
+                (great * masteries.starfall_share, masteries.starfall.max(1))
+            } else {
+                (great, 1)
             };
             let fire = Patch {
                 life: tuning.patch_steps.max(1),
@@ -1207,17 +1212,14 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
         Spell::Blizzard => {
             let mut tuning = spells.blizzard.clone();
             let mut hail = (0, SNOW_EVERY);
-            match mastery {
-                Some(Mastery::Whiteout) => {
-                    tuning.reach *= masteries.whiteout;
-                    tuning.freeze = (tuning.freeze as f32 * masteries.whiteout).round() as u32;
-                }
-                Some(Mastery::Hailstorm) => {
-                    hail = (masteries.hail_damage, masteries.hail_every.max(1));
-                    let snow = tuning.snow_steps as f32 * masteries.hail_snow;
-                    tuning.snow_steps = snow.round() as u32;
-                }
-                _ => {}
+            if has(Mastery::Whiteout) {
+                tuning.reach *= masteries.whiteout;
+                tuning.freeze = (tuning.freeze as f32 * masteries.whiteout).round() as u32;
+            }
+            if has(Mastery::Hailstorm) {
+                hail = (masteries.hail_damage, masteries.hail_every.max(1));
+                let snow = tuning.snow_steps as f32 * masteries.hail_snow;
+                tuning.snow_steps = snow.round() as u32;
             }
             let center = world.seats[seat].wizard.center();
             let tick = world.tick;
@@ -1253,11 +1255,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.tempest;
-            let (long, strikes) = match mastery {
-                Some(Mastery::LongStorm) => (masteries.long_storm, 1),
-                Some(Mastery::Forked) => (1.0, masteries.forks.max(1)),
-                _ => (1.0, 1),
-            };
+            let long = if has(Mastery::LongStorm) { masteries.long_storm } else { 1.0 };
+            let strikes = if has(Mastery::Forked) { masteries.forks.max(1) } else { 1 };
             let wizard = &world.seats[seat].wizard;
             let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
             let storm = Patch {
@@ -1277,10 +1276,11 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.rift;
-            let (deep, collapse, push) = match mastery {
-                Some(Mastery::DeepPull) => (masteries.deep_pull, 1.0, 1.0),
-                Some(Mastery::Collapse) => (1.0, masteries.collapse, masteries.collapse_push),
-                _ => (1.0, 1.0, 1.0),
+            let deep = if has(Mastery::DeepPull) { masteries.deep_pull } else { 1.0 };
+            let (collapse, push) = if has(Mastery::Collapse) {
+                (masteries.collapse, masteries.collapse_push)
+            } else {
+                (1.0, 1.0)
             };
             let wizard = &world.seats[seat].wizard;
             let at = toward_pointer(wizard.center(), wizard.aim_ground(), tuning.range);
@@ -1306,11 +1306,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 return false;
             }
             let tuning = &spells.quake;
-            let (far, upheaval) = match mastery {
-                Some(Mastery::FaultLine) => (masteries.fault_line, 1.0),
-                Some(Mastery::Upheaval) => (1.0, masteries.upheaval),
-                _ => (1.0, 1.0),
-            };
+            let far = if has(Mastery::FaultLine) { masteries.fault_line } else { 1.0 };
+            let upheaval = if has(Mastery::Upheaval) { masteries.upheaval } else { 1.0 };
             let center = world.seats[seat].wizard.center();
             // The ring runs out at its own pace: a longer one takes longer.
             let rise = ((tuning.rise as f32 * far).round() as u32).max(1);

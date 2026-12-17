@@ -35,6 +35,13 @@ pub const STARTS: &[&str] = &[
     "new_undead",
     "lich",
     "dawn",
+    "fen_in",
+    "fourth_card",
+    "witch",
+    "abbey_in",
+    "barrow_in",
+    "king",
+    "king_risen",
     "codex",
 ];
 
@@ -99,7 +106,8 @@ pub fn build(world: &mut World, name: &str) {
                 [Ward, Spikes, Breath],
             ];
             for (seat, hand) in hands.iter().enumerate() {
-                world.seats[seat].slots = hand.map(crate::Slot::of);
+                let [a, b, c] = hand.map(crate::Slot::of);
+                world.seats[seat].slots = [a, b, c, crate::Slot::START[3]];
             }
             let ultimates = [Meteor, Tempest, Rift, Quake];
             for (seat, ultimate) in ultimates.into_iter().enumerate() {
@@ -122,6 +130,7 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Spark),
                 crate::Slot::of(crate::Spell::Pot),
                 crate::Slot::of(crate::Spell::Holy),
+                crate::Slot::START[3],
             ];
         }
         // The crowd in wave 8, mixed of walkers, runners and brutes as wave 8
@@ -151,6 +160,7 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Blink),
                 crate::Slot::of(crate::Spell::Ward),
                 crate::Slot::of(crate::Spell::Thunder),
+                crate::Slot::START[3],
             ];
         }
         // The keep's crowd, with seat 0 holding stone spikes, fire breath and
@@ -162,6 +172,7 @@ pub fn build(world: &mut World, name: &str) {
                 crate::Slot::of(crate::Spell::Spikes),
                 crate::Slot::of(crate::Spell::Breath),
                 crate::Slot::of(crate::Spell::Nova),
+                crate::Slot::START[3],
             ];
         }
         // Two wizards in the breather after the farm's last wave, each dealt
@@ -266,6 +277,49 @@ pub fn build(world: &mut World, name: &str) {
             // first tick, the one that downs it, is at step 30.
             lich.burn = 60;
         }
+        // Two wizards just come out into the fen, the second act, with the
+        // kit of a team that beat the lich.
+        "fen_in" => {
+            just_in(world, crate::chapters::FEN);
+            act_two_kit(world, false);
+        }
+        // The fen's first breather, each seat's card of spells for its
+        // fourth slot up.
+        "fourth_card" => {
+            just_in(world, crate::chapters::FEN);
+            act_two_kit(world, false);
+            world.waves.wave += 1;
+            world.waves.held += 1;
+            world.waves.enter(Phase::Breather, world.tuning.waves.breather);
+        }
+        // The fen's last wave, the witch doctor just risen on its island.
+        "witch" => {
+            just_in(world, crate::chapters::FEN);
+            act_two_kit(world, true);
+            held_but_last(world, world.tuning.chapters.fen);
+            crate::witch::start(world, &mut Vec::new());
+        }
+        "abbey_in" => {
+            just_in(world, crate::chapters::ABBEY);
+            act_two_kit(world, true);
+        }
+        "barrow_in" => {
+            just_in(world, crate::chapters::BARROW);
+            act_two_kit(world, true);
+        }
+        // The barrow's waves held and the king just risen on its throne;
+        // and the same with it risen, its stones lit.
+        "king" | "king_risen" => {
+            just_in(world, crate::chapters::BARROW);
+            act_two_kit(world, true);
+            held_but_last(world, world.tuning.chapters.barrow + 1);
+            crate::king::start(world, &mut Vec::new());
+            if name == "king_risen" {
+                let king = world.zombies.iter_mut().find(|z| z.kind == Kind::King);
+                let king = king.expect("the king rose");
+                king.health = king.full * 3 / 5;
+            }
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -275,9 +329,12 @@ pub fn build(world: &mut World, name: &str) {
 fn in_chapter(world: &mut World, chapter: u32) {
     world.chapter = chapter;
     crate::chapters::load(world);
+    // The second act's waves count the lich's too.
+    let lich = u32::from(chapter > crate::chapters::CRYPT);
     world.waves.chapter_from = (0..chapter)
         .map(|c| world.tuning.chapters.waves_of(c))
-        .sum();
+        .sum::<u32>()
+        + lich;
     wizards::bring_in(world, 0);
 }
 
@@ -295,6 +352,36 @@ fn just_in(world: &mut World, chapter: u32) {
     }
     let lead = world.tuning.chapters.lead;
     world.waves.enter(Phase::Lead, lead);
+}
+
+/// The waves of the chapter the team is in held but its last of `waves`,
+/// every pick taken.
+fn held_but_last(world: &mut World, waves: u32) {
+    let held = world.waves.chapter_from + waves.max(1) - 1;
+    world.waves.wave = held;
+    world.waves.held = held;
+    world.waves.level = held;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = held;
+    }
+}
+
+/// What a team that beat the lich holds: seat 0 the meteor and its great
+/// meteor, seat 1 the blizzard and its whiteout, the butcher down, and with
+/// `fourth`, a fourth spell each.
+fn act_two_kit(world: &mut World, fourth: bool) {
+    use crate::picks::Mastery;
+    world.waves.butcher_down = true;
+    world.seats[0].ultimate = Some(crate::Spell::Meteor);
+    world.seats[0].mastery = Some(Mastery::GreatMeteor);
+    world.seats[1].ultimate = Some(crate::Spell::Blizzard);
+    world.seats[1].mastery = Some(Mastery::Whiteout);
+    if fourth {
+        for (seat, spell) in [(0, crate::Spell::Lance), (1, crate::Spell::Spikes)] {
+            world.seats[seat].fourth = true;
+            world.seats[seat].slots[crate::SLOTS - 1] = crate::Slot::of(spell);
+        }
+    }
 }
 
 /// Two wizards in the crypt, its waves held and every pick taken, and the

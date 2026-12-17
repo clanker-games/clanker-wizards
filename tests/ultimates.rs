@@ -395,17 +395,17 @@ fn the_ultimate_has_its_square_and_every_slot_keeps_its_button() {
     assert!(list.tagged("ultimate").count() > 0);
     assert!(list.tagged("ultimate_ready").count() > 0, "it is ready");
     let mut hints = vec![Hint::key("WASD", "walk")];
-    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&world.seats[0].slots) {
+    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&world.seats[0].slots[..world.seats[0].open()]) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     let fitted = wizards::view::with_ultimate(hints, Some(Spell::Blizzard));
     let line = wizards::view::BAR.line(&fitted, Device::Keyboard);
-    for button in wizards::spells::BUTTONS {
+    for button in &wizards::spells::BUTTONS[..world.seats[0].open()] {
         assert!(line.contains(button), "{line}");
     }
     // With the starting spells' short words, it is named.
     let mut hints = vec![Hint::key("WASD", "walk")];
-    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&Slot::START) {
+    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&Slot::START[..3]) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     let fitted = wizards::view::with_ultimate(hints, Some(Spell::Meteor));

@@ -1,4 +1,7 @@
-//! The run's chapters: the farm, the town, the keep, then the crypt. When a chapter's last wave is
+//! The run's chapters: the farm, the town, the keep and the crypt, the first
+//! act, which ends in the lich and the dawn; then, when the tuning has them,
+//! the second act, the fen, the abbey and the barrow, which ends in the
+//! barrow king and the true dawn. When a chapter's last wave is
 //! held and its breather is over, the way to the next opens; once the team
 //! stands in it, or a while after the first wizard does, the next chapter's
 //! map is loaded with the team at its starts, and the way shuts behind them.
@@ -18,7 +21,7 @@ pub struct Chapter {
 }
 
 /// The chapters, in the order a run plays them.
-pub const CHAPTERS: [Chapter; 4] = [
+pub const CHAPTERS: [Chapter; 7] = [
     Chapter {
         name: "THE FARM",
         map: "farm",
@@ -39,7 +42,46 @@ pub const CHAPTERS: [Chapter; 4] = [
         map: "crypt",
         way: "THE DAWN",
     },
+    Chapter {
+        name: "THE FEN",
+        map: "fen",
+        way: "THE ABBEY",
+    },
+    Chapter {
+        name: "THE ABBEY",
+        map: "abbey",
+        way: "THE BARROW",
+    },
+    Chapter {
+        name: "THE BARROW",
+        map: "barrow",
+        way: "THE DAWN",
+    },
 ];
+
+/// The chapters by their place in the run.
+pub const FARM: u32 = 0;
+pub const TOWN: u32 = 1;
+pub const CRYPT: u32 = 3;
+pub const FEN: u32 = 4;
+pub const ABBEY: u32 = 5;
+pub const BARROW: u32 = 6;
+
+/// Whether the run has a second act: a tuning from before it has no fen.
+pub fn act_two(world: &World) -> bool {
+    world.tuning.chapters.fen > 0
+}
+
+/// Whether the team is in the second act.
+pub fn in_act_two(world: &World) -> bool {
+    world.chapter >= FEN
+}
+
+/// Whether `chapter` ends in a boss whose fall is the end of an act, so its
+/// way on never opens of itself: the crypt's lich and the barrow's king.
+pub fn ends_an_act(chapter: u32) -> bool {
+    chapter == CRYPT || chapter == BARROW
+}
 
 /// How many waves each chapter holds before the way on opens (0: it never
 /// opens), how long the way waits on the team once a wizard stands in it,
@@ -51,6 +93,14 @@ pub struct ChaptersTuning {
     pub town: u32,
     pub keep: u32,
     pub crypt: u32,
+    /// The second act's chapters (2026-12-16). None in a tuning from before
+    /// it, and the run ends at the lich's dawn as it did.
+    #[serde(default)]
+    pub fen: u32,
+    #[serde(default)]
+    pub abbey: u32,
+    #[serde(default)]
+    pub barrow: u32,
     pub gather: u32,
     pub lead: u32,
     /// The dark of the town, the keep and the crypt, in place of the farm's dusk
@@ -60,6 +110,33 @@ pub struct ChaptersTuning {
     pub crypt_ambient: Color,
     /// What the dark lifts to when the lich is down.
     pub dawn_ambient: Color,
+    /// The share of its speed what wades water walks at, wizards and the
+    /// undead but those at home in it (1: water as dry ground).
+    #[serde(default = "dry")]
+    pub water: f32,
+    /// The fen's morning, the abbey's dusk and the barrow's dark.
+    #[serde(default = "morning")]
+    pub fen_ambient: Color,
+    #[serde(default = "dusk")]
+    pub abbey_ambient: Color,
+    #[serde(default = "dark")]
+    pub barrow_ambient: Color,
+}
+
+fn dry() -> f32 {
+    1.0
+}
+
+fn morning() -> Color {
+    Color::hex(0xb8a8a0)
+}
+
+fn dusk() -> Color {
+    Color::hex(0x5a4a64)
+}
+
+fn dark() -> Color {
+    Color::hex(0x221c30)
 }
 
 impl ChaptersTuning {
@@ -69,6 +146,9 @@ impl ChaptersTuning {
             1 => self.town,
             2 => self.keep,
             3 => self.crypt,
+            4 => self.fen,
+            5 => self.abbey,
+            6 => self.barrow,
             _ => 0,
         }
     }
@@ -83,8 +163,17 @@ pub fn ambient(world: &World) -> Color {
         0 => world.tuning.ambient,
         1 => world.tuning.chapters.town_ambient,
         2 => world.tuning.chapters.keep_ambient,
-        _ => world.tuning.chapters.crypt_ambient,
+        3 => world.tuning.chapters.crypt_ambient,
+        4 => world.tuning.chapters.fen_ambient,
+        5 => world.tuning.chapters.abbey_ambient,
+        _ => world.tuning.chapters.barrow_ambient,
     };
+    // The barrow king at bay brings the barrow's dark down.
+    let at_bay = crate::king::king(world)
+        .is_some_and(|king| crate::king::reign(king) == crate::king::Reign::AtBay);
+    if world.chapter == BARROW && at_bay {
+        return world.tuning.zombie.kingship.dark;
+    }
     if world.waves.phase != Phase::Dawn {
         return dark;
     }
@@ -110,6 +199,7 @@ pub fn chapter(world: &World) -> &'static Chapter {
 pub fn done(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     waves > 0
+        && !ends_an_act(world.chapter)
         && (world.chapter as usize) + 1 < CHAPTERS.len()
         && world.waves.wave.saturating_sub(world.waves.chapter_from) >= waves
 }
@@ -184,6 +274,10 @@ pub fn go_on(world: &mut World, events: &mut Vec<Event>) {
         }
     }
     world.waves.chapter_from = world.waves.wave;
+    // Out of the crypt the lich's wave is behind the team: the fen's first
+    // is no last wave.
+    world.waves.last = false;
+    world.waves.boss = false;
     let lead = world.tuning.chapters.lead;
     world.waves.enter(Phase::Lead, lead);
     events.push(Event::WentOn {
@@ -202,6 +296,8 @@ pub fn load(world: &mut World) {
     world.biles.clear();
     world.gases.clear();
     world.arrows.clear();
+    world.dolls.clear();
+    world.stones.clear();
     world.hexes.clear();
     world.graves.clear();
     world.patches.clear();

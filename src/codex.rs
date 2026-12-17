@@ -90,7 +90,7 @@ impl Page {
 
 /// The undead in the order the codex lists them: those of the gates as they
 /// first come in, then the bosses as they come.
-pub const KINDS: [Kind; 10] = [
+pub const KINDS: [Kind; 14] = [
     Kind::Walker,
     Kind::Runner,
     Kind::Brute,
@@ -99,8 +99,12 @@ pub const KINDS: [Kind; 10] = [
     Kind::Bloater,
     Kind::Archer,
     Kind::Wraith,
+    Kind::Bog,
+    Kind::Grave,
     Kind::Butcher,
     Kind::Lich,
+    Kind::Witch,
+    Kind::King,
 ];
 
 /// A seat's codex: whether it is open, and the page and row it is on, which
@@ -540,7 +544,7 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
 /// The slot the stage shows `spell` with for seat `seat`: the seat's own if
 /// it holds the spell, with its ranks, or the spell with none.
 pub fn shown_slot(world: &World, seat: usize, spell: Spell) -> Slot {
-    (world.seats[seat].slots.iter())
+    (world.seats[seat].slots[..world.seats[seat].open()].iter())
         .find(|slot| slot.spell == spell)
         .copied()
         .unwrap_or(Slot::of(spell))
@@ -578,7 +582,7 @@ pub fn stage_caption(world: &World, seat: usize, spell: Spell) -> (String, Optio
         let held = world.seats[seat].ultimate == Some(spell);
         return (kind, held.then(|| "ON X".to_string()));
     }
-    let held = (world.seats[seat].slots.iter()).position(|slot| slot.spell == spell);
+    let held = (world.seats[seat].slots[..world.seats[seat].open()].iter()).position(|slot| slot.spell == spell);
     (kind, held.map(|slot| format!("ON {}", button(slot))))
 }
 
@@ -703,6 +707,11 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::Bloater => "BLOATER",
         Kind::Archer => "BONE ARCHER",
         Kind::Wraith => "WRAITH",
+        Kind::Bog => "BOG DEAD",
+        Kind::Grave => "GRAVE KNIGHT",
+        Kind::Witch => "WITCH DOCTOR",
+        Kind::Totem => "TOTEM",
+        Kind::King => "BARROW KING",
     }
 }
 
@@ -730,6 +739,23 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
             "DRIFTS THROUGH WALLS",
             "FADES AWAY: STRIKE IT WHILE IT SHOWS",
         ],
+        Kind::Bog => ["RISES FROM THE WATER", "WADES AS FAST AS IT WALKS"],
+        Kind::Grave => [
+            "A TALL SHIELD",
+            "ITS SHIELD TURNS ALL BUT A SCRATCH: FLANK IT",
+        ],
+        Kind::Witch => [
+            "TOTEMS AND HEX DOLLS",
+            "BREAK ITS TOTEMS, AND DASH FROM A DOLL",
+        ],
+        Kind::Totem => [
+            "THE UNDEAD HEAL BY IT",
+            "BREAK IT",
+        ],
+        Kind::King => [
+            "THE LICH'S MASTER",
+            "BREAK ITS STONES: STAND BY EACH TILL IT CRACKS",
+        ],
         Kind::Butcher => [
             "IT CHARGES AT YOU",
             "DASH OUT OF ITS LANE, OR LET IT RUN INTO A WALL",
@@ -737,10 +763,27 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
     }
 }
 
-/// The wave the lich rises in: the one after every chapter's.
+/// The wave the lich rises in: the one after every chapter's of the first
+/// act.
 pub fn lich_wave(tuning: &Tuning) -> u32 {
-    let chapters = crate::chapters::CHAPTERS.len() as u32;
-    let held: u32 = (0..chapters)
+    let held: u32 = (0..=crate::chapters::CRYPT)
+        .map(|chapter| tuning.chapters.waves_of(chapter))
+        .sum();
+    held + 1
+}
+
+/// The wave the barrow king rises in: the one after every chapter's of the
+/// second act, the lich's counted.
+pub fn king_wave(tuning: &Tuning) -> u32 {
+    let held: u32 = (0..=crate::chapters::BARROW)
+        .map(|chapter| tuning.chapters.waves_of(chapter))
+        .sum();
+    held + 2
+}
+
+/// The wave the witch doctor comes in: the fen's last.
+pub fn witch_wave(tuning: &Tuning) -> u32 {
+    let held: u32 = (0..=crate::chapters::FEN)
         .map(|chapter| tuning.chapters.waves_of(chapter))
         .sum();
     held + 1
@@ -1022,7 +1065,7 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
     match page {
         Page::Spells => {
             let spell = Spell::ALL[row % Spell::ALL.len()];
-            let held = own.slots.iter().any(|slot| slot.spell == spell);
+            let held = own.slots[..own.open()].iter().any(|slot| slot.spell == spell);
             (spell.name(), fx::colors_of(spell)[2], held)
         }
         Page::Ultimates => {
@@ -1031,7 +1074,7 @@ pub fn entry(world: &World, seat: usize, page: Page, row: usize) -> (&'static st
         }
         Page::Upgrades => {
             let upgrade = Upgrade::ALL[row % Upgrade::ALL.len()];
-            let held = own.slots.iter().any(|slot| slot.rank(upgrade) > 0);
+            let held = own.slots[..own.open()].iter().any(|slot| slot.rank(upgrade) > 0);
             (upgrade.name(), lit(held), held)
         }
         Page::Boons => {
@@ -1061,7 +1104,7 @@ pub fn detail(world: &World, seat: usize, page: Page, row: usize) -> Vec<Line> {
 
 fn spell_lines(world: &World, seat: usize, spell: Spell) -> Vec<Line> {
     let tuning = &world.tuning;
-    let held = (world.seats[seat].slots.iter()).position(|slot| slot.spell == spell);
+    let held = (world.seats[seat].slots[..world.seats[seat].open()].iter()).position(|slot| slot.spell == spell);
     let mut lines = Vec::new();
     wrapped(&mut lines, &spell.says().join(" "), SOFT);
     for numbers in packed(&spell_numbers(tuning, spell)) {
@@ -1131,7 +1174,7 @@ fn upgrade_lines(world: &World, seat: usize, upgrade: Upgrade) -> Vec<Line> {
     }
     lines.push(Line::of("YOUR SPELLS", DIM));
     let mut any = false;
-    for (index, slot) in world.seats[seat].slots.iter().enumerate() {
+    for (index, slot) in world.seats[seat].slots[..world.seats[seat].open()].iter().enumerate() {
         if !upgrade.fits(slot.spell) {
             continue;
         }
@@ -1178,6 +1221,8 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
     let from = match kind {
         Kind::Lich => lich_wave(tuning),
         Kind::Butcher => butcher_wave(tuning),
+        Kind::Witch | Kind::Totem => witch_wave(tuning),
+        Kind::King => king_wave(tuning),
         _ => own.map_or(1, |own| own.from),
     };
     let wave = world.waves.wave.max(from).max(1);
@@ -1189,6 +1234,7 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
     let health = match kind {
         Kind::Lich => lich::health_in(world, wave),
         Kind::Butcher => crate::butcher::health_in(world, wave),
+        Kind::Witch | Kind::King => crate::butcher::boss_health(world, kind, wave),
         _ => waves::health_of(tuning, wave, kind),
     };
     let health = format!("HEALTH {health} IN WAVE {wave}");
@@ -1210,6 +1256,22 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
                 seconds(cast.raise_wait)
             );
             lines.push(Line::of(raises, BONE));
+        }
+        (Kind::Witch, _) => {
+            let craft = &zombie.witchcraft;
+            lines.push(Line::of("ENDS THE FEN", BONE));
+            let totems = format!("A TOTEM EVERY {}", seconds(craft.totem_every));
+            lines.push(Line::of(totems, BONE));
+            let dolls = format!("A DOLL EVERY {}", seconds(craft.doll_every));
+            lines.push(Line::of(dolls, BONE));
+        }
+        (Kind::King, _) => {
+            let reign = &zombie.kingship;
+            lines.push(Line::of("ENDS THE RUN", BONE));
+            let sweeps = format!("SWEEPS WITHIN {}", whole(reign.sweep_reach));
+            lines.push(Line::of(sweeps, BONE));
+            let armor = format!("UNBROKEN, {} GETS IN", percent(reign.armored));
+            lines.push(Line::of(armor, BONE));
         }
         (Kind::Butcher, _) => {
             let charge = &zombie.charge;
@@ -1238,6 +1300,10 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
         }
         Kind::Knight => {
             let through = format!("A HIT ON ITS FRONT: {}", percent(zombie.armor.share));
+            lines.push(Line::of(through, BONE));
+        }
+        Kind::Grave => {
+            let through = format!("A HIT ON ITS SHIELD: {}", percent(zombie.shield_share));
             lines.push(Line::of(through, BONE));
         }
         Kind::Bloater => {

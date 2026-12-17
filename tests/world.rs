@@ -6,7 +6,7 @@ use std::path::Path;
 
 use engine::assets::check_folder;
 use engine::prelude::*;
-use wizards::{Event, Phase, SEATS, Slot, Spell, Tuning, World, Zombie, waves, zombies};
+use wizards::{Event, Phase, SEATS, SLOTS, Slot, Spell, Tuning, World, Zombie, waves, zombies};
 
 #[test]
 fn the_assets_folder_is_the_asset_list_and_it_loads() {
@@ -204,8 +204,19 @@ fn each_spell_hurts_a_zombie_in_its_way() {
 }
 
 /// A seat's slots, from the spell on each button.
-fn slots(spells: [Spell; 3]) -> [Slot; 3] {
-    spells.map(Slot::of)
+/// The three slots of act one holding `spells`; the fourth, not open, as a
+/// new seat's.
+fn slots(spells: [Spell; 3]) -> [Slot; SLOTS] {
+    let mut slots = Slot::START;
+    for (slot, spell) in slots.iter_mut().zip(spells) {
+        *slot = Slot::of(spell);
+    }
+    slots
+}
+
+/// The spells of the three slots of act one.
+fn three(slots: [Slot; SLOTS]) -> [Spell; 3] {
+    [slots[0].spell, slots[1].spell, slots[2].spell]
 }
 
 /// The spells seat 0 cast, in the order of `events`.
@@ -221,8 +232,9 @@ fn casts(events: &[Event]) -> Vec<Spell> {
 #[test]
 fn a_wizard_starts_with_one_spell_of_each_shape() {
     let world = quiet();
-    let spells = world.seats[0].slots.map(|slot| slot.spell);
+    let spells = three(world.seats[0].slots);
     assert_eq!(spells, [Spell::Firebolt, Spell::Frost, Spell::Nova]);
+    assert_eq!(world.seats[0].open(), 3, "the fourth opens in the second act");
     let mut shapes = spells.map(|spell| format!("{:?}", spell.shape()));
     shapes.sort();
     assert_eq!(shapes, ["Blast", "Fired", "Lobbed"]);
@@ -243,7 +255,7 @@ fn a_button_casts_the_spell_in_its_slot() {
     assert!(world.bolts.is_empty() && world.orbs.is_empty());
     // The wait is the spell's own, on the slot that cast it.
     let waits = world.seats[0].wizard.waits;
-    assert_eq!(waits, [world.tuning.spells.nova.wait, 0, 0]);
+    assert_eq!(waits, [world.tuning.spells.nova.wait, 0, 0, 0]);
 
     let right = Input {
         pointer,
@@ -278,7 +290,7 @@ fn one_spell_in_two_slots_is_cast_by_each_on_its_own_wait() {
     assert_eq!(casts(&events), [Spell::Firebolt, Spell::Firebolt]);
     assert_eq!(world.bolts.len(), 2);
     let wait = world.tuning.spells.firebolt.wait;
-    assert_eq!(world.seats[0].wizard.waits, [wait, wait, 0]);
+    assert_eq!(world.seats[0].wizard.waits, [wait, wait, 0, 0]);
 }
 
 #[test]
@@ -313,7 +325,7 @@ fn the_slots_are_the_seat_s_and_the_hud_shows_them() {
     assert!(!world.seats[1].here);
     run(&mut world, 1, inputs(2, Input::NONE));
     assert!(world.seats[1].in_play());
-    let spells = world.seats[1].slots.map(|slot| slot.spell);
+    let spells = three(world.seats[1].slots);
     assert_eq!(spells, [Spell::Frost, Spell::Nova, Spell::Firebolt]);
 }
 
@@ -1035,6 +1047,23 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         Event::Popped,
         Event::Drew { on: 0 },
         Event::Loosed,
+        Event::WitchRose,
+        Event::Planted,
+        Event::DollThrown { on: 0 },
+        Event::Pinned { on: 0 },
+        Event::Drumming,
+        Event::Drummed { dead: 4 },
+        Event::WitchDown,
+        Event::KingRose,
+        Event::SweepRaised { on: 0 },
+        Event::Swept,
+        Event::StampRaised,
+        Event::Stamped,
+        Event::StoneBroken,
+        Event::KingRisen,
+        Event::KingAtBay,
+        Event::Summoned,
+        Event::KingDown,
         Event::Picked {
             by: 0,
             choice: Choice::Boon {

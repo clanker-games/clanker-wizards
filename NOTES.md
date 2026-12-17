@@ -16,6 +16,13 @@ v0.3, dated today, and commits nothing. -->
 - Beat the butcher and each wizard picks one of two masteries for their ultimate, kept for the run: a bigger meteor or a starfall, a whiteout or a hailstorm, and so on.
 - Three new undead. Bloaters waddle in from the town and burst in a cloud of green gas when they die. Bone archers in the keep stand off and draw a red line before they shoot. Wraiths in the crypt drift straight through walls and fade in and out; you can only hit them while they show.
 - The codex has pages for the butcher, the three new undead and the masteries.
+- The lich is no longer the end. At the dawn the team climbs out of the crypt into a second act: the fen, the abbey and the barrow, each a new map unlike the others, 27 waves in all.
+- The fen is a marsh of black water that slows you down, crossed by boardwalks. It ends with the witch doctor, who plants totems that heal the undead, throws hex dolls that pin you where they land (dash away), and drums up the drowned dead.
+- The run ends in the barrow with the barrow king. Get past his sword on the throne, then break his standing stones by standing beside them until his armour cracks, and survive the dark when he is at bay.
+- Two new undead in the second act: bog dead that rise out of the water, and grave knights whose shields turn spells from the front.
+- A fourth spell slot in the second act, on the 1 key: pick its spell from a card of three in the fen's first breather.
+- Beating the witch doctor gives you both masteries of your ultimate.
+- The game now opens on a title screen with three save slots. The run is saved when you reach the fen, so you can play the second act another night. Saves work when playing alone; online matches can't save yet.
 
 ## Interface
 

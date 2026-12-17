@@ -1912,3 +1912,1033 @@ sprite banner_foot
 22222222
 
 # The end of the buildings.
+
+# The fen. Boardwalks of timber over the bog: planks laid across the way a
+# walk runs, nailed to beams under them, with a seam of dark between each
+# two. Along each side of a walk the planks' ends are ragged over the water.
+sprite boards_ew
+FffeFfEe
+F3feF3Ee
+FffeFfEe
+FfEeFffe
+FffeFffe
+FffeFEfe
+F3feF3fe
+FffeFffe
+
+sprite boards_ew_n
+.ffe.f..
+F3feF3Ee
+FffeFfEe
+FfEeFffe
+FffeFffe
+FffeFEfe
+F3feF3fe
+FffeFffe
+
+sprite boards_ew_s
+FffeFfEe
+F3feF3Ee
+FffeFfEe
+FfEeFffe
+FffeFffe
+FffeFEfe
+F3feF3fe
+.fEe.ff.
+
+sprite boards_ns
+FFFFFFFF
+f3ffff3f
+ffffEfff
+eeeeeeee
+FFFFFFFF
+f3ffff3f
+fEfffEff
+eeeeeeee
+
+sprite boards_ns_w
+.FFFFFFF
+f3ffff3f
+ffffEfff
+.eeeeeee
+FFFFFFFF
+f3ffff3f
+.Efffeff
+eeeeeeee
+
+sprite boards_ns_e
+FFFFFFF.
+f3ffff3f
+ffffEff.
+eeeeeeee
+FFFFFFFF
+f3ffff3f
+fEfffEf.
+eeeeeee.
+
+# The thicket round the fen: alder and dead scrub, crowns of dark leaves
+# over bare branches, from five pieces in two versions: fill, outer,
+# across, down and inner. Its edges are ragged over the water.
+sprite thicket_parts
+MMnnMMmm
+MnnMMmeM
+mMMMmMMM
+mmMMMMnn
+MMmeMnnM
+MnnmmMMm
+MMnMmmMM
+mMMMMMMm
+
+..mMMm..
+.MnnMMm.
+mnnMMMMm
+MnMMmMMm
+MMMeMMMm
+mMMMMMmm
+.mMMMmm.
+..mmmm..
+
+.mM.mMm.
+MnnMMnmM
+mMMMmMMM
+mmMMMMnn
+MMmeMnnM
+MnnmmMMm
+MMMMmmMm
+m.mm.mm.
+
+.MnnMMm.
+mnnMMmeM
+.MMMmMM.
+mmMMMMnm
+.MmeMnn.
+MnnmmMMm
+.MnMmmM.
+mMMMMMmm
+
+.MnnMMm.
+MnnMMmeM
+mMMMmMMM
+mmMMMMnn
+MMmeMnnM
+MnnmmMMm
+MMnMmmMM
+.MMMMMm.
+
+MMmmMnnM
+MnMMMMnn
+MMmMeMMm
+nnMMmmMM
+nMMMMMmM
+MmeMnnMM
+mMMnnMMm
+MMmMMMmm
+
+.MMnn...
+mnnMMm..
+MnMMmMm.
+MMMeMMMm
+mMnnMMMm
+.mMMMMm.
+..mMMmm.
+...mm...
+
+.mMm..Mm
+MnnMMnnM
+MMmMeMMm
+nnMMmmMM
+nMMMMMmM
+MmeMnnMM
+mMMnnMMm
+mm.mmM.m
+
+.MMmMnn.
+mnMMMMnm
+.MmMeMM.
+nnMMmmMM
+.MMMMMm.
+MmeMnnMm
+.MMnnMM.
+MMmMMMm.
+
+.MmmMnn.
+MnMMMMnn
+MMmMeMMm
+nnMMmmMM
+nMMMMMmM
+MmeMnnMM
+mMMnnMMm
+.MmMMMm.
+
+# A dead tree standing in the water, side on, its bare branches up and a
+# ring of ripples at its foot, and the broken stump of one, each the same
+# in its five pieces.
+sprite snag_parts
+E......E
+.E.E..E.
+..EFE.E.
+E..Ff.E.
+.E.FfEE.
+..FffE..
+.FFffEE.
+2eEEEEe2
+
+E......E
+.E.E..E.
+..EFE.E.
+E..Ff.E.
+.E.FfEE.
+..FffE..
+.FFffEE.
+2eEEEEe2
+
+E......E
+.E.E..E.
+..EFE.E.
+E..Ff.E.
+.E.FfEE.
+..FffE..
+.FFffEE.
+2eEEEEe2
+
+E......E
+.E.E..E.
+..EFE.E.
+E..Ff.E.
+.E.FfEE.
+..FffE..
+.FFffEE.
+2eEEEEe2
+
+E......E
+.E.E..E.
+..EFE.E.
+E..Ff.E.
+.E.FfEE.
+..FffE..
+.FFffEE.
+2eEEEEe2
+
+........
+........
+..E.fE..
+..FFfE..
+.EFFfE..
+.EFffEE.
+EFFffEEE
+2eEEEEe2
+
+........
+........
+..E.fE..
+..FFfE..
+.EFFfE..
+.EFffEE.
+EFFffEEE
+2eEEEEe2
+
+........
+........
+..E.fE..
+..FFfE..
+.EFFfE..
+.EFffEE.
+EFFffEEE
+2eEEEEe2
+
+........
+........
+..E.fE..
+..FFfE..
+.EFFfE..
+.EFffEE.
+EFFffEEE
+2eEEEEe2
+
+........
+........
+..E.fE..
+..FFfE..
+.EFFfE..
+.EFffEE.
+EFFffEEE
+2eEEEEe2
+
+# Reeds, three ways, brown heads on green stalks, their origin at their foot.
+sprite reeds
+origin 2 9
+.e...
+.E.e.
+.n.E.
+.n.n.
+nn.n.
+.n.nM
+.nMn.
+.MnM.
+.MMn.
+..M..
+
+...e.
+.e.E.
+.E.n.
+.n.n.
+.n.n.
+.nMn.
+nMMn.
+.MnMn
+.MMn.
+..M..
+
+e....
+E..e.
+n.eE.
+n..n.
+nn.n.
+.nMn.
+.MnMM
+.nMn.
+.MMn.
+..M..
+
+# A lily pad on the bog, two ways, one with a pale flower.
+sprite pad
+origin 3 2
+.nn.n.
+nMnnnn
+nnnMMn
+.nnnn.
+
+.nn.n.
+nMwwnn
+nnwwMn
+.nnnn.
+
+# The abbey. Its walls are dressed stone seen from above, courses of pale
+# ashlar edged like the farm's stone, and a version of them sooted by the
+# fire: fill, outer, across, down and inner, twice.
+sprite ashlar_parts
+24443444
+23333233
+23333233
+22222222
+44324443
+33323333
+33323333
+22222222
+
+.kkkkkk.
+k444344k
+k433323k
+k222222k
+k443243k
+k333231k
+k111111k
+.kkkkkk.
+
+kkkkkkkk
+44434444
+33323333
+22222222
+44324443
+33323333
+11111111
+kkkkkkkk
+
+k444341k
+k433321k
+k222221k
+k443241k
+k433231k
+k222221k
+k434441k
+k332331k
+
+k444344k
+43333233
+23333233
+22222222
+44324443
+33323333
+13323331
+k222222k
+
+14443344
+22232233
+22223233
+22122222
+43323333
+23322223
+33322333
+12222221
+
+.kkkkkk.
+k334244k
+k322323k
+k212222k
+k343232k
+k333221k
+k111111k
+.kkkkkk.
+
+kkkkkkkk
+43333444
+32223333
+22122222
+43323333
+23322223
+11111111
+kkkkkkkk
+
+k444331k
+k323221k
+k222221k
+k433241k
+k333221k
+k122221k
+k434341k
+k332331k
+
+k444334k
+42232233
+22223233
+22122222
+43323333
+23322223
+13322331
+k222222k
+
+# A window in an abbey wall, a lancet of stained glass in its leads.
+sprite glass
+2443k344
+233kxk33
+23kcxyk3
+22kRcuk2
+44kyRck3
+33kcuxk3
+33kxcRk3
+22kkkkk2
+
+# A pillar seen from above, a round drum on its square plinth among the
+# flagstones.
+sprite pillar
+1kk44kk1
+k444433k
+k443333k
+k433332k
+k433322k
+k333221k
+1k2211k1
+21kkkk12
+
+# A heap of fallen stone and charred timber.
+sprite rubble
+..3..e..
+.343.Ee.
+3442322.
+.2324e3.
+.e33422.
+32223321
+.12e211.
+........
+
+# The altar, two cells wide: a block of stone under a crimson cloth, two
+# candles on it, on the chancel's flagstones.
+sprite altar_l
+2y223y22
+3f233f33
+44444444
+3xxxxxxx
+3RRxRRxR
+3RRRRRRR
+33RRRRRR
+21111111
+
+sprite altar_r
+22y223y2
+32f332f3
+44444443
+xxxxxxx2
+RxRRxRR2
+RRRRRRR2
+RRRRRR22
+11111111
+
+# Gravestones, three of them, each the same in its five pieces: a round
+# headstone, a cross, and a slab leaning, each on its mound.
+sprite grave_parts
+........
+..3443..
+.344432.
+.343332.
+.344332.
+.343322.
+.333222.
+.eEEEe..
+
+........
+..3443..
+.344432.
+.343332.
+.344332.
+.343322.
+.333222.
+.eEEEe..
+
+........
+..3443..
+.344432.
+.343332.
+.344332.
+.343322.
+.333222.
+.eEEEe..
+
+........
+..3443..
+.344432.
+.343332.
+.344332.
+.343322.
+.333222.
+.eEEEe..
+
+........
+..3443..
+.344432.
+.343332.
+.344332.
+.343322.
+.333222.
+.eEEEe..
+
+...44...
+...43...
+.444332.
+.333222.
+...32...
+...32...
+...32...
+.eEEEe..
+
+...44...
+...43...
+.444332.
+.333222.
+...32...
+...32...
+...32...
+.eEEEe..
+
+...44...
+...43...
+.444332.
+.333222.
+...32...
+...32...
+...32...
+.eEEEe..
+
+...44...
+...43...
+.444332.
+.333222.
+...32...
+...32...
+...32...
+.eEEEe..
+
+...44...
+...43...
+.444332.
+.333222.
+...32...
+...32...
+...32...
+.eEEEe..
+
+........
+....34..
+...3443.
+..34432.
+..3432..
+.3432...
+.332....
+eEEEe...
+
+........
+....34..
+...3443.
+..34432.
+..3432..
+.3432...
+.332....
+eEEEe...
+
+........
+....34..
+...3443.
+..34432.
+..3432..
+.3432...
+.332....
+eEEEe...
+
+........
+....34..
+...3443.
+..34432.
+..3432..
+.3432...
+.332....
+eEEEe...
+
+........
+....34..
+...3443.
+..34432.
+..3432..
+.3432...
+.332....
+eEEEe...
+
+# Cinders on a burned floor, three ways, their origin at their foot.
+sprite cinders
+origin 1 1
+e.y
+Ee.
+
+.o.
+eEe
+
+E..
+.ey
+
+# The barrow. The hill's earth seen from above, roots through it, faced
+# with dry stone where the chamber and the passages were cut into it: fill,
+# outer, across, down and inner, twice.
+sprite earth_parts
+eeEEeeee
+eEEeeeee
+eeeeeeee
+eeeeeEEe
+eeeeeEee
+eEeeeeee
+EEeeeeee
+eeeeeeee
+
+.kkkkkk.
+k343243k
+k3eEee2k
+k2eeEe3k
+k3eEee2k
+k2eeee3k
+k122121k
+.kkkkkk.
+
+kkkkkkkk
+34324343
+eeEEeeee
+eEEeeeee
+eeeeeeee
+eeeeeEEe
+21221212
+kkkkkkkk
+
+k3eeEe2k
+k4eEee3k
+k2eeee2k
+k3eEee1k
+k4eeeE2k
+k2Eeee3k
+k3eeEe1k
+k2eeee2k
+
+k3eEee3k
+32EEeee2
+eeeeeeee
+eeeeeEEe
+EEeeeEee
+eEeeeeee
+2eeeeEE1
+k2eeee2k
+
+eeEEeeee
+eEEeeeee
+eeefe2fe
+eeeEE22e
+EEeefEee
+eEeeeffe
+eefeeEEe
+eeeeeeEe
+
+.kkkkkk.
+k343243k
+k3efee2k
+k2eEEe3k
+k3eEfe2k
+k2eeef3k
+k122121k
+.kkkkkk.
+
+kkkkkkkk
+34324343
+eeEfeefe
+eEEEeeee
+eeeef2ee
+eeeeE22e
+21221212
+kkkkkkkk
+
+k3eeEe2k
+k4EEee3k
+k2efee2k
+k3eEee1k
+k4eefE2k
+k2Eeef3k
+k3feEe1k
+k2eeee2k
+
+k3eEee3k
+32EEeee2
+eeefe2fe
+eeeEE22e
+EEeefEee
+eEeeeffe
+2efeeEE1
+k2eeee2k
+
+# The steps down the dais's southern edge, its face: three treads of stone,
+# lit along each lip.
+sprite dais_steps
+4444344444434444
+3333233333323333
+2222222222222222
+4444443444444443
+3333332333333332
+2222222222222222
+1111111111111111
+
+# A standing stone, side on, broad and rounded at its top, a worn mark cut
+# in it and lichen on its shaded side.
+sprite menhir
+..4443..
+.444433.
+.443332.
+.443232.
+.434n32.
+.443322.
+.43n322.
+eE33222e
+
+# The dead king's throne in four cells, top left, top right, bottom left
+# and bottom right: a high back of stone set with a skull, gold along its
+# top, a crimson cushion, arms on either side; on the dais's stone.
+sprite throne_a
+3333kOky
+333k22wk
+33k2224w
+33k22244
+33k22w43
+33k22243
+33k22243
+3k22RRRR
+
+sprite throne_b
+ykOk3333
+kw22k333
+w4222k33
+44222k33
+34w22k33
+34222k33
+34222k33
+RRRR22k3
+
+sprite throne_c
+3k2Rxxxx
+3k2RRRRR
+3k222222
+3k4k2222
+3k4k2111
+3k3k2111
+3k2kk111
+33kk3333
+
+sprite throne_d
+xxxxR2k3
+RRRRR2k3
+222222k3
+2222k4k3
+1112k4k3
+1112k3k3
+111kk2k3
+3333kk33
+
+# Bones, three ways: a skull, a long bone, ribs; their origin at their middle.
+sprite bones
+origin 2 2
+.ww..
+w4kw.
+.w4..
+
+w....
+.ww..
+...ww
+
+.w.w.
+w4w4w
+.w.w.
+
+# The second act's dead, facing right as the first act's do, each built
+# from parts in two poses of its shamble, its origin between its feet.
+
+# A bog dead: a walker risen out of the fen, black mud on it to the waist,
+# weed draped over its head and shoulders and dripping from its arms.
+sprite bog_dead
+origin 4 12
+shade topleft
+outline ramp k
+part head
+.ZZZZ.
+nZQZQZ
+nZZZZZ
+.nZZn.
+
+part torso
+.EEEZZZZ
+nEEEEn.n
+nEEEE...
+.EEnE...
+.n..n...
+
+part legs_a
+..E..E..
+..E..E..
+.zE..zE.
+
+part legs_b
+...EE...
+..E..E..
+.zE...z.
+
+pose legs_a 0 9 torso 0 4 head 0 0
+pose legs_b 0 9 torso 0 5 head 1 1
+
+# A grave knight: a bone knight in black iron, a great helm with a slit
+# that glows, a buckle of old gold, and a tall shield to its front marked
+# with a cross of bone.
+sprite grave_knight
+origin 4 14
+shade topleft
+outline ramp k
+part head
+..3...
+.3333.
+3QQ333
+.3333.
+.2332.
+
+part torso
+.233332.
+23222232
+2322223.
+.232232.
+.2eOOe2.
+..2222..
+
+part shield
+.333.
+32223
+32w23
+3www3
+32w23
+32223
+32223
+.323.
+..3..
+
+part legs_a
+.23..23.
+.22..22.
+122..122
+
+part legs_b
+..2322..
+.22..22.
+122..12.
+
+pose legs_a 0 11 torso 0 5 head 1 0 shield 6 4
+pose legs_b 0 11 torso 0 6 head 1 1 shield 6 5
+
+# The witch doctor, the fen's boss: a gaunt dead shaman in a mask of bone
+# under a crest of feathers, a necklace of finger bones, a skirt of reeds,
+# and a staff with a skull and feathers at its head.
+sprite witch_doctor
+origin 3 16
+shade topleft
+outline ramp k
+part head
+R.y.x
+.RyR.
+.www.
+wkwkw
+.www.
+.wkw.
+..w..
+
+part torso
+.ZZZ...
+ZqZqZZZ
+ZwwwZ..
+.ZqZ...
+.ZZZ...
+
+part skirt
+.EfEf.
+EfEfEf
+f.E.Ef
+
+part legs_a
+.Z..Z.
+zz..zz
+
+part legs_b
+..ZZ..
+.zz.z.
+
+part staff
+x.x
+www
+kwk
+.w.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.f.
+.e.
+
+pose legs_a 0 14 skirt 0 11 torso 0 6 head 0 0 staff 6 0
+pose legs_b 0 14 skirt 0 12 torso 0 7 head 0 1 staff 6 1
+
+# A totem the witch doctor plants: a carved post of two skulls, one over
+# the other, feathers at its top that stir in two frames.
+sprite totem
+origin 3 12
+shade topleft
+outline ramp k
+x.....y
+.x...y.
+..fFf..
+.wwwww.
+.wkwkw.
+..www..
+..fFf..
+.wwwww.
+.wkwkw.
+..www..
+..fFf..
+.eEEEe.
+
+.x...y.
+x.....y
+..fFf..
+.wwwww.
+.wkwkw.
+..www..
+..fFf..
+.wwwww.
+.wkwkw.
+..www..
+..fFf..
+.eEEEe.
+
+# A hex doll the witch doctor throws: a little figure of straw bound with
+# gold thread, its origin at its middle.
+sprite doll
+origin 2 3
+shade topleft
+outline ramp k
+.yy.
+FyyF
+.FF.
+.Ff.
+F..f
+
+# The barrow king, the last boss: a huge skeleton in plate, a crown of gold
+# on his skull, eyes aglow, a crimson cloak in rags behind him, and a
+# greatsword held upright in his bony hand. A heavy two-frame tread.
+sprite barrow_king
+origin 9 28
+shade topleft
+outline ramp k
+part head
+.y.y.y.
+yyOyOyy
+.OOOOO.
+.wwwww.
+wQkwQkw
+.wwwww.
+..wkw..
+
+part torso
+.....r223322r...
+..r23344334432..
+.r2333433433332.
+rR233343333433w.
+rR2333433334332w
+rRR2334443332.ww
+rRR2333O33332..w
+rRR.22333322....
+rRR.eeeOOeee....
+rRR.23232323....
+rRr.32323232....
+rR..23232323....
+r.r.3.3..3.3....
+
+part sword
+..4...
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+..43..
+yOOOOy
+.wee..
+.wee..
+..ee..
+..Oy..
+
+part legs_a
+.233...332..
+.232...232..
+.232...232..
+.w2w...w2w..
+.232...232..
+.232...232..
+1232..12321.
+11111.11111.
+
+part legs_b
+..233.332...
+..232.232...
+.232...232..
+.232....232.
+.232....232.
+232......232
+1232....1232
+1111.....111
+
+pose legs_a 3 20 torso 0 7 head 6 0 sword 13 1
+pose legs_b 3 20 torso 0 8 head 6 1 sword 13 2

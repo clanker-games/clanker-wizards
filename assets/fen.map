@@ -1,0 +1,101 @@
+# The fen, chapter 5's section, in the morning: 56 by 34 cells of 8, 448 by
+# 272 pixels. The crypt's stair comes up out of a mound of old stone on the
+# south shore, which shuts behind the team, onto an island of sedge. All
+# round it is black bog water, which is no wall but slows whatever wades in
+# it, wizard or dead, crossed by boardwalks of timber between the islands:
+# the middle island with its fire, the witch doctor's island in the far
+# north-west (X), and an island in the north-east whose walk runs off the
+# east edge (W), the way on to the abbey, opened when the fen's last wave is
+# held. A thicket of alder and dead scrub rings the marsh. The dead come in
+# along the walks from the west and the east (Z) and wading through gaps in
+# the thicket (z), and the bog dead rise out of the water itself (b). Dead
+# trees stand in the water here and there.
+
+# Water first, so that it lies under the whole fen: under the boards, the
+# thicket and the dead trees. Only the thicket, the dead trees and the stone
+# of the stair stop a body.
+kind water
+kind mud
+kind sedge
+kind boards
+kind thicket solid
+kind snag solid
+
+# Black water in slow ripples; mud in the islands' hearts; sedge over them,
+# lit along its edge, its shadow on the water.
+ground water m1112 streaks 30 2 0 even warp 3 18
+ground mud eeEE noise 5 even warp 2 10
+ground sedge MMnnn noise 6 tones 140 warp 2 16 rim topleft shadow 2 topleft
+
+# The boardwalks: planks laid across the way the walk runs, their ends
+# ragged over the water along each side.
+tile boards boards_ns_w up:boards down:boards left:!boards
+tile boards boards_ns_e up:boards down:boards right:!boards
+tile boards boards_ns up:boards down:boards
+tile boards boards_ew_n up:!boards
+tile boards boards_ew_s down:!boards
+tile boards boards_ew
+
+# The thicket from five pieces in two versions; a dead tree or a stump.
+autotile thicket thicket_parts versions 2
+autotile snag snag_parts versions 2
+
+# Reeds along the shores and in the sedge, tufts, and lily pads on the water.
+scatter water reeds 55 spacing 6 clump 14 near sedge 7
+scatter sedge reeds 16 spacing 8 clump 14
+scatter sedge tuft 30 spacing 6 clump 18
+scatter water pad 22 spacing 12 clump 30
+
+map fen
+cell 8 8
+at 0 0
+legend ~ = water
+legend , = sedge
+legend ; = mud
+legend = = boards
+legend # = thicket
+legend % = wall
+legend Y = snag
+legend @ = sedge + start
+legend t = sedge + torch
+legend B = mud + brazier
+legend X = sedge + witch
+legend b = water + bog
+legend z = water + gate
+legend Z = boards + gate
+legend W = boards + way
+legend G = wall + shut_gate
+##############################zz########################
+######~~~~~~~~~##~~~~~~~~~###~~~~###~#########~~~~~~~~~#
+##~#~~~~~~~~~~~~~~~~~~~~~~~~##~~##~~~~~~~~~~~~~~~~~~~~~#
+#~~~~,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~Y~~~~~~~~~~~~~~#
+##,,,,,,,,,,t,,,~~~~~,,~~~~~~~~~~~~~~~~~~~~,,,,,~~~~~~~#
+##,,,,,,;;;,,,,,,~~,,,,,~~~~~~Y~~~~~~~~~,,,,,,,,,,~~~~##
+##,,,,,X;;;;,,,,,~~,,,,,~~~b~~~~~~~~~~~,,,t,,;;;,,,,===W
+##~,,,,,;;;;;,,,~~~,,,,,~~~~~~~~~~~~~~~,,,,,;;;;,,,,,==W
+##~~,,,,,,;,,,,~~~~~~,,~~~~~~~~~~~~~~~~,,,,,;;;;,,,,~~~#
+###~~~,,,,,,,,=~~~~~~==~~~~~~~~~~~======,,,,,,;,,,,~~~~#
+###~~~~~~~~~~===========~~~~~~~~~~=======,,,~~~,~~~~~~~#
+###~~~Y~~~~~~===========~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~#
+###~~~~~~~~~~~~~~~~~~~~~~,,,,,,~~~==~~~~~~~~~~~~~~~~Y~~#
+#~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,~==~~~~~~~~~~~b~~~~~~~#
+z~~~~~~~~~~~~~~~~~~~~~,,t,,,,,,,,~==~~Y~~~~~~~~~~~~~~~~#
+z~~~~~~~~~~~~~~b~~~~~~,,,,,;;,,,,,~~~~~~~b~~~~~~~~,~~~~#
+#~~~,,,~~~~~~~~~~Y~~~~,,,,;;;;;,,,,~~~~~~~~~~~~~,,,,~~~#
+#~~,,,,,~~~~~~~~~~~~~,,,,,;;B;;;,,,,~~~~~~~~~~~~,,,,,~##
+#~~,,,,,~~~~~~~~~~~~~,,,,,;;;;;;;,,,~~~~~~~~~~~~,,,,,~##
+#~~,,,,~~~~~~~~~~~~~~,,,,,,,;;;,,,,,~~~~~~~~~~~~~~~~~~##
+#~~~,,~~~~~~~~~~~~~~~~=,,,,,,,,,t,,,======~~~~~~~~~~~~##
+##~~~~~~~~~~~~~~~~~~~~==~~,,,,,,,,~=======~~~~~~Y~~~~~##
+##~~~~~~~~~~~~~~~~~~~~==~~~~,,,,~~~~~~~~==~~,,,,,~~~~###
+##~~~b~~,,,,,,~~~~~~~~==~~~~~~~~~~~~~~~~==,,,,,,,,,~~###
+#~~~~~,,,,,,,,,,,=======~~~~~~~~~b~~~~~~=,,,,,,,,,,~~~##
+#~~~~,,t,,,,,,,,,,======~~~~~~~~~~~~~~~~,,,,,;;;t,,~~~##
+#~~~,,,,,,;;;;,,,,~~~~~~~~~~~~~~~~~~~~~,,,,;;;;;,,=====Z
+Z==,,,,,;;;;;;;,t,~~~~~~Y~~~~~~~~~,,,,,,,,,;;;;;;,=====Z
+Z===,,,,,;,@@,;,,,,~~~~~~~~~~~~~~~,,,,,~,,,,,,,,,,~~~~##
+#~~~~,,,,,,@@,,,,,,~~~~~~~~Y~~~~~~,,,,,~~~,,,,,,,~~~~~##
+#~~~~~~,,,%%%%,,,,~~b~~~~~~~~~~~~~~~~~~~~~~,,,,~~~~~~~##
+#~~~~~~~~%%%%%%,,~~~~~~~##~~~~~~~~~~~~~b~~~~~~~~~~~~####
+#~~~~~~~~%%%%%%################~~~~~~~~~###~~~~~~~######
+#########%%GG%%##################zz#####################

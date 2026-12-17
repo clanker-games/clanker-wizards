@@ -201,7 +201,14 @@ fn spells_do_not_throw_the_lich() {
 
 #[test]
 fn the_lich_down_takes_the_dead_with_it_and_the_dawn_comes_then_a_new_run() {
-    let mut world = starting("lich");
+    // With no second act, as the run was before 2026-12-16; the step into
+    // the fen is `tests/act_two.rs`'s.
+    let mut tuning = Tuning {
+        start: "lich".into(),
+        ..Tuning::default()
+    };
+    tuning.chapters.fen = 0;
+    let mut world = World::new(1, tuning);
     run(&mut world, 200, inputs(2, Input::NONE));
     assert!(world.zombies.len() > 1, "the wave has come in");
     let index = lich_index(&world);

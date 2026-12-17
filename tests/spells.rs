@@ -486,12 +486,12 @@ fn the_bar_names_every_button_that_casts_whatever_its_spell() {
         world.seats[0].slots[slot] = Slot::of(*spell);
     }
     let mut hints = vec![Hint::key("WASD", "walk")];
-    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&world.seats[0].slots) {
+    for (button, slot) in wizards::spells::BUTTONS.iter().zip(&world.seats[0].slots[..world.seats[0].open()]) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     let bar = wizards::view::BAR;
     let line = bar.line(&bar.fit(hints), Device::Keyboard);
-    for button in wizards::spells::BUTTONS {
+    for button in &wizards::spells::BUTTONS[..world.seats[0].open()] {
         assert!(line.contains(button), "{line}");
     }
 }

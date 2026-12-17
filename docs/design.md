@@ -502,11 +502,13 @@ well. A brazier burns either side of the door, and a brazier's light soaks
 far up a wall (`view::KEEP_SOAK`), so the battlements by a fire show. The
 solid cells are as they were: nothing about the fight changes.
 
-## The second act (proposed, 2026-12-16, for the owner's yes)
+## The second act (2026-12-16, built)
 
 Asked by the owner 2026-12-16: the lich is the run's middle, not its end,
 and a second act of new chapters runs on to a bigger last boss, the witch
-doctor among its bosses. Nothing here is built. What is proposed:
+doctor among its bosses. The owner read this and said "build as written",
+with a fourth spell slot and the run saved at the dawn; the open points
+below were left to the agent, whose choices are in each. As built:
 
 **The turn.** The lich falls, the dawn comes as now, and the team climbs
 out of the crypt into the morning. Its banner reads the dawn, then "THE
@@ -552,16 +554,17 @@ before it, taking several screens of the barrow to fight:
   the true dawn.
 
 **Two new undead** to carry the act, beside all eight of act one: the
-bog dead in the fen (they rise from the water where no gate is, so the fen's
-gates are its whole edge) and the barrow's grave knights, bone knights
-with a shield that turns spells from the front entirely and a lunge of
-their own. Both to be chosen with the owner; others may serve as well.
+bog dead in the fen (from wave 16, they rise from the water at the map's bog
+cells and wade it unslowed) and the barrow's grave knights (from wave 24,
+bone knights with a tall shield that lets 5% of a hit on its front through).
+The grave knights have no lunge: only walkers lunge (2026-12-15).
 
-**What a wizard gains.** Levels go on as now. By the end of act one most
-slots are full and ranked, so act two's cards lean to upgrades and a
-second ultimate mastery when the witch doctor falls (the other of the
-two). Whether act two brings new spells, a fourth slot, or neither is the
-owner's to choose.
+**What a wizard gains.** Levels go on as now. A fourth slot, chosen by the
+owner: in the fen's first breather each wizard is dealt a card of three
+spells it does not hold, and the one it takes goes in the fourth slot, cast
+by the digit 1; it is no pick. A pad and a touch screen have no button for
+it yet. When the witch doctor falls each wizard masters both ways of its
+ultimate. No new spells.
 
 **What it needs.** Three maps (`fen.map`, `abbey.map`, `barrow.map`),
 water that slows on the ground, a boss each with tests as the butcher's,
@@ -569,18 +572,16 @@ the two undead, and the chapters' sequence grown from four to seven with
 the dawn at four of them. The engine needs nothing new for it, as far as
 is seen.
 
-Open for the owner:
+**The save.** As the team comes into the fen the run is kept: each seat's
+spells and ranks, boons, ultimate and mastery, and the team's level and
+waves. The game opens on the engine's title screen with three slots;
+`Continue` on a kept run starts in the fen's lead-in with each seat's kit.
+A fall in the second act starts a new run at the farm, and the save stays
+at the fen till the next run reaches it. The engine writes no save in a
+match and cannot load one into a match yet (`docs/for-the-engine-saves.md`).
 
-- Is 27 waves too long a run? Act one could come down to 12 (three a
-  chapter) to make room.
-- The last boss: the barrow king above, or another (a dracolich, a bone
-  dragon that flies between perches and breathes grave fire; a plague
-  bishop in the abbey with its choir).
-- Is the witch doctor the fen's boss, or the abbey's, with a different boss
-  in the fen?
-- Does act two bring new spells or a fourth slot?
-- Should a run be saved at the dawn, so act two can be played another
-  night?
+The points left to the agent, as chosen: 27 waves (act one as it was); the
+barrow king as the last boss; the witch doctor ends the fen; no new spells.
 
 ## Open questions
 

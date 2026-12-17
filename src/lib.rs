@@ -19,13 +19,16 @@ pub mod butcher;
 pub mod chapters;
 pub mod codex;
 pub mod fx;
+pub mod king;
 pub mod lich;
 pub mod picks;
+pub mod saving;
 pub mod scenarios;
 pub mod undead;
 pub mod spells;
 pub mod view;
 pub mod waves;
+pub mod witch;
 pub mod wizards;
 pub mod zombies;
 
@@ -465,6 +468,27 @@ pub struct ZombieTuning {
     pub bow: undead::BowTuning,
     #[serde(default)]
     pub fade: undead::FadeTuning,
+    /// The second act's undead (2026-12-16): the bog dead of the fen, the
+    /// barrow's grave knights, the witch doctor and its totems, and the
+    /// barrow king; what the witch and the king do. None in a tuning from
+    /// before them.
+    #[serde(default)]
+    pub bog: zombies::KindTuning,
+    #[serde(default)]
+    pub grave: zombies::KindTuning,
+    #[serde(default)]
+    pub witch: zombies::KindTuning,
+    #[serde(default)]
+    pub totem: zombies::KindTuning,
+    #[serde(default)]
+    pub king: zombies::KindTuning,
+    #[serde(default)]
+    pub witchcraft: witch::WitchcraftTuning,
+    #[serde(default)]
+    pub kingship: king::KingshipTuning,
+    /// What share of a hit on a grave knight's shield gets through.
+    #[serde(default)]
+    pub shield_share: f32,
     /// What a spitter's bile does, a knight's armor, and what the lich casts.
     pub spit: zombies::SpitTuning,
     pub armor: zombies::ArmorTuning,
@@ -485,6 +509,11 @@ impl ZombieTuning {
             Kind::Bloater => Some(&self.bloater),
             Kind::Archer => Some(&self.archer),
             Kind::Wraith => Some(&self.wraith),
+            Kind::Bog => Some(&self.bog),
+            Kind::Grave => Some(&self.grave),
+            Kind::Witch => Some(&self.witch),
+            Kind::Totem => Some(&self.totem),
+            Kind::King => Some(&self.king),
         }
     }
 }
@@ -512,6 +541,10 @@ pub struct WavesTuning {
     /// fewest steps between two, however many wizards hold.
     pub quicker: f32,
     pub every_least: u32,
+    /// The least share of a wave left to walkers when the other kinds' shares
+    /// would take more (the second act's, 2026-12-16).
+    #[serde(default)]
+    pub walkers_least: f32,
     /// A boss's wave after the push that comes as it rises: `[waves.surge]`.
     /// None in a tuning from before it, whose boss's wave came all at once.
     #[serde(default)]
@@ -655,6 +688,37 @@ pub enum Event {
         on: u32,
     },
     Loosed,
+    /// The witch doctor rose; planted a totem; threw a doll at seat `on`'s
+    /// wizard; a doll pinned seat `on`'s; it began to drum, and a ring of
+    /// `dead` bog dead rose; and it fell.
+    WitchRose,
+    Planted,
+    DollThrown {
+        on: u32,
+    },
+    Pinned {
+        on: u32,
+    },
+    Drumming,
+    Drummed {
+        dead: u32,
+    },
+    WitchDown,
+    /// The barrow king rose; raised its sword at seat `on`'s wizard; swept;
+    /// raised its foot; stamped; a stone broke; it rose from its throne; it
+    /// is at bay; it called wraiths; and it fell, the run won.
+    KingRose,
+    SweepRaised {
+        on: u32,
+    },
+    Swept,
+    StampRaised,
+    Stamped,
+    StoneBroken,
+    KingRisen,
+    KingAtBay,
+    Summoned,
+    KingDown,
     /// A surge of `zombies` more is coming in at the gates in a boss's wave.
     Surge {
         zombies: u32,
@@ -707,6 +771,14 @@ pub struct World {
     pub gases: Vec<undead::Gas>,
     #[serde(default)]
     pub arrows: Vec<undead::Arrow>,
+    /// The witch doctor's dolls in the air, and the barrow's standing stones.
+    #[serde(default)]
+    pub dolls: Vec<witch::Doll>,
+    #[serde(default)]
+    pub stones: Vec<king::Stone>,
+    /// The run as kept when the team came into the second act, for a save.
+    #[serde(default)]
+    pub kept: Option<saving::Kept>,
     /// The lich's hexes in the air, and where the dead fell for it to raise.
     #[serde(default)]
     pub hexes: Vec<lich::Hex>,
@@ -744,6 +816,9 @@ impl World {
             biles: Vec::new(),
             gases: Vec::new(),
             arrows: Vec::new(),
+            dolls: Vec::new(),
+            stones: Vec::new(),
+            kept: None,
             hexes: Vec::new(),
             graves: Vec::new(),
             patches: Vec::new(),
@@ -839,6 +914,18 @@ impl Game for World {
             bytes: include_bytes!("../assets/crypt.map"),
         },
         AssetFile {
+            name: "fen.map",
+            bytes: include_bytes!("../assets/fen.map"),
+        },
+        AssetFile {
+            name: "abbey.map",
+            bytes: include_bytes!("../assets/abbey.map"),
+        },
+        AssetFile {
+            name: "barrow.map",
+            bytes: include_bytes!("../assets/barrow.map"),
+        },
+        AssetFile {
             name: "stage.map",
             bytes: include_bytes!("../assets/stage.map"),
         },
@@ -901,6 +988,26 @@ impl Game for World {
     /// spells.
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         view::draw(self, seat as usize, d);
+    }
+
+    // The run is kept as the team comes into the fen, the second act.
+    fn saves(event: &Event) -> bool {
+        matches!(event, Event::WentOn { chapter } if *chapter == chapters::FEN)
+    }
+
+    fn save(&self) -> Option<Save> {
+        Some(Save::of(&self.kept.clone().unwrap_or_default()))
+    }
+
+    fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<Self, String> {
+        let kept: saving::Kept = save.read()?;
+        Ok(saving::load(World::new(seed, tuning), &kept))
+    }
+
+    const SLOTS: u32 = 3;
+
+    fn summary(&self) -> Option<String> {
+        Some(self.kept.clone().unwrap_or_default().summary())
     }
 
     fn draw_cursor(&self, seat: u32, pointer: Option<(i32, i32)>, d: &mut DrawList) {
@@ -967,6 +1074,23 @@ impl Game for World {
             // Only the one it draws on hears the bow creak.
             Event::Drew { on } if on == seat => Some("bow_draw"),
             Event::Loosed => Some("loose"),
+            Event::WitchRose => Some("witch_rose"),
+            Event::Planted => Some("planted"),
+            Event::DollThrown { on } if on == seat => Some("doll_thrown"),
+            Event::Pinned { .. } => Some("pinned"),
+            Event::Drumming => Some("drumming"),
+            Event::Drummed { .. } => Some("bog_rose"),
+            Event::WitchDown => Some("witch_down"),
+            Event::KingRose => Some("king_rose"),
+            Event::SweepRaised { on } if on == seat => Some("sweep_raised"),
+            Event::Swept => Some("swept"),
+            Event::StampRaised => Some("slam_raised"),
+            Event::Stamped => Some("slam"),
+            Event::StoneBroken => Some("stone_broken"),
+            Event::KingRisen => Some("king_risen"),
+            Event::KingAtBay => Some("king_at_bay"),
+            Event::Summoned => Some("summoned"),
+            Event::KingDown => Some("king_down"),
             Event::Joined { heard: true, .. } | Event::Watching { .. } => Some("joined"),
             Event::Left { .. } => Some("left"),
             _ => None,
@@ -1052,6 +1176,17 @@ impl Game for World {
         }
         if self.zombies.iter().filter(|z| z.kind == Kind::Butcher).count() > 1 {
             return Err("two butchers".to_string());
+        }
+        if self.dolls.len() > witch::MOST_DOLLS {
+            return Err(format!("{} dolls in the air", self.dolls.len()));
+        }
+        for kind in [Kind::Witch, Kind::King] {
+            if self.zombies.iter().filter(|z| z.kind == kind).count() > 1 {
+                return Err(format!("two of {kind:?}"));
+            }
+        }
+        if self.seats.iter().any(|seat| seat.fourth && !chapters::in_act_two(self)) {
+            return Err("a fourth slot before the second act".to_string());
         }
         if self.gases.len() > undead::MOST_GASES || self.arrows.len() > undead::MOST_ARROWS {
             return Err(format!(

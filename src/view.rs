@@ -6,7 +6,7 @@
 
 use engine::prelude::*;
 
-use crate::picks::{self, Choice, PANELS, SLOT_BOXES, Upgrade};
+use crate::picks::{self, Choice, PANELS, Upgrade};
 use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
 use crate::zombies::Lunge;
@@ -93,6 +93,12 @@ pub const HEART_GONE: Color = Color::hex(0x3e3d57);
 pub const DIM: Color = Color::hex(0x636381);
 /// A faded wraith's eyes, a faint pale green over the dark.
 pub const WRAITH_EYES: Color = Color::hex(0x5a6a3a);
+
+/// The witch doctor's bog green and the king's grave gold, for their names
+/// and health; a standing stone's light while it stands.
+pub const WITCH: Color = Color::hex(0x9ec23a);
+pub const KING: Color = Color::hex(0xe0b84a);
+pub const STONE_LIT: Color = Color::hex(0x9ab8ff);
 
 /// The butcher's blood red, for its name and its health.
 pub const BUTCHER: Color = Color::hex(0xd8402a);
@@ -407,6 +413,18 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 };
                 let sprite = zombie.kind.sprite();
                 let at = zombie_drawn_at(zombie, lunge);
+                // A bog dead rising is ripples in the water, then itself.
+                let rise = world.tuning.zombie.witchcraft.rise;
+                if zombie.rise > 0 {
+                    let t = 1.0 - zombie.rise as f32 / rise.max(1) as f32;
+                    let reach = 3.0 + 6.0 * t;
+                    d.stroke(&crate::fx::ring(zombie.feet(), reach, reach * 0.5, 14), 1.0, WITCH)
+                        .closed()
+                        .tag("rising", zombie.id);
+                    if zombie.rise * 2 > rise {
+                        continue;
+                    }
+                }
                 // A wraith shown is drawn as any other; faded, only its eyes
                 // show, faintly, so it can be followed.
                 if zombie.kind == crate::Kind::Wraith {
@@ -853,7 +871,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             waves.wave + 1,
             seconds(waves.timer)
         ),
+        Phase::Wave if waves.last && world.chapter == chapters::BARROW => {
+            format!("WAVE {}  BARROW KING", waves.wave)
+        }
         Phase::Wave if waves.last => format!("WAVE {}  THE LICH", waves.wave),
+        Phase::Wave if waves.boss && world.chapter == chapters::FEN => {
+            format!("WAVE {}  WITCH DOCTOR", waves.wave)
+        }
         Phase::Wave if waves.boss => format!("WAVE {}  THE BUTCHER", waves.wave),
         Phase::Wave => {
             let left = waves.to_come as usize + world.zombies.len();
@@ -941,6 +965,37 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             .tag("lich_bar", 2);
         below = 22.0;
     }
+    // The witch doctor's and the king's, the same way.
+    let bosses = [
+        (crate::witch::witch(world), "WITCH", WITCH),
+        (crate::king::king(world), "KING", KING),
+    ];
+    for (boss, name, color) in bosses {
+        let Some(boss) = boss else {
+            continue;
+        };
+        let most = boss.full.max(1);
+        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
+        d.rect(
+            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
+            INK,
+        )
+        .tag("boss_bar", 1);
+        d.text(vec2(bar.x - 8.0 * name.len() as f32 - 8.0, 13.0), name, color)
+            .tag("boss_bar", 0);
+        let left = (bar.w * boss.health.min(most) as f32 / most as f32).ceil();
+        d.rect(Rect::new(bar.x, bar.y, left, bar.h), color)
+            .tag("boss_bar", 2);
+        // The king's stones, a pip each, lit till broken.
+        if boss.kind == crate::Kind::King {
+            for (index, stone) in world.stones.iter().enumerate() {
+                let pip = Rect::new(bar.x + bar.w + 4.0 + 5.0 * index as f32, bar.y, 3.0, 5.0);
+                let lit = if stone.broken { DIM } else { STONE_LIT };
+                d.rect(pip, lit).tag("stone_pip", index as u32);
+            }
+        }
+        below = 22.0;
+    }
     // The butcher's, the same way, in its blood red.
     if let Some(butcher) = crate::butcher::butcher(world) {
         let most = crate::butcher::health_for(world).max(1);
@@ -978,7 +1033,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     // The spell of each slot over the bar of keys, in its glow, each filling as
     // it comes back.
     if own.in_play() {
-        for slot in 0..SLOTS {
+        for slot in 0..own.open() {
             let spell = own.slots[slot].spell;
             let glow = fx::colors_of(spell)[1];
             let wait = own.slots[slot].wait_of(&world.tuning);
@@ -1046,6 +1101,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         centered(d, 72.0, "THIS WAVE ENDS".to_string(), 1, BONE);
     } else {
         match waves.phase {
+            Phase::Wave
+                if waves.last && world.chapter == chapters::BARROW && waves.in_phase < 150 =>
+            {
+                centered(d, 52.0, "THE BARROW KING".to_string(), 2, KING);
+                centered(d, 76.0, "BREAK ITS STONES WHEN IT RISES".to_string(), 1, BONE);
+            }
             Phase::Wave if waves.last && waves.in_phase < 150 => {
                 centered(d, 52.0, "THE LICH RISES".to_string(), 2, LICH);
                 centered(
@@ -1055,6 +1116,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                     1,
                     BONE,
                 );
+            }
+            Phase::Wave
+                if waves.boss && world.chapter == chapters::FEN && waves.in_phase < 150 =>
+            {
+                centered(d, 52.0, "THE WITCH DOCTOR".to_string(), 2, WITCH);
+                centered(d, 76.0, "BREAK ITS TOTEMS".to_string(), 1, BONE);
             }
             Phase::Wave if waves.boss && waves.in_phase < 150 => {
                 centered(d, 52.0, "THE BUTCHER".to_string(), 2, BUTCHER);
@@ -1089,6 +1156,25 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 76.0, format!("AGAIN IN {again}"), 1, BONE);
                 tallies(world, 96.0, d);
             }
+            // The lich's dawn is the run's middle when it has a second act.
+            Phase::Dawn if world.chapter == chapters::CRYPT && chapters::act_two(world) => {
+                centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
+                if waves.in_phase > 120 {
+                    centered(d, 80.0, "BUT THE DEAD STILL WALK".to_string(), 1, HEART);
+                }
+                let on = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("ON TO THE FEN IN {on}"), 1, BONE);
+                tallies(world, 120.0, d);
+            }
+            Phase::Dawn if world.chapter == chapters::BARROW => {
+                centered(d, 40.0, "THE TRUE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE BARROW KING IS DOWN".to_string(), 1, BONE);
+                centered(d, 76.0, format!("{} WAVES HELD", waves.wave), 1, BONE);
+                let again = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
+                tallies(world, 120.0, d);
+            }
             Phase::Dawn => {
                 centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
                 centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
@@ -1117,7 +1203,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
 
     // Each button is named for the spell in its slot.
     let mut hints = vec![Hint::key("WASD", "walk"), Hint::key(buttons::SHIFT, "dash")];
-    for (button, slot) in BUTTONS.into_iter().zip(&own.slots) {
+    for (button, slot) in BUTTONS.into_iter().zip(&own.slots[..own.open()]) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     BAR.draw(&with_ultimate(hints, own.ultimate), d);
@@ -1131,8 +1217,13 @@ pub fn with_ultimate(hints: Vec<Hint>, ultimate: Option<crate::Spell>) -> Vec<Hi
     let Some(spell) = ultimate else {
         return BAR.fit(hints);
     };
+    // Every slot's button the hints name, three or, in the second act, four.
+    let named: Vec<&str> = BUTTONS
+        .into_iter()
+        .filter(|button| hints.iter().any(|hint| hint.key == Some(*button)))
+        .collect();
     let keeps_slots = |fitted: &[Hint]| {
-        BUTTONS
+        named
             .iter()
             .all(|button| fitted.iter().any(|hint| hint.key == Some(*button)))
     };
@@ -1175,7 +1266,7 @@ fn dash_bar(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
 pub const ULTIMATE_KEY: &str = "X";
 
 /// Where the ultimate's square stands: apart from the three, larger.
-pub const ULTIMATE_SQUARE: Rect = Rect::new(56.0, 152.0, 14.0, 14.0);
+pub const ULTIMATE_SQUARE: Rect = Rect::new(70.0, 152.0, 14.0, 14.0);
 
 /// The seat's ultimate: a square in its glow that fills as it comes back,
 /// and once ready, a ring round it that pulses.
@@ -1333,6 +1424,8 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
         "THE FARM IS HELD: AN ULTIMATE".to_string()
     } else if card.of_masteries() {
         "THE BUTCHER IS DOWN: MASTER IT".to_string()
+    } else if card.fourth {
+        "A FOURTH SLOT: ITS SPELL, ON 1".to_string()
     } else if owed > 1 {
         format!("PICK ONE  ({owed} TO PICK)")
     } else {
@@ -1350,7 +1443,7 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
                 (
                     upgrade.says(),
                     fx::colors_of(held.spell),
-                    Some(["LMB", "RMB", "SPC"][slot as usize % SLOTS]),
+                    Some(["LMB", "RMB", "SPC", "1"][slot as usize % SLOTS]),
                     held.spell.name(),
                     held.rank(upgrade),
                     most,
@@ -1429,14 +1522,19 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
 /// with its button, the spell it holds, and the ranks that would stay.
 fn slot_boxes(world: &World, seat: usize, spell: crate::Spell, d: &mut DrawList) {
     let own = &world.seats[seat];
-    for (index, (slot, at)) in own.slots.iter().zip(SLOT_BOXES).enumerate() {
+    let open = own.open();
+    for (index, (slot, at)) in own.slots[..open]
+        .iter()
+        .zip(picks::slot_boxes(open).iter().copied())
+        .enumerate()
+    {
         let index = index as u32;
         let glow = fx::colors_of(slot.spell);
         d.rect(at, INK.with_alpha(235)).tag("slot_box", index);
         d.rect_outline(at, glow[0]).tag("slot_box", index);
         d.text(
             vec2(at.x + 3.0, at.y + 3.0),
-            ["LMB", "RMB", "SPC"][index as usize],
+            ["LMB", "RMB", "SPC", "1"][index as usize],
             DIM,
         )
         .tag("card_text", index);
@@ -1481,7 +1579,10 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
         let lit = match picks::panel_at(pointer, count) {
             Some(index) => Some((PANELS[index], index)),
             None if chosen.is_some() => {
-                picks::slot_box_at(pointer).map(|index| (SLOT_BOXES[index], index))
+                {
+                let open = world.seats[seat].open();
+                picks::slot_box_at(pointer, open).map(|index| (picks::slot_boxes(open)[index], index))
+            }
             }
             None => None,
         };

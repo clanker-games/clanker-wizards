@@ -352,6 +352,20 @@ fn four_wizards_against_the_butcher_end_on_the_world_sim_gives() {
 }
 
 #[test]
+fn four_wizards_against_the_witch_doctor_end_on_the_world_sim_gives() {
+    // Totems, dolls and pins, wading in water, under rollback.
+    let state = four_on("witch", 900);
+    assert!(state.waves.downed > 0 || state.waves.witch_down, "{:?}", state.waves);
+}
+
+#[test]
+fn four_wizards_against_the_barrow_king_end_on_the_world_sim_gives() {
+    // Its sweeps and stamps, its stones, its wraiths and the dark at bay.
+    let state = four_on("king_risen", 900);
+    assert!(!state.stones.is_empty());
+}
+
+#[test]
 fn four_wizards_against_the_three_new_undead_end_on_the_world_sim_gives() {
     // Gas, arrows and wraiths drifting through walls under rollback.
     let state = four_on("new_undead", 900);
@@ -488,10 +502,10 @@ fn four_wizards_going_on_through_the_way_end_on_the_world_sim_gives() {
 }
 
 #[test]
-fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
-    // The lich falls half a second in, the dawn comes, and the run starts
-    // again at the farm, its map loaded again and its first wave coming in,
-    // with four wizards walking and casting through all of it.
+fn a_dawn_that_goes_on_into_the_fen_ends_on_the_world_sim_gives() {
+    // The lich falls half a second in, the dawn comes, and the team goes on
+    // into the fen, its map loaded and the run kept, with four wizards
+    // walking and casting through all of it.
     let mut tuning = Tuning {
         start: "dawn".into(),
         ..Tuning::default()
@@ -526,9 +540,11 @@ fn a_dawn_that_starts_the_run_again_ends_on_the_world_sim_gives() {
         "chapter {}, wave {} {:?}, runs won {}",
         state.chapter, state.waves.wave, state.waves.phase, state.waves.won
     );
-    assert_eq!(state.chapter, 0, "the run started again at the farm");
+    assert_eq!(state.chapter, wizards::chapters::FEN, "the team went on to the fen");
+    assert!(state.kept.is_some(), "the run is kept");
     assert!(state.waves.won > 0, "{:?}", state.waves);
-    assert_eq!(state.waves.wave, 1, "the new run's first wave");
+    let fen = wizards::codex::lich_wave(&tuning) + 1;
+    assert_eq!(state.waves.wave, fen, "the fen's first wave");
     assert_eq!(state.waves.phase, wizards::Phase::Wave);
     // The lich fell well inside the frames stepped again, not on the first.
     let mut world = World::new(1, tuning.clone());

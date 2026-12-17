@@ -123,7 +123,7 @@ fn a_click_takes_a_panel_and_its_number_changes() {
     let mut world = quiet(1);
     // Only Power on the firebolt can be dealt, so the card is that and no more.
     world.tuning.upgrades.only(Upgrade::Power);
-    world.seats[0].slots = [Slot::of(Spell::Firebolt); 3];
+    world.seats[0].slots = [Slot::of(Spell::Firebolt); wizards::SLOTS];
     hold_a_wave(&mut world, 1);
     let dealt = choices(&world, 0);
     assert_eq!(dealt.len(), 3);
@@ -194,7 +194,7 @@ fn quick_hands_shortens_the_wait_and_reach_widens_the_burst() {
 fn a_rank_never_passes_its_most() {
     let mut world = quiet(2);
     world.tuning.upgrades.only(Upgrade::QuickHands);
-    world.seats[0].slots = [Slot::of(Spell::Firebolt); 3];
+    world.seats[0].slots = [Slot::of(Spell::Firebolt); wizards::SLOTS];
     let most = world.tuning.upgrades.quick_hands.most as u32;
     // Every pick there is: three slots, each to its most of Quick hands.
     for _ in 0..3 * most + 2 {
@@ -203,7 +203,7 @@ fn a_rank_never_passes_its_most() {
             click(&mut world, 0, 1, 0);
         }
     }
-    for slot in world.seats[0].slots {
+    for slot in &world.seats[0].slots[..world.seats[0].open()] {
         assert_eq!(slot.rank(Upgrade::QuickHands) as u32, most);
     }
     // With nothing left to deal, what is owed is made empty: no card, no hold.

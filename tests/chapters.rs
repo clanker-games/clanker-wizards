@@ -314,6 +314,77 @@ fn every_chapter_s_map_lets_its_zombies_reach_its_starts() {
     }
 }
 
+/// From every gate a body two cells wide reaches the starts and every room
+/// of the map with ground of its own: two of the dead going through one
+/// gap one cell wide push each other into its sides and stand there, as a
+/// bloater and a spitter did in the abbey's cloister till its arcade was
+/// widened. A two-by-two square of open cells is a place for such a body;
+/// two such places are joined if they are side by side.
+#[test]
+fn every_chapter_s_map_lets_two_of_the_dead_through_together() {
+    let mut world = World::new(1, Tuning::default());
+    for chapter in 0..chapters::CHAPTERS.len() as u32 {
+        world.chapter = chapter;
+        chapters::load(&mut world);
+        let name = chapters::chapter(&world).name;
+        let map = &world.map;
+        let (cols, rows) = (map.width() as i32, map.height() as i32);
+        let open = |col: i32, row: i32| {
+            (0..cols).contains(&col)
+                && (0..rows).contains(&row)
+                && !map.is_solid(Cell::new(col as u32, row as u32))
+        };
+        let place = |col: i32, row: i32| {
+            open(col, row) && open(col + 1, row) && open(col, row + 1) && open(col + 1, row + 1)
+        };
+        // The places a body two wide reaches from the starts.
+        let mut reached = vec![false; (cols * rows) as usize];
+        let mut queue: Vec<(i32, i32)> = Vec::new();
+        for start in map.spawns_of("start") {
+            let (col, row) = (start.col as i32, start.row as i32);
+            for (dc, dr) in [(0, 0), (-1, 0), (0, -1), (-1, -1)] {
+                if place(col + dc, row + dr) && !reached[((row + dr) * cols + col + dc) as usize] {
+                    reached[((row + dr) * cols + col + dc) as usize] = true;
+                    queue.push((col + dc, row + dr));
+                }
+            }
+        }
+        while let Some((col, row)) = queue.pop() {
+            for (dc, dr) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (c, r) = (col + dc, row + dr);
+                if place(c, r) && !reached[(r * cols + c) as usize] {
+                    reached[(r * cols + c) as usize] = true;
+                    queue.push((c, r));
+                }
+            }
+        }
+        let covered = |col: i32, row: i32| {
+            [(0, 0), (-1, 0), (0, -1), (-1, -1)].iter().any(|(dc, dr)| {
+                let (c, r) = (col + dc, row + dr);
+                (0..cols).contains(&c) && (0..rows).contains(&r) && reached[(r * cols + c) as usize]
+            })
+        };
+        // Every gate's cell, or the one inside it, is reached.
+        for gate in map.spawns_of("gate") {
+            let (col, row) = (gate.col as i32, gate.row as i32);
+            let inside = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
+            assert!(
+                inside.iter().any(|(dc, dr)| covered(col + dc, row + dr)),
+                "{name}: from gate {gate}, two cannot pass together"
+            );
+        }
+        // Every place two wide is reached: no room is behind a gap of one.
+        for row in 0..rows {
+            for col in 0..cols {
+                assert!(
+                    !place(col, row) || reached[(row * cols + col) as usize],
+                    "{name}: the room at {col},{row} is behind a gap one cell wide"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn the_keep_s_yard_is_lit_by_braziers() {
     let mut world = World::new(1, Tuning::default());

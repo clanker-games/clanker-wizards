@@ -2,6 +2,33 @@
 
 ## Status
 
+- Built, not yet played in a window nor heard (2026-12-16, "build as
+  written", design.md, The second act): the lich's dawn goes on into a
+  second act of three chapters, each a map of its own drawn for it: the
+  fen (morning; black water that slows all but the bog dead, boardwalks
+  between islands; ends in the witch doctor, who plants totems that heal,
+  throws dolls that pin, and drums up the bog dead), the abbey (dusk; a
+  burned nave, a cloister round a garth, a graveyard) and the barrow
+  (dark; a round chamber of six standing stones and a throne; the barrow
+  king, who sweeps from its throne, then risen is armored till a wizard
+  stands by each stone, then at bay calls wraiths as the dark comes down).
+  The bog dead from wave 16, the grave knights from 24. A fourth slot on
+  the digit 1, its spell dealt in the fen's first breather. The witch
+  doctor's fall masters both ways of each ultimate. The run is kept as the
+  team comes into the fen, loaded from the title screen's three slots; a
+  match neither writes nor loads one yet (docs/for-the-engine-saves.md).
+  Deep in the second act the kinds' shares came to more than a wave, so
+  walkers keep a tenth of each (`[waves] walkers_least`). The bots cut the
+  abbey's cloister and graveyard to two-cell gaps: a bloater and a spitter
+  stood for an hour in a one-cell gap, pushing each other into its
+  pillars, and `tests/chapters.rs` now holds every map to it. Tests in
+  `tests/act_two.rs`, and the witch and the king under rollback. Four bots,
+  seeds 1 to 5 (`through_the_second_act`): one fell to the lich, one in the
+  barrow's first wave, three reached the barrow king and fell to its
+  surges, keeping the passage they came in by and never pressing it. The
+  king's health (40 walkers') and its surges are for the owner's playtest;
+  so is whether 27 waves are too long a night. The fourth slot has no
+  pad or touch button: the engine's to give, with E for the ultimate.
 - Built, not yet played in a window nor heard (2026-12-16, asked by the
   owner after three of them lost to the lich twice): the lich's wave in
   surges, a push of a fifth of a wave as it rises and then 12% of one

@@ -18,7 +18,7 @@
 //! that a bot holds the first wave.
 
 use engine::prelude::*;
-use wizards::picks::{PANELS, SLOT_BOXES};
+use wizards::picks::PANELS;
 use wizards::view::{CANVAS_H, CANVAS_W, camera_of};
 use wizards::{Event, Phase, SEATS, Slot, Spell, Tuning, World};
 
@@ -123,13 +123,13 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             // the fewest ranks.
             let ranks =
                 |slot: usize| -> u32 { here.slots[slot].ranks.iter().map(|&r| u32::from(r)).sum() };
-            let slot = (0..here.slots.len())
+            let slot = (0..here.open())
                 .min_by_key(|&slot| {
                     let other = here.slots[slot].spell.shape() != spell.shape();
                     (other, ranks(slot), slot)
                 })
                 .unwrap_or(0);
-            let at = SLOT_BOXES[slot].center();
+            let at = wizards::picks::slot_boxes(here.open())[slot].center();
             input.pointer = Some((at.x as i32, at.y as i32));
             input.mouse_left = pressing;
         } else {
@@ -205,6 +205,21 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         .find(|bile| bile.to.distance(me) < splash + 8.0)
         .map(|bile| bile.to);
 
+    // A doll coming down where it stands: step out of where it lands.
+    let doll_reach = world.tuning.zombie.witchcraft.doll_reach;
+    let doll = (world.dolls.iter())
+        .find(|doll| doll.to.distance(me) < doll_reach + 8.0)
+        .map(|doll| doll.to);
+    // The king risen with stones unbroken: the lowest seat up goes to the
+    // nearest, as a team that reads the banner would send one.
+    let king_risen = wizards::king::king(world)
+        .is_some_and(|king| wizards::king::reign(king) != wizards::king::Reign::Throne);
+    let lowest = world.up().next().map(|(up, _)| up) == Some(seat);
+    let stone = (world.stones.iter())
+        .filter(|stone| !stone.broken)
+        .map(|stone| stone.pos)
+        .min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)))
+        .filter(|_| king_risen && lowest);
     // Gas where it stands, or the butcher's fists raised over it: step away.
     let gas = world.tuning.zombie.gas.reach;
     let gassed = (world.gases.iter())
@@ -233,8 +248,12 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         want = goal + vec2(0.0, 2.0) - me;
     } else if let Some(side) = hex_dodge(world, me).filter(|_| dodging()) {
         want = side;
-    } else if let Some(at) = slamming.or(gassed).filter(|_| dodging()) {
+    } else if let Some(at) = slamming.or(gassed).or(doll).filter(|_| dodging()) {
         want = me - at;
+    } else if let Some(at) = stone {
+        if at.distance(me) > 6.0 {
+            want = at + vec2(0.0, 4.0) - me;
+        }
     } else if let Some(at) = bile {
         want = out_of_ring(world, me, at);
     } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
@@ -300,9 +319,10 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let camera = camera_of(world, seat);
         let on = at - camera;
         input.pointer = Some(on_canvas(on));
-        let mut press = [far < 150.0, far < 120.0, danger < 40.0];
+        let mut press = [far < 150.0, far < 120.0, danger < 40.0, far < 130.0];
+        press[3] &= here.fourth;
         let spells = &world.tuning.spells;
-        for (slot, held) in press.iter_mut().enumerate() {
+        for (slot, held) in press.iter_mut().enumerate().take(here.open()) {
             match here.slots[slot].spell {
                 // A ward is for when they come close; a blink only to get
                 // out of a crowd, done below.
@@ -321,17 +341,18 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             }
         }
         // Hemmed in: blink away from the push of the crowd.
-        let blink = (0..here.slots.len())
+        let blink = (0..here.open())
             .find(|&slot| here.slots[slot].spell == Spell::Blink && wizard.waits[slot] == 0);
         if let Some(slot) = blink.filter(|_| danger < 20.0 && away.length() > 0.05) {
             let to = me + away.normalized() * 64.0 + wizards::wizards::HAND - camera;
             input.pointer = Some(on_canvas(to));
-            press = [false; 3];
+            press = [false; 4];
             press[slot] = true;
         }
         input.mouse_left = press[0];
         input.mouse_right = press[1];
         input.a = press[2];
+        input.digit_1 = press[3];
         // The ultimate, once ready, when a crowd is close or one is on it:
         // a press, so it lets go of the button the step after.
         let close = world
@@ -973,4 +994,86 @@ fn a_whole_run_of_four_bots_reaches_the_dawn_with_every_step_checked() {
     let run = engine::prelude::Run::<World>::new(1, Tuning::default(), script);
     let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
     assert!(frame.is_some(), "four bots did not reach the dawn");
+}
+
+/// Four bots with picks from the farm on through the second act, seed 1 (or
+/// `SEED`), printing where the run ends: the true dawn, or the wave it fell
+/// in. `cargo test --release --test balance through_the_second_act --
+/// --ignored --nocapture`.
+#[test]
+#[ignore]
+fn through_the_second_act() {
+    let seed = std::env::var("SEED").ok().and_then(|seed| seed.parse().ok()).unwrap_or(1);
+    let seats = std::env::var("SEATS").ok().and_then(|seats| seats.parse().ok()).unwrap_or(4);
+    let mut world = World::new(seed, Tuning::default());
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: 977 ^ (seat as u32 * 7919 + seed as u32),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let mut chapter = 0;
+    let most = std::env::var("MINUTES").ok().and_then(|m| m.parse::<u32>().ok()).map_or(MOST_STEPS * 3, |m| m * 3600);
+    for step in 0..most {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| {
+                if seat < seats {
+                    think(&world, seat, &mut bots[seat], true)
+                } else {
+                    Input::AWAY
+                }
+            })
+            .collect();
+        world.step_players(&inputs, &mut events);
+        if std::env::var("WATCH").is_ok() && world.waves.phase == Phase::Way && step % 120 == 0 {
+            let wizard = &world.seats[0].wizard;
+            println!(
+                "  way: seat 0 at {:?} input {:?} pinned {} reading {}",
+                wizard.center(),
+                inputs[0],
+                wizard.pinned,
+                world.seats[0].codex.open
+            );
+        }
+        if std::env::var("WATCH").is_ok() && world.chapter >= wizards::chapters::BARROW && step % 300 == 0 {
+            let mut kinds = std::collections::BTreeMap::new();
+            for zombie in &world.zombies {
+                *kinds.entry(format!("{:?}", zombie.kind)).or_insert(0) += 1;
+            }
+            let up: Vec<String> = world
+                .up()
+                .map(|(seat, wizard)| format!("{seat}:{}@{:.0},{:.0}", wizard.hearts, wizard.center().x, wizard.center().y))
+                .collect();
+            let king = wizards::king::king(&world).map(|king| {
+                let broken = world.stones.iter().filter(|stone| stone.broken).count();
+                format!("king {}/{} {:?} stones {broken}/{}", king.health, king.full, wizards::king::reign(king), world.stones.len())
+            });
+            println!("  {:?} {} to come {} {king:?} up {up:?}", world.waves.phase, world.waves.to_come, world.zombies.len());
+        }
+        events.clear();
+        if world.chapter != chapter {
+            chapter = world.chapter;
+            println!("  {:>5.1} min  into {}  wave {}", step as f32 / 3600.0, wizards::chapters::chapter(&world).name, world.waves.wave);
+        }
+        if world.waves.phase == Phase::Fallen {
+            println!("fell in wave {} at {:.1} min", world.waves.wave, step as f32 / 3600.0);
+            return;
+        }
+        if world.waves.ended >= 1 {
+            println!("the true dawn, wave {}, at {:.1} min", world.waves.wave, step as f32 / 3600.0);
+            return;
+        }
+    }
+    println!(
+        "still going at wave {} {:?}, {} to come",
+        world.waves.wave, world.waves.phase, world.waves.to_come
+    );
+    for zombie in &world.zombies {
+        let cell = world.map.cell_at(zombie.body.center());
+        println!("  {:?} at {:?} {cell:?}", zombie.kind, zombie.body.center());
+    }
+    for (seat, wizard) in world.up() {
+        println!("  seat {seat} at {:?}", wizard.center());
+    }
 }

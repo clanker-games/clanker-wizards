@@ -1649,3 +1649,314 @@ attack = 0.01
 decay = 0.12
 seconds = 0.35
 level = 0.6
+
+# The witch doctor rises out of the fen: a cackle over a wet surge.
+[witch_rose]
+energy = -21.0
+seed = 81
+
+[[witch_rose.layer]]         # the water giving it up
+kind = "noise"
+filter = "low"
+hz = [900, 200]
+sweep = 0.8
+rise = 0.1
+decay = 0.5
+seconds = 1.1
+
+[[witch_rose.layer]]         # the cackle
+kind = "grains"
+at = 0.3
+count = 14
+over = 0.9
+hz = [600, 1400]
+q = 10.0
+decay = 0.03
+each = [0.5, 1.0]
+level = 1.2
+
+# A totem driven into the ground: a knock of wood, and bones rattling.
+[planted]
+energy = -27.0
+seed = 82
+vary = 1.0
+
+[[planted.layer]]            # the knock
+kind = "thump"
+hz = [220, 120]
+decay = 0.05
+seconds = 0.2
+
+[[planted.layer]]            # the bones on it
+kind = "grains"
+at = 0.04
+count = 10
+over = 0.35
+hz = [1500, 3000]
+q = 6.0
+decay = 0.004
+each = [0.2, 0.5]
+level = 0.8
+
+# A doll thrown at you: a whirl through the air, heard by the one it means.
+[doll_thrown]
+energy = -29.0
+seed = 83
+vary = 1.0
+
+[[doll_thrown.layer]]        # the whirl
+kind = "noise"
+filter = "band"
+hz = [700, 1600]
+sweep = 0.6
+glide = "line"
+q = 3.0
+rise = 0.2
+decay = 0.3
+seconds = 0.7
+
+# A doll lands and pins: a dry hiss and a twang of something holding.
+[pinned]
+energy = -26.0
+seed = 84
+vary = 1.0
+
+[[pinned.layer]]             # the hiss
+kind = "noise"
+filter = "high"
+hz = [3000, 1500]
+sweep = 0.2
+decay = 0.12
+seconds = 0.35
+
+[[pinned.layer]]             # the hold
+kind = "modes"
+hz = 140
+modes = [[1.0, 1.0, 0.3], [1.5, 0.5, 0.2]]
+seconds = 0.6
+
+# The witch beats its drum: three deep beats.
+[drumming]
+energy = -22.0
+seed = 85
+
+[[drumming.layer]]
+kind = "thump"
+hz = [110, 60]
+decay = 0.1
+seconds = 0.3
+
+[[drumming.layer]]
+kind = "thump"
+at = 0.35
+hz = [110, 60]
+decay = 0.1
+seconds = 0.3
+
+[[drumming.layer]]
+kind = "thump"
+at = 0.7
+hz = [120, 55]
+decay = 0.15
+seconds = 0.4
+
+# The bog gives up its dead: water heaving, and a groan.
+[bog_rose]
+energy = -22.0
+seed = 86
+
+[[bog_rose.layer]]           # the water
+kind = "noise"
+filter = "low"
+hz = [700, 150]
+sweep = 1.0
+rise = 0.2
+decay = 0.6
+seconds = 1.3
+
+[[bog_rose.layer]]           # the groan
+kind = "noise"
+filter = "band"
+hz = [240, 150]
+sweep = 1.0
+glide = "line"
+q = 6.0
+rise = 0.3
+decay = 0.5
+seconds = 1.2
+level = 0.8
+
+# The witch doctor falls: a shriek that sinks into the water.
+[witch_down]
+energy = -19.0
+seed = 87
+
+[[witch_down.layer]]         # the shriek
+kind = "noise"
+filter = "band"
+hz = [1800, 300]
+sweep = 1.2
+glide = "line"
+q = 5.0
+decay = 0.8
+seconds = 1.4
+
+[[witch_down.layer]]         # the splash
+kind = "noise"
+filter = "low"
+at = 0.8
+hz = [1200, 200]
+sweep = 0.4
+decay = 0.3
+seconds = 0.6
+
+# The barrow king rises: stone grinding, a deep horn of a voice.
+[king_rose]
+energy = -18.0
+seed = 88
+
+[[king_rose.layer]]          # the stone
+kind = "noise"
+filter = "low"
+hz = [300, 120]
+sweep = 1.5
+rise = 0.4
+decay = 0.8
+seconds = 2.0
+
+[[king_rose.layer]]          # the voice
+kind = "modes"
+at = 0.4
+hz = 62
+modes = [[1.0, 1.0, 1.4], [2.0, 0.5, 1.1], [3.01, 0.25, 0.8]]
+seconds = 1.8
+
+# Its sword raised at you: a ring of steel drawn up, for the one it means.
+[sweep_raised]
+energy = -27.0
+seed = 89
+vary = 1.0
+
+[[sweep_raised.layer]]
+kind = "modes"
+hz = 520
+modes = [[1.0, 1.0, 0.5], [2.76, 0.4, 0.3]]
+seconds = 0.7
+
+# The sword falls: a whoosh and a heavy cut.
+[swept]
+energy = -23.0
+seed = 90
+vary = 1.0
+
+[[swept.layer]]              # the whoosh
+kind = "noise"
+filter = "band"
+hz = [400, 1800]
+sweep = 0.25
+glide = "line"
+q = 2.0
+rise = 0.1
+decay = 0.15
+seconds = 0.4
+
+[[swept.layer]]              # the blow
+kind = "thump"
+at = 0.2
+hz = [140, 60]
+decay = 0.08
+seconds = 0.3
+
+# A standing stone breaks: a crack and a falling of rubble.
+[stone_broken]
+energy = -21.0
+seed = 91
+
+[[stone_broken.layer]]       # the crack
+kind = "noise"
+filter = "high"
+hz = [2500, 800]
+sweep = 0.1
+decay = 0.08
+seconds = 0.3
+
+[[stone_broken.layer]]       # the rubble
+kind = "grains"
+at = 0.05
+count = 24
+over = 0.8
+hz = [300, 1200]
+q = 3.0
+decay = 0.01
+each = [0.3, 0.8]
+
+# The king rises from its throne: a roar and stone shifting.
+[king_risen]
+energy = -18.0
+seed = 92
+
+[[king_risen.layer]]         # the roar
+kind = "noise"
+filter = "band"
+hz = [160, 90]
+sweep = 1.4
+glide = "line"
+q = 3.0
+rise = 0.3
+decay = 0.7
+seconds = 1.8
+
+[[king_risen.layer]]         # the stone
+kind = "thump"
+at = 0.5
+hz = [70, 35]
+decay = 0.3
+seconds = 0.8
+
+# At bay: the lights go out with a long cold breath.
+[king_at_bay]
+energy = -20.0
+seed = 93
+
+[[king_at_bay.layer]]
+kind = "noise"
+filter = "band"
+hz = [600, 120]
+sweep = 2.0
+glide = "line"
+q = 2.0
+rise = 0.5
+decay = 1.2
+seconds = 2.4
+
+# It calls the wraiths: a choir of thin wails.
+[summoned]
+energy = -25.0
+seed = 94
+vary = 1.0
+
+[[summoned.layer]]
+kind = "modes"
+hz = 440
+modes = [[1.0, 1.0, 0.9], [1.19, 0.7, 0.8], [1.5, 0.5, 0.7]]
+seconds = 1.2
+
+# The barrow king falls: a great crash, and a long ringing quiet.
+[king_down]
+energy = -16.0
+seed = 95
+
+[[king_down.layer]]          # the crash
+kind = "noise"
+filter = "low"
+hz = [1200, 100]
+sweep = 1.0
+decay = 0.6
+seconds = 1.5
+
+[[king_down.layer]]          # the ring after
+kind = "modes"
+at = 0.4
+hz = 196
+modes = [[1.0, 1.0, 3.0], [2.0, 0.4, 2.5], [3.0, 0.2, 2.0]]
+seconds = 3.0

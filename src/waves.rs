@@ -65,7 +65,11 @@ pub struct Waves {
     /// Whether the wave on now, or last, is the lich's, the run's last.
     #[serde(default)]
     pub last: bool,
-    /// Runs won, over the whole game.
+    /// Runs won to the true dawn, the barrow king down, over the whole game.
+    #[serde(default)]
+    pub ended: u32,
+    /// Times the lich went down, over the whole game: a run won, when there
+    /// is no second act.
     #[serde(default)]
     pub won: u32,
     /// The stand-ups a wizard alone has had in this chapter, and the steps
@@ -85,6 +89,10 @@ pub struct Waves {
     /// owed a mastery of its ultimate.
     #[serde(default)]
     pub butcher_down: bool,
+    /// The witch doctor has fallen this run: each wizard masters both ways
+    /// of its ultimate.
+    #[serde(default)]
+    pub witch_down: bool,
 }
 
 /// A boss's wave after the push that comes as it rises (AGENTS.md,
@@ -122,11 +130,13 @@ impl Waves {
             gathering: 0,
             last: false,
             won: 0,
+            ended: 0,
             lone_stood: 0,
             lone_down: 0,
             boss: false,
             surge_in: 0,
             butcher_down: false,
+            witch_down: false,
         }
     }
 
@@ -169,8 +179,12 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     chapters::open(world, events);
                 } else if world.waves.phase == Phase::Breather && lich::due(world) {
                     start_last(world, events);
+                } else if world.waves.phase == Phase::Breather && crate::king::due(world) {
+                    crate::king::start(world, events);
                 } else if world.waves.phase == Phase::Breather && butcher::due(world) {
                     butcher::start(world, events);
+                } else if world.waves.phase == Phase::Breather && crate::witch::due(world) {
+                    crate::witch::start(world, events);
                 } else {
                     start_wave(world, 1.0, events);
                 }
@@ -195,7 +209,23 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 world.waves.enter(Phase::Fallen, tuning.fallen);
                 return;
             }
-            if world.waves.last && lich::lich(world).is_none() {
+            if world.waves.last && world.chapter == chapters::BARROW {
+                if crate::king::king(world).is_none() {
+                    // The barrow king is down: the run is won, the true dawn.
+                    crate::king::fall(world, events);
+                    world.waves.to_come = 0;
+                    world.waves.boss = false;
+                    world.waves.held += 1;
+                    world.waves.ended += 1;
+                    events.push(Event::WaveHeld {
+                        wave: world.waves.wave,
+                    });
+                    let dawn = world.tuning.zombie.cast.dawn;
+                    world.waves.enter(Phase::Dawn, dawn);
+                    stand_everyone_up(world, events);
+                    return;
+                }
+            } else if world.waves.last && lich::lich(world).is_none() {
                 lich::fall(world, events);
                 world.waves.to_come = 0;
                 world.waves.boss = false;
@@ -209,10 +239,14 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 stand_everyone_up(world, events);
                 return;
             }
-            if world.waves.boss && !world.waves.last && butcher::butcher(world).is_none() {
-                // The butcher is down: the rest go with it, and the wave is
-                // held as any other.
-                butcher::fall(world, events);
+            if world.waves.boss && !world.waves.last && butcher::boss_down(world) {
+                // The butcher or the witch doctor is down: the rest go with
+                // it, and the wave is held as any other.
+                if world.chapter == chapters::FEN {
+                    crate::witch::fall(world, events);
+                } else {
+                    butcher::fall(world, events);
+                }
                 world.waves.to_come = 0;
                 world.waves.boss = false;
             }
@@ -236,6 +270,15 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 });
                 world.waves.enter(Phase::Breather, tuning.breather);
                 stand_everyone_up(world, events);
+            }
+        }
+        Phase::Dawn if world.chapter == chapters::CRYPT && chapters::act_two(world) => {
+            // The lich's dawn is the run's middle: the team climbs out into
+            // the fen, as it is, and the run is kept there.
+            world.waves.timer = world.waves.timer.saturating_sub(1);
+            if world.waves.timer == 0 {
+                chapters::go_on(world, events);
+                crate::saving::keep(world);
             }
         }
         Phase::Fallen | Phase::Dawn => {
@@ -363,20 +406,38 @@ fn come_in(world: &mut World) {
     let id = world.ids.next_id();
     let kind = kind_for(world);
     let health = health_of(&world.tuning, world.waves.wave, kind);
+    // The bog dead rise out of the water at the map's bog cells, if it has
+    // any, not at its gates.
+    let bogs: Vec<Cell> = world.map.spawns_of("bog").collect();
+    if kind == Kind::Bog && !bogs.is_empty() {
+        let cell = bogs[world.rng.index(bogs.len())];
+        let mut zombie = Zombie::of(kind, &world.map, cell, id, health, nudge);
+        zombie.rise = world.tuning.zombie.witchcraft.rise;
+        world.zombies.push(zombie);
+        return;
+    }
     let zombie = Zombie::of(kind, &world.map, gate, id, health, nudge);
     world.zombies.push(zombie);
 }
 
 /// The kind of the next zombie to come in: a roll of the world's `Rng`
 /// against each kind's share of the wave in [`ROLLED`]'s order; what none
-/// takes is a walker.
+/// takes is a walker. Where the shares come to more than all but `[waves]
+/// walkers_least` of the wave, as they do deep in the second act, each is
+/// cut by the same part, so every kind still comes, walkers too.
 fn kind_for(world: &mut World) -> Kind {
     let wave = world.waves.wave;
     let roll = world.rng.f32();
+    let room = 1.0 - world.tuning.waves.walkers_least;
+    let total: f32 = (ROLLED.iter())
+        .filter_map(|kind| world.tuning.zombie.of(*kind))
+        .map(|tuning| tuning.share_in(wave))
+        .sum();
+    let cut = if total > room { room / total } else { 1.0 };
     let mut under = 0.0;
     for kind in ROLLED {
         if let Some(tuning) = world.tuning.zombie.of(kind) {
-            under += tuning.share_in(wave);
+            under += tuning.share_in(wave) * cut;
             if roll < under {
                 return kind;
             }
@@ -387,7 +448,7 @@ fn kind_for(world: &mut World) -> Kind {
 
 /// The kinds a zombie coming in is rolled for, in order: a new kind goes at
 /// the end, so the waves before it comes in roll as they did.
-const ROLLED: [Kind; 7] = [
+const ROLLED: [Kind; 9] = [
     Kind::Brute,
     Kind::Runner,
     Kind::Spitter,
@@ -395,6 +456,8 @@ const ROLLED: [Kind; 7] = [
     Kind::Bloater,
     Kind::Archer,
     Kind::Wraith,
+    Kind::Bog,
+    Kind::Grave,
 ];
 
 /// The health of a zombie of `kind` in wave `wave`: a walker's, times the
@@ -439,6 +502,7 @@ fn stand_everyone_up(world: &mut World, events: &mut Vec<Event>) {
 fn start_over(world: &mut World) {
     world.chapter = 0;
     world.waves.chapter_from = 0;
+    world.kept = None;
     chapters::load(world);
     world.zombies.clear();
     world.bolts.clear();
@@ -446,6 +510,8 @@ fn start_over(world: &mut World) {
     world.biles.clear();
     world.gases.clear();
     world.arrows.clear();
+    world.dolls.clear();
+    world.stones.clear();
     world.blasts.clear();
     picks::forget(world);
     for seat in 0..SEATS {
@@ -461,6 +527,7 @@ fn start_over(world: &mut World) {
     waves.last = false;
     waves.boss = false;
     waves.butcher_down = false;
+    waves.witch_down = false;
     waves.to_come = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);

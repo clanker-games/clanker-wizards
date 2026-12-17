@@ -1,0 +1,104 @@
+# The abbey, chapter 6's section, at dusk: 58 by 36 cells of 8, 464 by 288
+# pixels. The team comes in from the fen by the west gate, which shuts
+# behind it, into a yard before the great west door of a burned abbey. The
+# nave runs east from the door between two rows of pillars, its roof gone,
+# its floor scorched where the beams came down and its north wall fallen in
+# at one bay; beyond an arch the chancel, braziers either side and the altar
+# under the east windows. South of the nave the cloister: a walk inside its
+# walls, an arcade round the garth with its well, a door into the nave at
+# each end, and its west wall broken through. East of it and south of the
+# chancel the graveyard, rows of stones either side of a path from the
+# chancel's door to the precinct's east gate, the way on to the barrow (W),
+# opened when the abbey's last wave is held. A wall of the farm's stone runs
+# round the precinct, breached here and there, and the dead come in at its
+# gates (z, Z). Its windows of stained glass are lit from within (O).
+
+# Dressed stone walls, sooty, with windows of glass in them; pillars and
+# heaps of fallen stone; the altar; gravestones. All of it is solid.
+kind flags
+kind ash
+kind ashlar solid
+kind glass solid
+kind pillar solid
+kind rubble solid
+kind altar solid
+kind grave solid
+
+# Flagstones on the floors and the cloister walk, scorched black where the
+# roof came down.
+ground flags 1233 cells 6
+ground ash 11e2 noise 4 even warp 2 10
+
+# The walls from five pieces in two versions, the windows counted as wall
+# for their edges; each gravestone one of three.
+autotile ashlar ashlar_parts join glass versions 2
+tile glass glass
+tile pillar pillar
+tile rubble rubble
+tile altar altar_l right:altar
+tile altar altar_r
+autotile grave grave_parts versions 3
+
+# Cinders on the burned floor.
+scatter ash cinders 50 spacing 5 clump 12
+scatter flags cinders 6 spacing 9
+
+map abbey
+cell 8 8
+at 0 0
+legend . = grass
+legend : = flags
+legend ; = ash
+legend - = dirt
+legend # = wall
+legend A = ashlar
+legend O = glass + lit
+legend P = pillar
+legend % = rubble
+legend L = altar
+legend + = grave
+legend w = well
+legend @ = flags + start
+legend t = grass + torch
+legend T = flags + torch
+legend B = flags + brazier
+legend z = grass + gate
+legend Z = dirt + gate
+legend W = dirt + way
+legend G = wall + shut_gate
+#%%###################zz###########%%%####################
+#........................................................#
+#........................................................#
+#.......AAAAOAAAAAOAA....AAOAAAAAOAAAAOAA................#
+#.......A::T:::::%:::%::%:::::;;:::::T::AAAAOAAAAAAA.....#
+#.......A:::::::::::::%;;::::::;::::::::A::::::::::A.....#
+#.t.....A:::P::P::P::P:;P::P::P::P::P::::::::B:::::A.....z
+#:::::::::::::::::::;;:::::::::::::::::::::::::::::O.....z
+G:::@@::::::::::::::;;;;::::::%::::;;:::::::::::LL:O.....#
+G:::@@::::::::::::::::;::::::::::::;:::::::::::::::O.%%..#
+#:::::::A:::P::P::P::P::P::P::P::P::P::::::::B:::::A.....#
+#.t.....A:::::;;;:::::::::::::::::%:::::A::::::::::A.....#
+#.......A::T:::;:::::::::::::::::::::T::AAAAOAA::AAA.....#
+#.......AAAAAA::AAAAAAAAAA::AAAAAAOAAAOAA......--........#
+#.......AT::::::::::::::::::::::A..............--........#
+#.......A:::::::::::::::::::::::A..++..++..++.t--..++..++#
+#.......A::P::P::P::P::P::P::P::A..............--........#
+%.......A:::.................:::A..............--........#
+%.......A:::.................:::A..++..++..++..--..++..++#
+#.......%::P.................P::A..............--........#
+#....%...:::.................:::A..............--........%
+#........:::.......ww........:::A..++..++..++..--..++..++%
+#........::P.......ww........P:::..............--t.......#
+#.......A:::.................::::..............--........#
+#.......A:::.................:::A..++..++..++..--..++..++#
+#.......A::P.................P::A..............--........#
+z.......A:::.................:::A..............--........#
+z.......A:::.................:::...++..++..++..--..++..++#
+#.......A::P::P::P::P::P::P::P:%...............--........#
+#.......A:::::::::::::::::::::::A...........t..--........#
+#.......A::::::::::::::::::::::TA..............----------W
+#.......AAAAAAAAAAA::AAAAAAAAAAAA..............----------W
+#..................--....................................#
+#.......%..........--.........%%....+..+..+..+...........#
+#..................--....................................#
+###################ZZ###################zz################
