@@ -13,6 +13,13 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The ultimate is cast with Q now, or the middle mouse button, instead of X.
+- The fourth spell of the second act is cast with E (1 still works).
+- Play with a gamepad: the left stick walks and the right stick aims, RT and LT cast your first two spells, A the third, LB the fourth and RB the ultimate, X dashes and Y opens the codex. Between waves, and over a card or the codex, the right stick moves a cursor and RT clicks.
+- Every key can be changed on the Controls page of the Esc menu.
+- The codex is in the Esc menu, and Tab opens it too.
+- The Esc menu has Reticle, which turns your reticle to the next of the three.
+
 ## Fixes
 
 # v0.6 · 2026-12-17

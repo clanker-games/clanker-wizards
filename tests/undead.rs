@@ -3,6 +3,7 @@
 //! straight at where its wizard stood, and a wraith drifts through what is
 //! solid and, faded, is neither hit nor bites.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::undead::{self, ARROW_REACH};
 use wizards::{Event, Kind, Phase, SEATS, Tuning, World, Zombie, waves};
@@ -218,7 +219,7 @@ fn a_crowd_of_the_three_checks_and_restores() {
     };
     let mut world = World::new(2, tuning);
     let mut held = inputs(2, Input::NONE);
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     held[0].pointer = Some((160, 40));
     held[1].left = true;
     for step in 0..600 {

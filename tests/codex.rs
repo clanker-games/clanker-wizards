@@ -4,6 +4,7 @@
 //! the tuning's numbers, each line within its room. The spells' page has a
 //! stage, where the chosen spell is cast by the game's own steps.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::codex::{self, BESIDE_COLS, DETAIL_COLS, KINDS, Page, STAGE};
 use wizards::picks::PANELS;
@@ -88,9 +89,9 @@ fn click(world: &mut World, seat: usize, seats: usize, at: Vec2) -> Vec<Event> {
     let mut held = inputs(seats, Input::NONE);
     held[seat].pointer = Some((at.x as i32, at.y as i32));
     let mut events = run(world, 1, held);
-    held[seat].mouse_left = true;
+    controls::set(&mut held[seat], controls::SLOT_1, true);
     events.extend(run(world, 1, held));
-    held[seat].mouse_left = false;
+    controls::set(&mut held[seat], controls::SLOT_1, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -105,9 +106,12 @@ fn drawn(world: &World, seat: u32) -> Vec<&'static str> {
 }
 
 /// Every text of `world`'s frame for `seat`, in the order drawn.
+/// The words drawn for `seat`, each button's mark named as the keyboard has
+/// it, as the window and `sim` show them.
 fn texts(world: &World, seat: u32) -> Vec<String> {
     let mut list = DrawList::new();
     world.draw_seat(seat, &mut list);
+    list.name_marks(&buttons::Names::begin(controls::ACTIONS, buttons::Device::Keyboard));
     (list.commands().iter())
         .filter_map(|command| match &command.op {
             engine::Op::Text { text, .. } => Some(text.to_string()),
@@ -116,9 +120,12 @@ fn texts(world: &World, seat: u32) -> Vec<String> {
         .collect()
 }
 
+/// The lines of a page's detail, each button's mark named as the keyboard
+/// has it.
 fn lines(world: &World, seat: usize, page: Page, row: usize) -> Vec<String> {
+    let names = buttons::Names::begin(controls::ACTIONS, buttons::Device::Keyboard);
     (codex::detail(world, seat, page, row).iter())
-        .map(|line| line.text())
+        .map(|line| names.named(&line.text()).into_owned())
         .collect()
 }
 
@@ -157,7 +164,7 @@ fn a_seat_s_codex_is_on_its_own_picture_and_the_match_goes_on() {
     let mut held = inputs(2, Input::NONE);
     held[1] = Input {
         right: true,
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         pointer: Some((300, 90)),
         ..Input::NONE
     };
@@ -179,8 +186,7 @@ fn one_who_reads_stands_where_it_is_and_casts_nothing() {
     let busy = Input {
         right: true,
         down: true,
-        mouse_left: true,
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_1, true) | controls::on(controls::SLOT_2, true),
         a: true,
         pointer: Some((300, 20)),
         ..Input::NONE
@@ -476,8 +482,12 @@ fn every_page_fits_its_room_whatever_a_seat_holds() {
                         // The first two stand beside the figure.
                         let beside = page == Page::Undead && index < 2;
                         let cols = if beside { BESIDE_COLS } else { DETAIL_COLS };
-                        let text = line.text();
+                        // As the window shows it, a button's mark named.
+                        let text = buttons::Names::begin(controls::ACTIONS, buttons::Device::Keyboard)
+                            .named(&line.text())
+                            .into_owned();
                         assert!(line.width() <= cols, "{at}: {text:?}");
+                        assert_eq!(line.width(), text.len(), "{at}: {text:?}");
                         assert!(!text.is_empty(), "{at}: an empty line");
                         // The font is ASCII, and braces are a button's mark.
                         assert!(
@@ -610,10 +620,17 @@ fn what_a_seat_holds_is_marked() {
     assert!(!codex::entry(&world, 0, Page::Upgrades, Upgrade::Power.index()).2);
     assert!(!codex::entry(&world, 0, Page::Boons, Boon::Heart.index()).2);
     // Over a spell's stage, the button the seat holds it on.
+    // Each a mark the window names for the device in hand.
+    let keys = buttons::Names::begin(controls::ACTIONS, buttons::Device::Keyboard);
+    let pad = buttons::Names::begin(controls::ACTIONS, buttons::Device::Pad);
     let on = |spell: Spell| codex::stage_caption(&world, 0, spell).1;
-    assert_eq!(on(Spell::Firebolt).as_deref(), Some("ON LMB"));
-    assert_eq!(on(Spell::Frost).as_deref(), Some("ON RMB"));
-    assert_eq!(on(Spell::Nova).as_deref(), Some("ON SPACE"));
+    let named = |spell: Spell, names: &buttons::Names| on(spell).map(|text| names.named(&text).into_owned());
+    assert_eq!(named(Spell::Firebolt, &keys).as_deref(), Some("ON LMB"));
+    assert_eq!(named(Spell::Firebolt, &pad).as_deref(), Some("ON RT "));
+    assert_eq!(named(Spell::Frost, &keys).as_deref(), Some("ON RMB"));
+    assert_eq!(named(Spell::Frost, &pad).as_deref(), Some("ON LT "));
+    assert_eq!(named(Spell::Nova, &keys).as_deref(), Some("ON Z"));
+    assert_eq!(named(Spell::Nova, &pad).as_deref(), Some("ON A"));
     assert_eq!(on(Spell::Spark), None);
     let power = lines(&world, 0, Page::Upgrades, Upgrade::Power.index());
     assert!(power.contains(&"LMB FIREBOLT 0/4".to_string()), "{power:?}");
@@ -634,7 +651,7 @@ fn what_a_seat_holds_is_marked() {
     let power = lines(&world, 0, Page::Upgrades, Upgrade::Power.index());
     assert!(power.contains(&"LMB FIREBOLT 4/4".to_string()), "{power:?}");
     assert!(
-        power.contains(&"SPACE ARCANE NOVA 4/4".to_string()),
+        power.contains(&"Z ARCANE NOVA 4/4".to_string()),
         "{power:?}"
     );
     let firebolt = lines(&world, 0, Page::Spells, row(Spell::Firebolt)).join(" ");
@@ -729,7 +746,7 @@ fn a_run_with_the_codex_read_is_the_same_twice_and_from_a_snapshot() {
     };
     let busy = Input {
         right: true,
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         pointer: Some((40, 60)),
         ..Input::NONE
     };

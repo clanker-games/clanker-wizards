@@ -3,7 +3,9 @@
 //! The world is one section of a map, the farm, held against waves of zombies
 //! with a breather between them. Each seat is a wizard that WASD walks and the
 //! mouse aims, with three spells on the left button, the right button and
-//! Space. `docs/design.md` is the game; `docs/plan.md` the milestones and
+//! Space, an ultimate on Q and in the second act a fourth spell on E; or with
+//! a gamepad, which walks on its left stick, aims with its right and casts
+//! with its triggers, shoulders and A (`controls.rs`). `docs/design.md` is the game; `docs/plan.md` the milestones and
 //! where they stand.
 //!
 //! The systems, each a module with its types, its step and its draw:
@@ -18,6 +20,7 @@ use serde::{Deserialize, Serialize};
 pub mod butcher;
 pub mod chapters;
 pub mod codex;
+pub mod controls;
 pub mod fields;
 pub mod fx;
 pub mod king;
@@ -124,6 +127,9 @@ pub struct WizardTuning {
     /// has none: all naught, no dash.
     #[serde(default)]
     pub dash: wizards::DashTuning,
+    /// How a gamepad's right stick aims. A tuning of before has none.
+    #[serde(default)]
+    pub stick: controls::StickTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -928,6 +934,12 @@ impl Game for World {
     const KEYS: bool = true;
     const TOUCH_SHIFT: bool = true;
 
+    /// The spells, the ultimate, the codex and the reticle, each bound to a
+    /// key and a pad's button the player may change (A180): `controls.rs`.
+    const ACTIONS: &'static [Action] = controls::ACTIONS;
+    /// A gamepad's right stick aims, as the mouse does.
+    const AIM: bool = true;
+
     /// Its matches are found in the hub every game shares and played from
     /// player to player by rollback: a rollback game names no server (A140).
     const NETCODE: Netcode = Netcode::Rollback;
@@ -1020,6 +1032,11 @@ impl Game for World {
         self.bursts.retain(|burst| !burst.finished(tick));
 
         wizards::arrive_and_leave(self, &held, events);
+        // The input as it came, kept as the last: a mouse that moved is told
+        // from the stick's point written over it.
+        let came = held;
+        controls::read_sticks(self, &mut held);
+        controls::next_reticle(self, &held);
         codex::step(self, &held);
         picks::take(self, &held, events);
         picks::swap(self, &held, events);
@@ -1032,7 +1049,7 @@ impl Game for World {
         wizards::revive(self, events);
         waves::step(self, events);
         picks::deal(self);
-        self.prev = held;
+        self.prev = came;
     }
 
     fn draw(&self, d: &mut DrawList) {
@@ -1066,7 +1083,10 @@ impl Game for World {
     }
 
     fn draw_cursor(&self, seat: u32, pointer: Option<(i32, i32)>, d: &mut DrawList) {
-        view::cursor(self, seat as usize, pointer, d);
+        // A seat that aims with a pad's stick has its reticle where the stick
+        // points, and not where a mouse lying by is.
+        let stick = controls::stick_pointer(self, seat as usize);
+        view::cursor(self, seat as usize, stick.or(pointer), d);
     }
 
     fn sound(event: &Event) -> Option<&'static str> {
@@ -1409,11 +1429,13 @@ impl Game for World {
         if !self.seats[0].in_play() {
             return None;
         }
-        let press = |pointer: (i32, i32), mouse_left: bool, a: bool| Input {
-            mouse_left,
-            a,
-            pointer: Some(pointer),
-            ..Input::NONE
+        let press = |pointer: (i32, i32), click: bool, a: bool| {
+            let held = Input {
+                a,
+                pointer: Some(pointer),
+                ..Input::NONE
+            };
+            if click { held.holding(controls::SLOT_1) } else { held }
         };
         if picks::card_up(self, 0) {
             let panel = picks::PANELS[rng.index(picks::CHOICES)].center();
@@ -1439,17 +1461,20 @@ impl Game for World {
         let on = seen[rng.index(seen.len())];
         let at = (on.x as i32, on.y as i32);
         let way = rng.index(5);
-        let held = Input {
+        let second = rng.index(4) == 0;
+        let mut held = Input {
             right: way == 0,
             left: way == 1,
             down: way == 2,
             up: way == 3,
-            mouse_left: true,
-            mouse_right: rng.index(4) == 0,
             a: rng.index(6) == 0,
             pointer: Some(at),
             ..Input::NONE
-        };
+        }
+        .holding(controls::SLOT_1);
+        if second {
+            held = held.holding(controls::SLOT_2);
+        }
         Some(Move::new(Script::new().then(held, 30)))
     }
 }

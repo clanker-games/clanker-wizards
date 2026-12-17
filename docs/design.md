@@ -173,7 +173,9 @@ minute or more, for the moment a wave turns bad.
   are: a fall takes it, a seat that comes back has it, and a late joiner
   chooses in their first breather from the town on. While the pool allows,
   teammates are dealt ones the others do not hold, so a team spreads out.
-- **Cast** by `b` (X) or the middle mouse button, a press and not a hold,
+- **Cast** by `b` (X) or the middle mouse button, a press and not a hold
+  (from 2026-12-17, on Q or the middle mouse button, a pad's RB: see
+  "Controls"),
   when its wait is over. Its wait runs on a timer from the cast; it is ready
   when chosen and at the start of each chapter, as a new map brings each
   wizard in fresh. Its square on the HUD is a fourth, apart from the three,
@@ -365,7 +367,8 @@ Asked for by the owner 2026-12-15, who had not played far and wanted to look
 things up, and built that day: `src/codex.rs`.
 
 - Enter (`start`) opens it and shuts it. The Esc menu is the engine's and a
-  game adds nothing to it, so the codex is the game's own screen.
+  game adds nothing to it, so the codex is the game's own screen. (From
+  2026-12-17 the menu lists it: see "Controls".)
 - It is the seat's own, on its own picture: the match goes on for the
   others, and for the reader, whose wizard stands where it is and casts
   nothing. A hit on that wizard shuts it, so nobody reads through a bite. One
@@ -563,7 +566,7 @@ The grave knights have no lunge: only walkers lunge (2026-12-15).
 owner: in the fen's first breather each wizard is dealt a card of three
 spells it does not hold, and the one it takes goes in the fourth slot, cast
 by the digit 1; it is no pick. A pad and a touch screen have no button for
-it yet. When the witch doctor falls each wizard masters both ways of its
+it yet. (From 2026-12-17, on E, and a pad's LB: see "Controls".) When the witch doctor falls each wizard masters both ways of its
 ultimate. No new spells.
 
 **What it needs.** Three maps (`fen.map`, `abbey.map`, `barrow.map`),
@@ -638,7 +641,47 @@ built of it (AGENTS.md has each as settled):
   every 90 steps from 100, five of the dead raised from four.
 - **Q and E.** The ultimate on Q and the fourth slot on E need letter keys
   in `Input`, which the engine does not give: asked in
-  `docs/for-the-engine-controls.md`.
+  `docs/for-the-engine-controls.md`. Done 2026-12-17: see "Controls".
+
+## Controls
+
+From 2026-12-17, when the engine gave a game actions of its own (its A180,
+pinned at 56a0c10) and the owner said the game could take them:
+`src/controls.rs`, tested in `tests/controls.rs`.
+
+| Does | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Walk | WASD or the arrows | left stick or d-pad |
+| Aim | the mouse | right stick |
+| First slot | left button | RT |
+| Second slot | right button | LT |
+| Third slot | Space or Z (`a`) | A |
+| Fourth slot (second act) | E, or 1 as before | LB |
+| Ultimate | Q, or the middle button | RB |
+| Dash | Shift | X |
+| Codex | Enter or Tab | Y, or Start |
+| Reticle | the Esc menu | the menu |
+
+- Everything but the walk, the third slot and the dash is an action of the
+  game's, so the engine's `Controls` page lets a player put it on another
+  key; the third slot stays `a` and the dash Shift, which that page rebinds
+  as buttons. The game reads the actions and never a key, and a hint names
+  each by its mark (`{ult}`), shown as `Q` or `RB` for the device in hand.
+- The left mouse button still clicks a card's panel, a slot's square and a
+  page of the codex wherever the first slot is bound; the first slot's
+  button, a pad's RT, clicks them too.
+- The right stick aims while it leans, as far from the hand as it leans,
+  from 24 pixels at the least lean to 88 at the whole throw
+  (`[wizard.stick]`): a lobbed spell lands there. Let go, the aim stays
+  where it was beside the wizard. The mouse moved or clicked takes the aim
+  back. With a card up, the codex open or between waves, when two slots'
+  squares may be swapped, the stick moves a cursor over the screen instead,
+  150 pixels a second at the whole throw, and RT clicks. In a wave it aims.
+- The menu Esc opens lists two of the game's own: `Codex`, and `Reticle`,
+  which turns the seat's reticle to the next of the three. The codex's AIM
+  page still chooses one too.
+- X (`b`) casts nothing now, nor a pad's B. A touch screen has no button
+  for an action yet (the engine's A182).
 
 ## Open questions
 

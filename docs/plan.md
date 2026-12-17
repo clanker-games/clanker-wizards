@@ -2,6 +2,20 @@
 
 ## Status
 
+- Built, not yet played in a window nor with a pad in hand (2026-12-17, the
+  engine's A180 pinned at 56a0c10): the controls of the owner's playtests,
+  design.md "Controls". The ultimate on Q (and the middle button), the
+  fourth slot on E (and 1), the first two slots on the mouse's buttons, and
+  the codex on Enter or Tab, each an action the player may rebind on the
+  engine's `Controls` page; a gamepad plays the whole game, its right stick
+  aiming in a wave (`[wizard.stick]`) and moving a cursor over a card, the
+  codex and the slots' squares between waves,
+  RT, LT, A and LB the slots, RB the ultimate, X the dash, Y the codex; and
+  the codex and the reticle in the menu Esc opens. Tests in
+  `tests/controls.rs`, the old suites moved to the actions, and a pad player
+  aiming by stick in `tests/rollback.rs`'s crowd. Not checked: a pad in
+  hand, the `Controls` page in a window, and how far the stick's aim
+  reaches against how a lob feels.
 - Built, not yet played in a window (2026-12-16, the owner's second
   playtest, design.md "The second playtest"): a card's guard against the
   click as it comes up and five seconds kept after the last pick; two
@@ -17,7 +31,8 @@
   through `as_before()`. Not checked by the bots: how the random kit and
   the two hearts move the waves held (`cargo test --release --test balance
   waves_held -- --ignored`), nor the witch doctor's new numbers in a run.
-  The ultimate on Q and the fourth slot on E wait on the engine.
+  The ultimate on Q and the fourth slot on E waited on the engine (done
+  2026-12-17, above).
 - Built, not yet played in a window nor heard (2026-12-16, "build as
   written", design.md, The second act): the lich's dawn goes on into a
   second act of three chapters, each a map of its own drawn for it: the

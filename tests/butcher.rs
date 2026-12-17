@@ -4,6 +4,7 @@
 //! wizard who comes close, and when it falls the rest fall with it, the wave
 //! is held, and each wizard is dealt the masteries of its ultimate.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::butcher::{self, Charge};
 use wizards::picks::{Choice, PANELS};
@@ -236,9 +237,9 @@ fn click_panel(world: &mut World, seat: usize, panel: usize) -> Vec<Event> {
     let at = PANELS[panel].center();
     let mut held = inputs(2, Input::NONE);
     held[seat].pointer = Some((at.x as i32, at.y as i32));
-    held[seat].mouse_left = true;
+    controls::set(&mut held[seat], controls::SLOT_1, true);
     let mut events = run(world, 1, held);
-    held[seat].mouse_left = false;
+    controls::set(&mut held[seat], controls::SLOT_1, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -324,13 +325,13 @@ fn mastered(spell: Spell, mastery: Option<Mastery>) -> World {
     world
 }
 
-/// Seat 0 presses `b` at the ground 50 pixels to its right.
+/// Seat 0 presses its ultimate at the ground 50 pixels to its right.
 fn cast(world: &mut World) -> Vec<Event> {
     let ground = world.seats[0].wizard.center() + vec2(50.0, 0.0) + wizards::wizards::HAND;
     let at = ground - wizards::view::camera_of(world, 0);
     let mut held = inputs(1, Input::NONE);
     held[0].pointer = Some((at.x.round() as i32, at.y.round() as i32));
-    held[0].b = true;
+    controls::set(&mut held[0], controls::ULT, true);
     run(world, 1, held)
 }
 
@@ -408,7 +409,7 @@ fn every_ultimate_has_two_masteries_that_fit_a_panel() {
 fn a_run_with_the_butcher_checks_and_restores() {
     let mut world = at_the_butcher();
     let mut held = inputs(2, Input::NONE);
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     held[1].up = true;
     for step in 0..600 {
         let snapshot = world.clone();

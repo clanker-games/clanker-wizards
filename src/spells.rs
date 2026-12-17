@@ -93,7 +93,7 @@ pub enum Spell {
     /// faster for a while (2026-12-16).
     Haste,
     /// The ultimates, one of each glow, which no slot holds: a seat's fourth
-    /// spell on a long wait, cast by `b` or the middle mouse button.
+    /// spell on a long wait, cast by its action, Q or the middle mouse button.
     ///
     /// Lobbed, fire: a rock falls from the sky where the pointer is.
     Meteor,
@@ -286,11 +286,13 @@ impl SpellsTuning {
 }
 
 /// The slots of a seat: the left button, the right button and Space, and in
-/// the second act a fourth on the digit 1.
+/// the second act a fourth on E, each a pad's button as well and each the
+/// player's to bind again (`controls.rs`).
 pub const SLOTS: usize = 4;
 
-/// The name of each slot's button in the bar of keys.
-pub const BUTTONS: [&str; SLOTS] = ["LMB", "RMB", "Space", "1"];
+/// The mark of each slot's button in the bar of keys, which the window names
+/// for the device in hand.
+pub const BUTTONS: [&str; SLOTS] = crate::controls::MARKS;
 
 /// One slot of a seat: the spell its button casts, and the ranks of each
 /// upgrade it holds, by [`picks::Upgrade::index`].
@@ -323,10 +325,10 @@ impl Slot {
 /// Whether `input` holds the button of slot `slot`.
 pub fn holds(slot: usize, input: &Input) -> bool {
     match slot {
-        0 => input.mouse_left,
-        1 => input.mouse_right,
+        0 => input.held(crate::controls::SLOT_1),
+        1 => input.held(crate::controls::SLOT_2),
         2 => input.a,
-        _ => input.digit_1,
+        _ => input.held(crate::controls::SLOT_4),
     }
 }
 
@@ -2143,10 +2145,10 @@ fn quake_ring(world: &mut World, quake: &mut Patch) {
 /// The puffs of dust round a quake's ring each time they rise.
 const QUAKE_DUST: u32 = 12;
 
-/// Whether `input` holds the ultimate's button: `b`, or the middle mouse
-/// button.
+/// Whether `input` holds the ultimate's action: Q or the middle mouse
+/// button, a pad's right shoulder, or what the player bound it to.
 pub fn holds_ultimate(input: &Input) -> bool {
-    input.b || input.mouse_middle
+    input.held(crate::controls::ULT)
 }
 
 /// Every wizard that is up and holds an ultimate whose wait is over casts it

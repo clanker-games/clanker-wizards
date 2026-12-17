@@ -932,10 +932,13 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         let pressed: [bool; SLOTS] = std::array::from_fn(|button| {
             button < open && holds(button, input) && !holds(button, &prev)
         });
+        // The click: the left mouse button, or the first slot's wherever it
+        // is bound, a pad's right trigger.
+        let click = crate::controls::clicks(input) && !crate::controls::clicks(&prev);
         let Some(card) = world.seats[seat].card.as_mut() else {
             continue;
         };
-        let panel = panel_at(input.pointer, card.choices.len()).filter(|_| pressed[0]);
+        let panel = panel_at(input.pointer, card.choices.len()).filter(|_| click);
         let mut taken = None;
         if let Some(index) = panel {
             match card.choices[index] {
@@ -947,7 +950,7 @@ pub fn take(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
                 choice => taken = Some((choice, None)),
             }
         } else if let Some(spell) = card.chosen_spell() {
-            let slot = if pressed[0] {
+            let slot = if click {
                 Some(slot_box_at(input.pointer, open).unwrap_or(0))
             } else {
                 (1..open).find(|button| pressed[*button])
@@ -1018,7 +1021,7 @@ pub fn swap(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             continue;
         }
         let prev = world.prev[seat];
-        if !input.mouse_left || prev.mouse_left {
+        if !crate::controls::clicks(input) || crate::controls::clicks(&prev) {
             continue;
         }
         let Some(square) = slot_square_at(input.pointer)

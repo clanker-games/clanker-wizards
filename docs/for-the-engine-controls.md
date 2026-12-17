@@ -1,5 +1,9 @@
 # For the engine: what a playtest asked of the controls
 
+Done by the engine's A180 (2026-12-17) and taken by the game the same day,
+pinned at 56a0c10: `src/controls.rs`, and design.md "Controls". Kept as it
+was asked.
+
 Written 2026-12-15, by the agent that worked through the owner's playtest notes
 of that day, for an agent in the engine's repository. Three of the notes are
 the engine's to do: the game reads `Input`, never keys, and its rules keep the

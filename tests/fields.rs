@@ -3,6 +3,7 @@
 //! burning and leaves stubble that never burns again; the wizards walk
 //! through it unhurt.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::fields::{FIELD, STUBBLE};
 use wizards::{Event, Kind, Patch, SEATS, Slot, Spell, Tuning, World, Zombie};
@@ -104,7 +105,7 @@ fn a_firebolt_lights_the_wheat_where_it_ends() {
     let camera = wizards::view::camera_of(&world, 0);
     let pointer = target + wizards::wizards::HAND - camera;
     let held = Input {
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         pointer: Some((pointer.x as i32, pointer.y as i32)),
         ..Input::NONE
     };

@@ -17,6 +17,7 @@
 //! table; the one test that runs by default plays a short game and checks
 //! that a bot holds the first wave.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::picks::PANELS;
 use wizards::view::{CANVAS_H, CANVAS_W, camera_of};
@@ -116,7 +117,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
 
     // A card: point at a panel and press, one press every other step.
     if let Some(card) = here.card.as_ref().filter(|_| picking) {
-        let pressing = !(prev.mouse_left || prev.a);
+        let pressing = !(prev.held(controls::SLOT_1) || prev.a);
         if let Some(spell) = card.chosen_spell() {
             // As a player would: in place of the spell of its shape, so a
             // fired spell stays on the button that fires; else the slot with
@@ -131,12 +132,12 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
                 .unwrap_or(0);
             let at = wizards::picks::slot_boxes(here.open())[slot].center();
             input.pointer = Some((at.x as i32, at.y as i32));
-            input.mouse_left = pressing;
+            controls::set(&mut input, controls::SLOT_1, pressing);
         } else {
             let panel = choose(card, bot);
             let at = PANELS[panel].center();
             input.pointer = Some((at.x as i32, at.y as i32));
-            input.mouse_left = pressing;
+            controls::set(&mut input, controls::SLOT_1, pressing);
         }
         return input;
     }
@@ -349,10 +350,10 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             press = [false; 4];
             press[slot] = true;
         }
-        input.mouse_left = press[0];
-        input.mouse_right = press[1];
+        controls::set(&mut input, controls::SLOT_1, press[0]);
+        controls::set(&mut input, controls::SLOT_2, press[1]);
         input.a = press[2];
-        input.digit_1 = press[3];
+        controls::set(&mut input, controls::SLOT_4, press[3]);
         // The ultimate, once ready, when a crowd is close or one is on it:
         // a press, so it lets go of the button the step after.
         let close = world
@@ -361,7 +362,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             .filter(|zombie| zombie.body.center().distance(me) < 70.0)
             .count();
         let ready = here.ultimate.is_some() && wizard.ultimate_wait == 0;
-        input.b = ready && !prev.b && (close >= 6 || danger < 20.0);
+        controls::set(&mut input, controls::ULT, ready && !prev.held(controls::ULT) && (close >= 6 || danger < 20.0));
     }
     input
 }

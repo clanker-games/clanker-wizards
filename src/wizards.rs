@@ -79,16 +79,20 @@ pub struct Seat {
     /// kept when the run starts over.
     #[serde(default)]
     pub reticle: crate::codex::Reticle,
+    /// Where a gamepad's right stick points, as a way from the wizard's hand
+    /// on the screen, while the stick aimed last; None while the mouse did.
+    #[serde(default)]
+    pub stick: Option<Vec2>,
     /// The ultimate it chose this run, if it has: one of
-    /// [`Spell::ULTIMATES`], cast by `b` or the middle mouse button. The
-    /// seat's, as its slots are.
+    /// [`Spell::ULTIMATES`], cast by its action, Q or the middle mouse
+    /// button. The seat's, as its slots are.
     #[serde(default)]
     pub ultimate: Option<Spell>,
     /// The mastery of its ultimate it took when the butcher fell, kept for
     /// the run as the ultimate is.
     #[serde(default)]
     pub mastery: Option<crate::picks::Mastery>,
-    /// Its fourth slot holds a spell: gained in the second act, on digit 1.
+    /// Its fourth slot holds a spell: gained in the second act, on E.
     #[serde(default)]
     pub fourth: bool,
     /// The spells it gave up for others this run, which no card deals it
@@ -119,6 +123,7 @@ impl Default for Seat {
             left_down: false,
             codex: Codex::default(),
             reticle: crate::codex::Reticle::Cross,
+            stick: None,
             ultimate: None,
             mastery: None,
             fourth: false,

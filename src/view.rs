@@ -112,6 +112,7 @@ pub const DAWN: Color = Color::hex(0xe0b040);
 /// walking goes first: every button that casts keeps its word.
 pub const BAR: HintBar = HintBar {
     spare: &["WASD", buttons::SHIFT],
+    actions: crate::controls::ACTIONS,
     ..HintBar::new(Rect::new(0.0, 169.0, 320.0, 11.0))
 };
 
@@ -869,7 +870,8 @@ fn edge_arrow(on: Vec2, color: Color, tag: (&'static str, u32), d: &mut DrawList
 
 /// Text in the middle of the canvas across, its top at `y`.
 fn centered(d: &mut DrawList, y: f32, text: String, scale: u32, color: Color) {
-    let width = 8.0 * scale as f32 * text.len() as f32;
+    // A button's mark is as wide as the name it shows.
+    let width = 8.0 * scale as f32 * crate::controls::shown_len(&text) as f32;
     let x = ((CANVAS_W - width) / 2.0).floor();
     let band = Rect::new(x - 4.0, y - 3.0, width + 8.0, 8.0 * scale as f32 + 6.0);
     d.rect(band, INK.with_alpha(170)).tag("banner", 2);
@@ -1109,7 +1111,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
 
     // Under the arrows at the screen's edge, so none is hidden by it.
     if codex_offered(world, own) {
-        corner_word(d, buttons::START, "CODEX", 157.0, "codex_word");
+        corner_word(d, crate::controls::CODEX_MARK, "CODEX", 157.0, "codex_word");
         // The bar of keys has no room for Shift beside three spells: the
         // dash is named here, between waves, with the codex.
         if own.in_play() {
@@ -1287,8 +1289,8 @@ fn dash_bar(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
     }
 }
 
-/// The ultimate's button in the bar of keys.
-pub const ULTIMATE_KEY: &str = "X";
+/// The ultimate's button in the bar of keys, as a mark: `Q` or `RB`.
+pub const ULTIMATE_KEY: &str = crate::controls::ULT_MARK;
 
 /// Where the ultimate's square stands: apart from the three, larger.
 pub const ULTIMATE_SQUARE: Rect = Rect::new(70.0, 152.0, 14.0, 14.0);
@@ -1337,7 +1339,7 @@ pub fn codex_offered(world: &World, own: &crate::wizards::Seat) -> bool {
 /// A button and its word in the corner over the bar of keys, on a band whose
 /// top is `top`: the codex's, and over it the dash's.
 fn corner_word(d: &mut DrawList, key: &'static str, word: &str, top: f32, tag: &'static str) {
-    let keys = buttons::shown_len(key) as f32;
+    let keys = crate::controls::shown_len(key) as f32;
     let width = 8.0 * (keys + 1.0 + word.len() as f32);
     let x = CANVAS_W - 4.0 - width;
     let band = Rect::new(x - 3.0, top, width + 6.0, 11.0);
@@ -1444,13 +1446,13 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
     let owed = picks::owed(world, seat);
     let chosen = card.chosen_spell();
     let title = if chosen.is_some() {
-        "LMB, RMB OR SPACE: WHICH SLOT".to_string()
+        "PRESS OR CLICK THE SLOT FOR IT".to_string()
     } else if card.of_ultimates() {
         "THE FARM IS HELD: AN ULTIMATE".to_string()
     } else if card.of_masteries() {
         "THE BUTCHER IS DOWN: MASTER IT".to_string()
     } else if card.fourth {
-        "A FOURTH SLOT: ITS SPELL, ON 1".to_string()
+        format!("A FOURTH SLOT: ITS SPELL, ON {}", BUTTONS[SLOTS - 1])
     } else if owed > 1 {
         format!("PICK ONE  ({owed} TO PICK)")
     } else {
@@ -1468,7 +1470,7 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
                 (
                     upgrade.says(),
                     fx::colors_of(held.spell),
-                    Some(["LMB", "RMB", "SPC", "1"][slot as usize % SLOTS]),
+                    Some(BUTTONS[slot as usize % SLOTS]),
                     held.spell.name(),
                     held.rank(upgrade),
                     most,
@@ -1488,7 +1490,7 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
             Choice::Ultimate { spell } => (
                 spell.says(),
                 fx::colors_of(spell),
-                Some("X"),
+                Some(ULTIMATE_KEY),
                 "ULTIMATE",
                 0,
                 0,
@@ -1496,7 +1498,7 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
             Choice::Mastery { mastery } => (
                 mastery.says(),
                 fx::colors_of(mastery.ultimate()),
-                Some("X"),
+                Some(ULTIMATE_KEY),
                 mastery.ultimate().name(),
                 0,
                 0,
@@ -1559,7 +1561,7 @@ fn slot_boxes(world: &World, seat: usize, spell: crate::Spell, d: &mut DrawList)
         d.rect_outline(at, glow[0]).tag("slot_box", index);
         d.text(
             vec2(at.x + 3.0, at.y + 3.0),
-            ["LMB", "RMB", "SPC", "1"][index as usize],
+            BUTTONS[index as usize % SLOTS],
             DIM,
         )
         .tag("card_text", index);

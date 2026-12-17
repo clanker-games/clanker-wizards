@@ -3,6 +3,7 @@
 //! ground, and holy ground is a ring that hurts what stands in it. The fire
 //! and the ring are patches, held to a most.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::spells::MOST_PATCHES;
 use wizards::{Event, Kind, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
@@ -82,9 +83,9 @@ fn cast_at(world: &mut World, toward: Vec2) -> Vec<Event> {
     let at = ground - wizards::view::camera_of(world, 0);
     let mut held = inputs(Input::NONE);
     held[0].pointer = Some((at.x as i32, at.y as i32));
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     let mut events = run(world, 1, held);
-    held[0].mouse_left = false;
+    controls::set(&mut held[0], controls::SLOT_1, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -213,7 +214,7 @@ fn patches_are_held_to_their_most() {
     let at = ground - wizards::view::camera_of(&world, 0);
     let mut held = inputs(Input::NONE);
     held[0].pointer = Some((at.x as i32, at.y as i32));
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     run(&mut world, 200, held);
     assert_eq!(world.patches.len(), MOST_PATCHES);
 }
@@ -456,7 +457,7 @@ fn a_ward_shields_the_wizard_and_teammates_near_but_not_the_fallen() {
     let at = ground - wizards::view::camera_of(&world, 0);
     let mut press = Input::NONE;
     press.pointer = Some((at.x as i32, at.y as i32));
-    press.mouse_left = true;
+    controls::set(&mut press, controls::SLOT_1, true);
     run(&mut world, 1, three(press));
     assert!(world.seats[0].wizard.ward.is_some());
     assert!(world.seats[1].wizard.ward.is_some());
@@ -508,7 +509,8 @@ fn the_bar_names_every_button_that_casts_whatever_its_spell() {
     let bar = wizards::view::BAR;
     let line = bar.line(&bar.fit(hints), Device::Keyboard);
     for button in &wizards::spells::BUTTONS[..world.seats[0].open()] {
-        assert!(line.contains(button), "{line}");
+        let named = buttons::Names::begin(controls::ACTIONS, Device::Keyboard);
+        assert!(line.contains(named.named(button).trim()), "{line}");
     }
 }
 
@@ -522,7 +524,7 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
     let at = ground - wizards::view::camera_of(&world, 0);
     let mut held = inputs(Input::NONE);
     held[0].pointer = Some((at.x as i32, at.y as i32));
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     run(&mut world, 200, held);
     let ice = |world: &World| {
         world
@@ -544,7 +546,7 @@ fn rime_s_ice_is_held_apart_so_it_never_takes_holy_ground_s_room() {
     }
     world.seats[0].slots[1] = Slot::of(Spell::Holy);
     let mut held = inputs(Input::NONE);
-    held[0].mouse_right = true;
+    controls::set(&mut held[0], controls::SLOT_2, true);
     let events = run(&mut world, 1, held);
     assert!(
         events.contains(&Event::Cast {
@@ -583,7 +585,7 @@ fn bolts_in(start: &str, slot: Slot, feet: Vec2, way: Vec2) -> Vec<u32> {
         let at = ground + wizards::wizards::HAND - camera;
         let mut held = inputs(Input::NONE);
         held[0].pointer = Some((at.x.round() as i32, at.y.round() as i32));
-        held[0].mouse_left = step == 0;
+        controls::set(&mut held[0], controls::SLOT_1, step == 0);
         run(&mut world, 1, held);
         for bolt in world.bolts.iter().filter(|bolt| bolt.by == 0) {
             flown.insert(bolt.id, bolt.age);
@@ -716,7 +718,7 @@ fn haste_quickens_the_wizard_and_a_friend_near_but_not_one_far() {
         - wizards::view::camera_of(&world, 0);
     let mut press = two;
     press[0].pointer = Some((ground.x as i32, ground.y as i32));
-    press[0].mouse_left = true;
+    controls::set(&mut press[0], controls::SLOT_1, true);
     let events = run(&mut world, 1, press);
     assert!(events.contains(&Event::Cast { by: 0, spell: Spell::Haste }));
     assert!(world.seats[0].wizard.haste > 0);

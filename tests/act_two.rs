@@ -4,6 +4,7 @@
 //! totems, dolls, drum and fall; and the barrow king's throne, sweep, stones,
 //! dark and fall, the run's end.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::king::{self, Reign, Stone};
 use wizards::picks::{Choice, PANELS};
@@ -155,7 +156,7 @@ fn a_saved_run_loads_into_the_fen_with_each_seats_kit() {
 }
 
 #[test]
-fn the_fen_deals_a_spell_for_the_fourth_slot_cast_by_1() {
+fn the_fen_deals_a_spell_for_the_fourth_slot_cast_by_e() {
     let mut world = start("fourth_card");
     run(&mut world, 2, inputs(2, Input::NONE));
     let card = world.seats[0].card.clone().expect("a card");
@@ -167,7 +168,7 @@ fn the_fen_deals_a_spell_for_the_fourth_slot_cast_by_1() {
     assert!(!held.contains(&spell));
     let picked = world.seats[0].picked;
     let click = Input {
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         pointer: Some((PANELS[0].center().x as i32, PANELS[0].center().y as i32)),
         ..Input::NONE
     };
@@ -176,10 +177,10 @@ fn the_fen_deals_a_spell_for_the_fourth_slot_cast_by_1() {
     assert_eq!(world.seats[0].slots[SLOTS - 1].spell, spell);
     assert_eq!(world.seats[0].picked, picked, "no pick");
     assert_eq!(world.seats[0].open(), 4);
-    // A press of 1 casts it.
+    // A press of E casts it.
     run(&mut world, 30, inputs(1, Input::NONE));
     let one = Input {
-        digit_1: true,
+        actions: controls::on(controls::SLOT_4, true),
         pointer: Some((200, 90)),
         ..Input::NONE
     };
@@ -192,7 +193,7 @@ fn the_fen_deals_a_spell_for_the_fourth_slot_cast_by_1() {
 }
 
 #[test]
-fn before_the_second_act_1_casts_nothing_and_the_fourth_is_never_dealt() {
+fn before_the_second_act_e_casts_nothing_and_the_fourth_is_never_dealt() {
     let mut world = start("breather");
     run(&mut world, 2, inputs(1, Input::NONE));
     if let Some(card) = &world.seats[0].card {
@@ -200,7 +201,7 @@ fn before_the_second_act_1_casts_nothing_and_the_fourth_is_never_dealt() {
     }
     let mut world = quiet();
     let one = Input {
-        digit_1: true,
+        actions: controls::on(controls::SLOT_4, true),
         ..Input::NONE
     };
     let events = run(&mut world, 10, inputs(1, one));
@@ -495,7 +496,7 @@ fn the_second_acts_starts_check_and_restore() {
     for name in ["fen_in", "fourth_card", "witch", "abbey_in", "barrow_in", "king", "king_risen"] {
         let mut world = start(name);
         let mut held = inputs(2, Input::NONE);
-        held[0].mouse_left = true;
+        controls::set(&mut held[0], controls::SLOT_1, true);
         held[0].pointer = Some((200, 60));
         held[1].a = true;
         for step in 0..400 {

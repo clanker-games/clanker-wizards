@@ -2,6 +2,7 @@
 //! a button casts the spell in its slot, waves grow, are held and fall, a
 //! wizard who is down is stood up, and seats come and go.
 
+use wizards::controls;
 use std::path::Path;
 
 use engine::assets::check_folder;
@@ -195,8 +196,7 @@ fn each_spell_hurts_a_zombie_in_its_way() {
         let pointer = Some(on_screen(&world, target));
         let cast = Input {
             pointer,
-            mouse_left: spell == Spell::Firebolt,
-            mouse_right: spell == Spell::Frost,
+            actions: controls::on(controls::SLOT_1, spell == Spell::Firebolt) | controls::on(controls::SLOT_2, spell == Spell::Frost),
             a: spell == Spell::Nova,
             ..Input::NONE
         };
@@ -261,7 +261,7 @@ fn a_button_casts_the_spell_in_its_slot() {
     let pointer = Some((260, 90));
     let left = Input {
         pointer,
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         ..Input::NONE
     };
     let events = run(&mut world, 1, inputs(1, left));
@@ -273,7 +273,7 @@ fn a_button_casts_the_spell_in_its_slot() {
 
     let right = Input {
         pointer,
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_2, true),
         ..Input::NONE
     };
     let events = run(&mut world, 1, inputs(1, right));
@@ -296,8 +296,7 @@ fn one_spell_in_two_slots_is_cast_by_each_on_its_own_wait() {
     world.seats[0].slots = slots([Spell::Firebolt, Spell::Firebolt, Spell::Nova]);
     let both = Input {
         pointer: Some((260, 90)),
-        mouse_left: true,
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_1, true) | controls::on(controls::SLOT_2, true),
         ..Input::NONE
     };
     let events = run(&mut world, 1, inputs(1, both));
@@ -352,7 +351,7 @@ fn a_spell_in_the_air_keeps_the_numbers_it_was_cast_with() {
     let pointer = Some(on_screen(&world, target));
     let cast = Input {
         pointer,
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         ..Input::NONE
     };
     run(&mut world, 1, inputs(1, cast));
@@ -376,7 +375,7 @@ fn a_spell_in_the_air_keeps_the_numbers_it_was_cast_with() {
     let target = world.zombies[index].body.center() + wizards::wizards::HAND;
     let throw = Input {
         pointer: Some(on_screen(&world, target)),
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_2, true),
         ..Input::NONE
     };
     run(&mut world, 1, inputs(1, throw));
@@ -431,8 +430,7 @@ fn each_spell_shows_its_light_its_glow_and_its_sparks() {
         let pointer = Some(on_screen(&world, target));
         let cast = Input {
             pointer,
-            mouse_left: spell == Spell::Firebolt,
-            mouse_right: spell == Spell::Frost,
+            actions: controls::on(controls::SLOT_1, spell == Spell::Firebolt) | controls::on(controls::SLOT_2, spell == Spell::Frost),
             a: spell == Spell::Nova,
             ..Input::NONE
         };
@@ -507,7 +505,7 @@ fn a_frost_orb_slows_and_a_nova_throws_back() {
     let target = world.zombies[index].body.center() + wizards::wizards::HAND;
     let frost = Input {
         pointer: Some(on_screen(&world, target)),
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_2, true),
         ..Input::NONE
     };
     run(&mut world, 1, inputs(1, frost));
@@ -1385,7 +1383,7 @@ fn bolt_right_strikes(offset: Vec2) -> bool {
     let pointer = Some(on_screen(&world, ahead));
     let fire = Input {
         pointer,
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         ..Input::NONE
     };
     run(&mut world, 1, inputs(1, fire));
@@ -1423,7 +1421,7 @@ fn a_teammate_s_cast_is_heard_from_where_it_stood_and_one_s_own_in_full() {
     let mut held = [Input::NONE; SEATS];
     held[1] = Input {
         pointer: Some((at.x as i32, at.y as i32)),
-        mouse_left: true,
+        actions: controls::on(controls::SLOT_1, true),
         ..Input::NONE
     };
     let events = run(&mut world, 1, held);

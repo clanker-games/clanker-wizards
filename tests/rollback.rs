@@ -10,6 +10,7 @@
 // The one place a clock is read: what the steps cost is the question here.
 #![allow(clippy::disallowed_types)]
 
+use wizards::controls;
 use std::time::{Duration, Instant};
 
 use engine::prelude::*;
@@ -21,20 +22,24 @@ const WINDOW: u32 = 12;
 
 /// What player `seat` holds at frame `frame`: it walks a small square, casts
 /// fire most of the time, frost and a nova now and then, and its mouse goes
-/// round a circle, a new pixel every frame.
+/// round a circle, a new pixel every frame. The fourth plays with a pad: its
+/// right stick leans round the circle instead, and now and then rests.
 fn held(seat: u32, frame: u64) -> Input {
     let leg = (frame / 40 + u64::from(seat) * 2) % 4;
     let turn = frame as f32 * 0.11 + seat as f32 * 1.6;
     let around = Vec2::from_angle(turn) * 60.0;
+    let pad = seat == 3;
+    let lean = Vec2::from_angle(turn) * 127.0;
+    let resting = frame % 120 >= 100;
     Input {
         right: leg == 0,
         down: leg == 1,
         left: leg == 2,
         up: leg == 3,
-        mouse_left: frame % 50 < 40,
-        mouse_right: frame % 90 == 30,
+        actions: controls::on(controls::SLOT_1, frame % 50 < 40) | controls::on(controls::SLOT_2, frame % 90 == 30),
         a: frame % 200 == 100,
-        pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
+        pointer: (!pad).then(|| (160 + around.x as i32, 90 + around.y as i32)),
+        aim: if pad && !resting { (lean.x as i8, lean.y as i8) } else { (0, 0) },
         ..Input::NONE
     }
 }
@@ -175,8 +180,7 @@ fn picking(seat: u32, frame: u64) -> Input {
     Input {
         right: frame > 300 && (frame / 30).is_multiple_of(2),
         left: frame > 300 && (frame / 30) % 2 == 1,
-        mouse_left: beat == 20 || beat == 21,
-        mouse_right: beat == 35,
+        actions: controls::on(controls::SLOT_1, beat == 20 || beat == 21) | controls::on(controls::SLOT_2, beat == 35),
         pointer: Some(((panel.x + wander.x) as i32, (panel.y + wander.y) as i32)),
         ..Input::NONE
     }

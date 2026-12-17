@@ -3,6 +3,7 @@
 //! off and lobs bile at where a wizard stood, the bone knight's armor takes the
 //! most of a hit on its front, and each wave mixes them as `[zombie.*]` say.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::{Event, Kind, Phase, SEATS, Tuning, World, Zombie, waves, zombies};
 
@@ -367,9 +368,9 @@ fn a_firebolt_at_a_knight_s_front_clinks_and_one_from_behind_does_not() {
         let at = ground - wizards::view::camera_of(&world, 0);
         let mut held = inputs(1, Input::NONE);
         held[0].pointer = Some((at.x as i32, at.y as i32));
-        held[0].mouse_left = true;
+        controls::set(&mut held[0], controls::SLOT_1, true);
         let mut events = run(&mut world, 1, held);
-        held[0].mouse_left = false;
+        controls::set(&mut held[0], controls::SLOT_1, false);
         events.extend(run(&mut world, 60, held));
         let clinked = events.iter().any(|e| matches!(e, Event::Clink { by: 0 }));
         (clinked, 1_000 - world.zombies[index].health)

@@ -3,6 +3,7 @@
 //! what they come up under, and fire breath, a cone of fire held on the
 //! button till its breath runs out.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::{Event, Kind, SEATS, Shape, Slot, Spell, Tuning, Upgrade, World, Zombie};
 
@@ -70,7 +71,7 @@ fn aimed(world: &World, toward: Vec2, left: bool) -> [Input; SEATS] {
     let at = ground - wizards::view::camera_of(world, 0);
     let mut held = inputs(Input::NONE);
     held[0].pointer = Some((at.x.round() as i32, at.y.round() as i32));
-    held[0].mouse_left = left;
+    controls::set(&mut held[0], controls::SLOT_1, left);
     held
 }
 
@@ -369,7 +370,7 @@ fn the_sweeps_and_a_stun_are_drawn() {
     cast_at(&mut world, vec2(60.0, 0.0));
     run(&mut world, 6, inputs(Input::NONE));
     let mut held = aimed(&world, vec2(60.0, 0.0), false);
-    held[0].mouse_right = true;
+    controls::set(&mut held[0], controls::SLOT_2, true);
     run(&mut world, 20, held);
     let mut list = DrawList::new();
     world.draw(&mut list);

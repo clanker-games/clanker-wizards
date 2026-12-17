@@ -1,12 +1,13 @@
 //! The codex: every spell, upgrade, boon and kind of undead with its numbers,
 //! on a seat's own picture while its player reads.
 //!
-//! `start` opens and shuts it. It is the seat's own: the match goes on for
+//! `start` or the codex's action opens and shuts it: Enter or Tab, a pad's
+//! Y or Start, or `Codex` in the menu Esc opens. It is the seat's own: the match goes on for
 //! the others, and for the reader too, whose wizard stands where it is and
 //! casts nothing. A hit on that wizard shuts it. Its pages are a list on the
 //! left and what the chosen row says on the right; left and right turn the
-//! page, up and down choose a row, and the left mouse button on a tab or a row
-//! goes there.
+//! page, up and down choose a row, and the left mouse button (or a pad's
+//! right trigger, its stick moving a cursor) on a tab or a row goes there.
 //!
 //! Every number is read from the tuning when the page is drawn, so a page is
 //! never behind `tuning.toml`. A spell's numbers are its own, before any
@@ -109,6 +110,12 @@ pub enum Reticle {
 
 impl Reticle {
     pub const ALL: [Reticle; 3] = [Reticle::Cross, Reticle::Dot, Reticle::Ring];
+
+    /// The one after it, round to the first: the menu's `Reticle` turns them.
+    pub fn next(self) -> Reticle {
+        let at = Reticle::ALL.iter().position(|one| *one == self).unwrap_or(0);
+        Reticle::ALL[(at + 1) % Reticle::ALL.len()]
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -280,7 +287,8 @@ pub fn open(world: &World, seat: usize) -> bool {
     slot.here && slot.codex.open
 }
 
-/// Every seat that is here opens or shuts its codex with a press of `start`,
+/// Every seat that is here opens or shuts its codex with a press of `start`
+/// or of its action (Enter or Tab, a pad's Y or Start, or the menu Esc opens),
 /// and reads it while it is open. A press is a button down this step that was
 /// not the last.
 pub fn step(world: &mut World, held: &[Input; SEATS]) {
@@ -294,7 +302,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         }
         let pressed = input.newly_pressed(&prev);
         let codex = &mut slot.codex;
-        if pressed.start {
+        if pressed.start || pressed.held(crate::controls::CODEX) {
             codex.open = !codex.open;
             codex.since = tick;
             continue;
@@ -326,7 +334,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
         } else if pressed.up {
             codex.row = ((row + rows - 1) % rows) as u8;
         }
-        if pressed.mouse_left {
+        if crate::controls::clicks(&pressed) {
             if let Some(page) = tab_at(input.pointer) {
                 turn(codex, page);
             } else if let Some(row) = row_at(input.pointer, codex.page) {
@@ -598,8 +606,8 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
         seated.wizard.aim_at = aim;
     };
     stand(&mut world, seat, show.wizard);
-    // The spell is on the left button, whichever of the seat's it is on; an
-    // ultimate is the seat's own, on its press of `b`.
+    // The spell is on the first slot, whichever of the seat's it is on; an
+    // ultimate is the seat's own, on its press of its action.
     let ultimate = slot.spell.ultimate();
     if ultimate {
         world.seats[seat].ultimate = Some(slot.spell);
@@ -623,11 +631,13 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
     let mut events = Vec::new();
     for step in 0..steps.min(show.steps) {
         let mut held = [Input::AWAY; SEATS];
-        held[seat] = Input {
-            mouse_left: !ultimate && step >= show.cast_at,
-            b: ultimate && step == show.cast_at,
-            ..Input::NONE
-        };
+        held[seat] = Input::NONE;
+        if !ultimate && step >= show.cast_at {
+            held[seat] = held[seat].holding(crate::controls::SLOT_1);
+        }
+        if ultimate && step == show.cast_at {
+            held[seat] = held[seat].holding(crate::controls::ULT);
+        }
         if show.friend.is_some() {
             held[friend] = Input::NONE;
         }
@@ -684,7 +694,7 @@ pub fn stage_caption(world: &World, seat: usize, spell: Spell) -> (String, Optio
     let kind = format!("{}, {}", shape_name(spell.shape()), glow_name(spell.glow()));
     if spell.ultimate() {
         let held = world.seats[seat].ultimate == Some(spell);
-        return (kind, held.then(|| "ON X".to_string()));
+        return (kind, held.then(|| format!("ON {}", crate::controls::ULT_MARK)));
     }
     let held = (world.seats[seat].slots[..world.seats[seat].open()].iter()).position(|slot| slot.spell == spell);
     (kind, held.map(|slot| format!("ON {}", button(slot))))
@@ -729,9 +739,11 @@ impl Line {
         self.parts.iter().map(|(text, _)| text.as_str()).collect()
     }
 
-    /// Its width in glyphs.
+    /// Its width in glyphs, a button's mark as wide as the name it shows.
     pub fn width(&self) -> usize {
-        self.parts.iter().map(|(text, _)| text.len()).sum()
+        (self.parts.iter())
+            .map(|(text, _)| crate::controls::shown_len(text))
+            .sum()
     }
 }
 
@@ -899,9 +911,10 @@ pub fn butcher_wave(tuning: &Tuning) -> u32 {
     (0..=chapter).map(|chapter| tuning.chapters.waves_of(chapter)).sum()
 }
 
-/// The name of slot `slot`'s button, as the codex writes it.
+/// The mark of slot `slot`'s button, as the codex writes it: the window
+/// names it for the device in hand.
 fn button(slot: usize) -> String {
-    BUTTONS[slot % BUTTONS.len()].to_uppercase()
+    BUTTONS[slot % BUTTONS.len()].to_string()
 }
 
 /// A spell's own numbers, before any upgrade, a line each.
@@ -1551,7 +1564,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         for (text, color) in &line.parts {
             d.text(vec2(x, y), text.clone(), *color)
                 .tag("codex_line", index as u32);
-            x += 8.0 * text.len() as f32;
+            x += 8.0 * crate::controls::shown_len(text) as f32;
         }
     }
 
@@ -1572,7 +1585,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
             };
             caption(STAGE.x + 3.0, kind, glow[2]);
             if let Some(held) = held {
-                let x = STAGE.right() - 3.0 - 8.0 * held.len() as f32;
+                let x = STAGE.right() - 3.0 - 8.0 * crate::controls::shown_len(&held) as f32;
                 caption(x, held, BONE);
             }
         }
@@ -1601,9 +1614,9 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
 /// The bar of keys while the codex is open.
 pub fn hints() -> Vec<Hint> {
     vec![
-        Hint::key(buttons::START, "close"),
+        Hint::key(crate::controls::CODEX_MARK, "close"),
         Hint::key("WASD", "browse"),
-        Hint::key("LMB", "choose"),
+        Hint::key(BUTTONS[0], "choose"),
     ]
 }
 

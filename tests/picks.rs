@@ -3,6 +3,7 @@
 //! and changes the numbers its spell is cast with, a card left stays the
 //! same, the breather holds for a pick, and a fall takes it all.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::picks::{self, PANELS};
 use wizards::{Choice, Event, Phase, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
@@ -71,9 +72,9 @@ fn click(world: &mut World, seat: usize, seats: usize, index: usize) -> Vec<Even
     let mut held = inputs(seats, Input::NONE);
     held[seat].pointer = over(index);
     let mut events = run(world, 1, held);
-    held[seat].mouse_left = true;
+    controls::set(&mut held[seat], controls::SLOT_1, true);
     events.extend(run(world, 1, held));
-    held[seat].mouse_left = false;
+    controls::set(&mut held[seat], controls::SLOT_1, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -153,7 +154,7 @@ fn a_click_takes_a_panel_and_its_number_changes() {
     // A press over nothing takes nothing.
     let mut held = inputs(1, Input::NONE);
     held[0].pointer = Some((2, 150));
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     run(&mut world, 1, held);
     assert!(world.seats[0].card.is_some());
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -185,7 +186,7 @@ fn a_click_takes_a_panel_and_its_number_changes() {
     assert_eq!(damage, 25);
     let mut cast = inputs(1, Input::NONE);
     cast[0].pointer = Some((300, 90));
-    cast[0].mouse_left = true;
+    controls::set(&mut cast[0], controls::SLOT_1, true);
     world.seats[0].slots[0] = held;
     run(&mut world, 1, cast);
     assert_eq!(world.bolts.last().map(|bolt| bolt.damage), Some(25));
@@ -264,16 +265,16 @@ fn no_cast_while_the_card_is_up_nor_from_the_press_that_took_it() {
     let mut held = inputs(1, Input::NONE);
     held[0].pointer = Some((2, 150));
     held[0].a = true;
-    held[0].mouse_right = true;
+    controls::set(&mut held[0], controls::SLOT_2, true);
     assert_eq!(casts(&run(&mut world, 30, held)), 0);
     held[0].a = false;
-    held[0].mouse_right = false;
+    controls::set(&mut held[0], controls::SLOT_2, false);
     run(&mut world, 1, held);
 
     // The press that takes it, held on, casts nothing.
     held[0].pointer = over(2);
     run(&mut world, 1, held);
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     let events = run(&mut world, 30, held);
     assert!(
         events
@@ -283,9 +284,9 @@ fn no_cast_while_the_card_is_up_nor_from_the_press_that_took_it() {
     assert!(world.seats[0].card.is_none());
     assert_eq!(casts(&events), 0);
     // Let go and pressed again, it casts.
-    held[0].mouse_left = false;
+    controls::set(&mut held[0], controls::SLOT_1, false);
     run(&mut world, 1, held);
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     assert_eq!(casts(&run(&mut world, 1, held)), 1);
 }
 
@@ -404,7 +405,7 @@ fn cast_at(world: &mut World, toward: Vec2) -> Vec<Event> {
     let ground = world.seats[0].wizard.center() + toward;
     let mut held = inputs(1, Input::NONE);
     held[0].pointer = Some(on_screen(world, ground + wizards::wizards::HAND));
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     run(world, 1, held)
 }
 
@@ -438,8 +439,8 @@ fn bolts_of_twin_count_toward_the_most_in_the_air() {
     world.seats[0].slots[2] = world.seats[0].slots[0];
     let mut held = inputs(1, Input::NONE);
     held[0].pointer = Some((300, 20));
-    held[0].mouse_left = true;
-    held[0].mouse_right = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
+    controls::set(&mut held[0], controls::SLOT_2, true);
     held[0].a = true;
     for _ in 0..60 {
         run(&mut world, 1, held);
@@ -577,8 +578,8 @@ fn press(world: &mut World, button: usize, pointer: Option<(i32, i32)>) -> Vec<E
     held[0].pointer = pointer;
     let mut events = run(world, 1, held);
     match button {
-        0 => held[0].mouse_left = true,
-        1 => held[0].mouse_right = true,
+        0 => controls::set(&mut held[0], controls::SLOT_1, true),
+        1 => controls::set(&mut held[0], controls::SLOT_2, true),
         _ => held[0].a = true,
     }
     events.extend(run(world, 1, held));
@@ -618,8 +619,8 @@ fn a_new_spell_goes_in_the_slot_whose_button_was_pressed() {
         // And the press that put it casts nothing while it is held.
         let mut held = inputs(1, Input::NONE);
         held[0].pointer = pointer;
-        held[0].mouse_left = button == 0;
-        held[0].mouse_right = button == 1;
+        controls::set(&mut held[0], controls::SLOT_1, button == 0);
+        controls::set(&mut held[0], controls::SLOT_2, button == 1);
         held[0].a = button == 2;
         let events = run(&mut world, 30, held);
         assert!(
@@ -832,7 +833,7 @@ fn click_alone(world: &mut World) {
     held[1] = Input::AWAY;
     held[0].pointer = over(0);
     run(world, 1, held);
-    held[0].mouse_left = true;
+    controls::set(&mut held[0], controls::SLOT_1, true);
     run(world, 1, held);
 }
 

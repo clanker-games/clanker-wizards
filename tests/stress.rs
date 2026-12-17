@@ -9,6 +9,7 @@
 // The one place a clock is read: what a frame costs is the question here.
 #![allow(clippy::disallowed_types)]
 
+use wizards::controls;
 use std::time::{Duration, Instant};
 
 use engine::assets::Assets;
@@ -98,8 +99,7 @@ fn held(seat: usize, frame: u32) -> Input {
     let turn = frame as f32 * 0.07 + seat as f32 * 1.57;
     let around = Vec2::from_angle(turn) * 70.0;
     Input {
-        mouse_left: true,
-        mouse_right: true,
+        actions: controls::on(controls::SLOT_1, true) | controls::on(controls::SLOT_2, true),
         a: true,
         pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
         ..Input::NONE
@@ -211,8 +211,7 @@ fn casting(seat: usize, frame: u32) -> Input {
 /// Nothing held but the mouse: the farm at dusk with its crowd, and no spells.
 fn idle(seat: usize, frame: u32) -> Input {
     Input {
-        mouse_left: false,
-        mouse_right: false,
+        actions: controls::on(controls::SLOT_1, false) | controls::on(controls::SLOT_2, false),
         a: false,
         ..held(seat, frame)
     }

@@ -46,6 +46,15 @@ steps = 6
 wait = 45
 guard = 12
 
+# A gamepad's right stick: the aim `near` pixels from the hand at the least
+# lean that counts and `far` at the whole throw, where a lobbed spell lands;
+# and with a card up, the codex open or between waves, a cursor it moves
+# `cursor` pixels a second at the whole throw.
+[wizard.stick]
+near = 24.0
+far = 88.0
+cursor = 150.0
+
 [spells]
 # A bolt that meets a wall no steeper than this, in pixels into it for each
 # pixel along its face (0.25 is 14 degrees), slides along it instead of

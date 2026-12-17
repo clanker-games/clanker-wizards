@@ -1,7 +1,8 @@
 //! The ultimates: a card of three when the farm is held, the one chosen kept
-//! for the run, cast by `b` or the middle mouse button on a press when its
+//! for the run, cast by its action (Q or the middle mouse button) on a press when its
 //! wait is over, and what each of the five does.
 
+use wizards::controls;
 use engine::prelude::*;
 use wizards::picks::{Choice, PANELS};
 use wizards::{Event, Kind, Phase, SEATS, Slot, Spell, Tuning, Upgrade, World, Zombie};
@@ -26,9 +27,9 @@ fn click_panel(world: &mut World, seats: usize, seat: usize, panel: usize) -> Ve
     let at = PANELS[panel].center();
     let mut held = inputs(seats, Input::NONE);
     held[seat].pointer = Some((at.x as i32, at.y as i32));
-    held[seat].mouse_left = true;
+    controls::set(&mut held[seat], controls::SLOT_1, true);
     let mut events = run(world, 1, held);
-    held[seat].mouse_left = false;
+    controls::set(&mut held[seat], controls::SLOT_1, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -192,12 +193,12 @@ fn aimed(world: &World, toward: Vec2) -> [Input; SEATS] {
     held
 }
 
-/// Seat 0 presses `b` toward `toward`, and lets it go.
+/// Seat 0 presses its ultimate toward `toward`, and lets it go.
 fn ultimate(world: &mut World, toward: Vec2) -> Vec<Event> {
     let mut held = aimed(world, toward);
-    held[0].b = true;
+    controls::set(&mut held[0], controls::ULT, true);
     let mut events = run(world, 1, held);
-    held[0].b = false;
+    controls::set(&mut held[0], controls::ULT, false);
     events.extend(run(world, 1, held));
     events
 }
@@ -215,7 +216,7 @@ fn an_ultimate_is_cast_on_a_press_and_then_waits_its_wait() {
     let wait = world.tuning.spells.quake.wait;
     // Held down, it casts once.
     let mut held = aimed(&world, vec2(40.0, 0.0));
-    held[0].b = true;
+    controls::set(&mut held[0], controls::ULT, true);
     let events = run(&mut world, 30, held);
     assert_eq!(casts(&events, Spell::Quake), 1);
     assert_eq!(world.seats[0].wizard.ultimate_wait, wait - 29);
@@ -223,9 +224,9 @@ fn an_ultimate_is_cast_on_a_press_and_then_waits_its_wait() {
     let events = ultimate(&mut world, vec2(40.0, 0.0));
     assert_eq!(casts(&events, Spell::Quake), 0);
     run(&mut world, wait, inputs(1, Input::NONE));
-    // The middle mouse button casts it too.
+    // Pressed again once its wait is over, it casts.
     let mut held = aimed(&world, vec2(40.0, 0.0));
-    held[0].mouse_middle = true;
+    controls::set(&mut held[0], controls::ULT, true);
     let events = run(&mut world, 1, held);
     assert_eq!(casts(&events, Spell::Quake), 1);
 }
@@ -401,7 +402,8 @@ fn the_ultimate_has_its_square_and_every_slot_keeps_its_button() {
     let fitted = wizards::view::with_ultimate(hints, Some(Spell::Blizzard));
     let line = wizards::view::BAR.line(&fitted, Device::Keyboard);
     for button in &wizards::spells::BUTTONS[..world.seats[0].open()] {
-        assert!(line.contains(button), "{line}");
+        let named = buttons::Names::begin(controls::ACTIONS, Device::Keyboard);
+        assert!(line.contains(named.named(button).trim()), "{line}");
     }
     // With the starting spells' short words, it is named.
     let mut hints = vec![Hint::key("WASD", "walk")];
@@ -409,8 +411,11 @@ fn the_ultimate_has_its_square_and_every_slot_keeps_its_button() {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     let fitted = wizards::view::with_ultimate(hints, Some(Spell::Meteor));
+    // On Q at the keyboard, in a field as wide as a pad's RB.
     let line = wizards::view::BAR.line(&fitted, Device::Keyboard);
-    assert!(line.contains("X meteor") || line.contains("X ult"), "{line}");
+    assert!(line.contains("Q  meteor") || line.contains("Q  ult"), "{line}");
+    let line = wizards::view::BAR.line(&fitted, Device::Pad);
+    assert!(line.contains("RB meteor") || line.contains("RB ult"), "{line}");
 }
 
 #[test]
