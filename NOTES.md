@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.6 · 2026-12-17
+
+## Gameplay
+
 - Every wizard starts a run with a different set of three spells: one that shoots in the first slot, then two at random from the plain spells (firebolt, chain spark, ice lance, frost orb, fire pot, arcane nova).
 - Two new support spells. Chains: throw them and every zombie in the circle is held where it stands for four seconds. Haste: you and the friends near you walk faster and recast faster for five seconds.
 - Once the keep is held, every wizard has two more hearts, for the crypt, the lich and the rest of the run.
