@@ -84,6 +84,10 @@ pub enum Kind {
     Totem,
     /// The run's last boss (`king.rs`).
     King,
+    /// Chapter II's bosses (2026-12-19): the palace's Mad Regent
+    /// (`regent.rs`) and the dungeon's Jailer (`jailer.rs`).
+    Regent,
+    Jailer,
 }
 
 impl Kind {
@@ -104,7 +108,10 @@ impl Kind {
 
     /// Whether it is a boss, whose wave comes in surges till it falls.
     pub fn boss(self) -> bool {
-        matches!(self, Kind::Lich | Kind::Butcher | Kind::Witch | Kind::King)
+        matches!(
+            self,
+            Kind::Lich | Kind::Butcher | Kind::Witch | Kind::King | Kind::Regent | Kind::Jailer
+        )
     }
 
     /// Whether nothing throws it: a boss, or a totem planted.
@@ -135,6 +142,8 @@ impl Kind {
             Kind::Witch => "witch_doctor",
             Kind::Totem => "totem",
             Kind::King => "barrow_king",
+            Kind::Regent => "regent",
+            Kind::Jailer => "jailer",
         }
     }
 
@@ -156,7 +165,9 @@ impl Kind {
             | Kind::Grave
             | Kind::Witch
             | Kind::Totem
-            | Kind::King => (ZOMBIE_W, ZOMBIE_H),
+            | Kind::King
+            | Kind::Regent
+            | Kind::Jailer => (ZOMBIE_W, ZOMBIE_H),
             Kind::Runner => (5, 4),
         }
     }
@@ -174,6 +185,8 @@ impl Kind {
             Kind::Bog | Kind::Totem => 6,
             Kind::Grave | Kind::Witch => 9,
             Kind::King => 20,
+            Kind::Regent => 12,
+            Kind::Jailer => 14,
         }
     }
 
@@ -189,6 +202,8 @@ impl Kind {
             Kind::Bog => APART / 2.0,
             Kind::Grave | Kind::Witch | Kind::Totem => 4.0,
             Kind::King => 7.0,
+            Kind::Regent => 5.0,
+            Kind::Jailer => 6.0,
         }
     }
 
@@ -207,6 +222,8 @@ impl Kind {
             Kind::Grave => 14,
             Kind::Witch => 16,
             Kind::King => 28,
+            Kind::Regent => 18,
+            Kind::Jailer => 20,
         }
     }
 
@@ -216,6 +233,8 @@ impl Kind {
             Kind::Brute | Kind::Lich => BITE_REACH + 2.0,
             Kind::Butcher => BITE_REACH + 3.0,
             Kind::King => BITE_REACH + 5.0,
+            Kind::Regent => BITE_REACH + 2.0,
+            Kind::Jailer => BITE_REACH + 3.0,
             _ => BITE_REACH,
         }
     }
@@ -235,6 +254,8 @@ impl Kind {
             Kind::Witch => 12,
             Kind::Totem => 1_000,
             Kind::King => 20,
+            Kind::Regent => 16,
+            Kind::Jailer => 18,
         }
     }
 }
@@ -508,6 +529,30 @@ pub struct Zombie {
     pub stamp_wait: u32,
     #[serde(default)]
     pub summon_wait: u32,
+    /// Chapter II's bosses (2026-12-19): the Mad Regent's steps until its
+    /// next decree and its next purse of gold, and whether it has left its
+    /// throne (its sceptre's swing is in `slam` and `slam_wait`); the
+    /// Jailer's steps until it turns its keys, its steps into drawing its
+    /// chain (0, none), the seat and the way it draws on, the steps until it
+    /// may draw again, and whether it has let the flood in.
+    #[serde(default)]
+    pub decree_wait: u32,
+    #[serde(default)]
+    pub gold_wait: u32,
+    #[serde(default)]
+    pub risen: bool,
+    #[serde(default)]
+    pub keys_wait: u32,
+    #[serde(default)]
+    pub chain: u32,
+    #[serde(default)]
+    pub chain_on: u32,
+    #[serde(default)]
+    pub chain_way: Vec2,
+    #[serde(default)]
+    pub chain_wait: u32,
+    #[serde(default)]
+    pub flooded: bool,
 }
 
 impl Zombie {
@@ -574,6 +619,15 @@ impl Zombie {
             stamp: 0,
             stamp_wait: 0,
             summon_wait: 0,
+            decree_wait: 0,
+            gold_wait: 0,
+            risen: false,
+            keys_wait: 0,
+            chain: 0,
+            chain_on: 0,
+            chain_way: Vec2::ZERO,
+            chain_wait: 0,
+            flooded: false,
         }
     }
 
@@ -705,12 +759,16 @@ pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
     let butcher = world.tuning.zombie.charge.stun_share;
     let witch = world.tuning.zombie.witchcraft.stun_share;
     let king = world.tuning.zombie.kingship.stun_share;
+    let regent = world.tuning.zombie.regency.stun_share;
+    let jailer = world.tuning.zombie.jail.stun_share;
     let zombie = &mut world.zombies[index];
     let steps = match zombie.kind {
         Kind::Lich | Kind::Totem => 0,
         Kind::Butcher => (steps as f32 * big * butcher).round() as u32,
         Kind::Witch => (steps as f32 * big * witch).round() as u32,
         Kind::King => (steps as f32 * big * king).round() as u32,
+        Kind::Regent => (steps as f32 * big * regent).round() as u32,
+        Kind::Jailer => (steps as f32 * big * jailer).round() as u32,
         Kind::Brute | Kind::Knight | Kind::Grave => (steps as f32 * big).round() as u32,
         _ => steps,
     };
@@ -816,6 +874,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             Kind::Butcher => crate::butcher::FALL,
             Kind::Witch => crate::witch::FALL,
             Kind::King => crate::king::FALL,
+            Kind::Regent => crate::regent::FALL,
+            Kind::Jailer => crate::jailer::FALL,
             _ => DUST,
         };
         world.bursts.push(Burst::new(fall, feet, tick, id));
@@ -872,6 +932,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     crate::butcher::step(world, events);
     crate::witch::step(world, events);
     crate::king::step(world, events);
+    crate::regent::step(world, events);
+    crate::jailer::step(world, events);
     walk(world);
     spit(world, events);
     fly_bile(world, events);
@@ -902,6 +964,9 @@ fn walk(world: &mut World) {
         Some(world.map.distance_field(&cells, &open, Neighbors::Eight))
     };
     let grid = Grid::new(world.bounds(), &centers);
+    // The Mad Regent's gold on the floor, where the dead near it go.
+    let golds = crate::regent::lures(world);
+    let pull = tuning.regency.gold_pull;
 
     let mut wants = Vec::with_capacity(centers.len());
     for (index, center) in centers.iter().enumerate() {
@@ -916,7 +981,26 @@ fn walk(world: &mut World) {
             .iter()
             .map(|(_, at)| at.distance(*center))
             .fold(f32::INFINITY, f32::min);
+        // A purse of the Mad Regent's gold within its pull draws the dead
+        // near it, but a boss, a totem or a wraith, to it.
+        let lure = if zombie.kind.planted() || zombie.kind == Kind::Wraith {
+            None
+        } else {
+            golds
+                .iter()
+                .copied()
+                .filter(|at| at.distance(*center) <= pull)
+                .min_by(|a, b| a.distance(*center).total_cmp(&b.distance(*center)))
+        };
         let chase = match (&field, world.map.cell_at(*center)) {
+            _ if lure.is_some() => {
+                let at = lure.unwrap_or(*center);
+                if at.distance(*center) < crate::regent::GATHER {
+                    Vec2::ZERO
+                } else {
+                    (at - *center).normalized()
+                }
+            }
             // A spitter in range stands and spits.
             _ if zombie.kind == Kind::Spitter && near <= tuning.spit.range => Vec2::ZERO,
             // So does a bone archer that can see one in its range, and draws.
@@ -1017,7 +1101,11 @@ fn walk(world: &mut World) {
         if let Some(vel) = crate::butcher::moving(zombie, &tuning.charge) {
             zombie.vel = vel;
         }
-        if let Some(vel) = crate::witch::moving(zombie).or_else(|| crate::king::moving(zombie)) {
+        if let Some(vel) = crate::witch::moving(zombie)
+            .or_else(|| crate::king::moving(zombie))
+            .or_else(|| crate::regent::moving(zombie, &tuning.regency))
+            .or_else(|| crate::jailer::moving(zombie))
+        {
             zombie.vel = vel;
         }
         // A stunned zombie stands where it is, and so does one in chains.

@@ -11,7 +11,7 @@
 # hedges and a little fountain. A lane runs behind the hall from wing to
 # wing. Behind the dais, a door in the hall's north wall (W) is the way down
 # to the dungeon, opened when the palace's last wave is held. The palace's
-# boss rises on the runner in the middle of the hall (K).
+# boss, the Mad Regent, sits on the dais before the throne (K).
 
 # The runner, from five pieces, is no wall.
 kind carpet
@@ -39,7 +39,7 @@ legend u = trough
 legend R = basin
 legend ~ = water
 legend B = dais + brazier
-legend K = carpet + butcher
+legend K = dais + regent
 legend @ = carpet + start
 legend T = flags + torch
 legend t = cobble + torch
@@ -55,12 +55,12 @@ legend G = wall + shut_gate
 #............,AAAAOAAAOAAAAAAAAAAOWWAOAAAA,,,,,,,,,,,,,#
 #...ww.......,A:::::::::^B^YY^B^:::::::::A,,,,,,,,,,,j,#
 #...ww.......,A:::::::::^^^YY^^^:::::::::A,,,,,,,,,,,,,#
-#............,O:::::::::^^^^^^^^:::::::::O,,,,,,,,,,,,,#
+#............,O:::::::::^^^K^^^^:::::::::O,,,,,,,,,,,,,#
 #............,A::T:P::P:::rrrr:::P::P:T::A,,,,,,,,,,,,,#
 #............,A:::::::::::rrrr:::::::::::A,,hhh,,,hhh,,#
 #..%%%%......,A:::::::::::rrrr:::::::::::A,,,,RRRR,,,,,#
 #.%%%%.......,O::::P::P:::rrrr:::P::P::::O,,,~~~~RR,,,,#
-#............,A:::::::::::rKrr:::::::::::A,j~~~~~~RR,,,#
+#............,A:::::::::::rrrr:::::::::::A,j~~~~~~RR,,,#
 #............,A:::::::::::rrrr:::::::::::A,,,RR~~RR,,,,#
 z............,:::::P::P:::rrrr:::P::P:::::,,,,RRRR,,,,,#
 z............,::::::::::::rrrr::::::::::::,,hhh,,,hhh,,#

@@ -338,7 +338,8 @@ pub fn fall(world: &mut World, events: &mut Vec<Event>) {
 pub fn due(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     waves > 0
-        && crate::chapters::role(world.chapter) == crate::chapters::CRYPT
+        && (world.chapter == crate::chapters::CRYPT
+            || (world.chapter == crate::chapters::DUNGEON && !world.tuning.zombie.jail.on))
         && !world.waves.last
         && world.waves.wave.saturating_sub(world.waves.chapter_from) >= waves
 }

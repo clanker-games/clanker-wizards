@@ -590,6 +590,85 @@ summon = 4
 dark = "#0e0a16"
 stun_share = 0.3
 
+# Chapter II's bosses (2026-12-19). The Mad Regent ends the palace as the
+# butcher ends the town (its fall deals the masteries): it sits before the
+# throne till it is down to `rise_at` of its health, or for `rise_after`
+# steps of its wave at most, then walks. Every
+# `decree_every` steps it marks a band `band` pixels high across the floor
+# through a wizard, wall to wall but no more than `band_most` either side of
+# them, for `decree_windup` steps; then a march
+# crosses it in `march` steps, throwing each wizard within `march_reach` of
+# its front at `march_throw`. Every `gold_every` steps it throws a purse that
+# flies `gold_flight` and lands within `gold_near` of a wizard (the second
+# nearest, when there are two); for `gold_last` steps every undead within
+# `gold_pull` of the coins goes to them. A wizard within `swing_near` has it
+# raise its sceptre for `swing_windup`, then swing at all within
+# `swing_reach`, throwing them at `swing_throw`, again after `swing_wait`.
+[zombie.regent]
+health = 18.0
+speed = 18.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 140.0
+
+[zombie.regency]
+on = true
+wave_share = 0.25
+rise_at = 0.5
+rise_after = 1500
+decree_every = 330
+decree_windup = 72
+band = 20.0
+band_most = 96.0
+march = 54
+march_reach = 7.0
+march_throw = 180.0
+gold_every = 420
+gold_flight = 40
+gold_near = 28.0
+gold_last = 240
+gold_pull = 64.0
+swing_near = 24.0
+swing_windup = 36
+swing_reach = 30.0
+swing_throw = 190.0
+swing_wait = 150
+stun_share = 0.4
+
+# The Jailer ends the dungeon, and Chapter II, as the lich ends the crypt:
+# its fall is the dawn. Every `keys_every` steps it opens `keys_cells` of the
+# map's cells, and `keys_dead` of the wave's kinds get up in each. A wizard
+# within `chain_reach`, no nearer than `chain_near`, with nothing between,
+# has it swing its chain for `chain_windup` steps, following them, then
+# throw a hook that flies `chain_speed` pixels a second; one it catches is
+# dragged toward it at `chain_pull` and hurt. Again after `chain_wait`. Hurt
+# to `flood_at` of its health, the corridor floods.
+[zombie.jailer]
+health = 36.0
+speed = 13.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 160.0
+
+[zombie.jail]
+on = true
+wave_share = 0.2
+keys_every = 480
+keys_cells = 2
+keys_dead = 2
+chain_reach = 120.0
+chain_near = 28.0
+chain_windup = 48
+chain_speed = 300.0
+chain_pull = 260.0
+chain_wait = 260
+flood_at = 0.4
+stun_share = 0.4
+
 # The butcher, the town's boss (butcher.rs): it comes in the town's last wave
 # at the north end of its high street, never at a gate. Its health is so many
 # walkers' of its wave, grown for each wizard past the first as a wave is.

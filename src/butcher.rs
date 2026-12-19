@@ -118,7 +118,8 @@ pub fn butcher(world: &World) -> Option<&Zombie> {
 pub fn due(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     world.tuning.zombie.charge.on
-        && crate::chapters::role(world.chapter) == TOWN
+        && (world.chapter == TOWN
+            || (world.chapter == crate::chapters::PALACE && !world.tuning.zombie.regency.on))
         && waves > 0
         && !world.waves.boss
         && world.waves.wave.saturating_sub(world.waves.chapter_from) + 1 == waves
@@ -160,6 +161,8 @@ pub fn rise(world: &mut World, events: &mut Vec<Event>) {
 pub fn boss_down(world: &World) -> bool {
     if world.chapter == crate::chapters::FEN {
         crate::witch::witch(world).is_none()
+    } else if world.chapter == crate::chapters::PALACE && world.tuning.zombie.regency.on {
+        crate::regent::regent(world).is_none()
     } else {
         butcher(world).is_none()
     }

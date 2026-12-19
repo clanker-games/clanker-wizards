@@ -238,11 +238,13 @@ fn chapter_two_plays_by_chapter_one_s_rules() {
     assert!(wizards::picks::owes_ultimate(&world, 0));
     let world = from("chapter_two");
     assert!(!wizards::picks::owes_ultimate(&world, 0));
-    // The palace ends in the butcher's wave, the dungeon in the lich's.
+    // The palace ends in the Mad Regent's wave, the dungeon in the Jailer's.
     let world = from("palace_boss");
-    assert!(world.zombies.iter().any(|z| z.kind == wizards::Kind::Butcher));
+    assert!(world.zombies.iter().any(|z| z.kind == wizards::Kind::Regent));
+    assert!(!world.zombies.iter().any(|z| z.kind == wizards::Kind::Butcher));
     let world = from("warden");
-    assert!(world.zombies.iter().any(|z| z.kind == wizards::Kind::Lich));
+    assert!(world.zombies.iter().any(|z| z.kind == wizards::Kind::Jailer));
+    assert!(!world.zombies.iter().any(|z| z.kind == wizards::Kind::Lich));
     assert!(world.waves.last);
     // The two hearts more come in the dungeon, not before it.
     let tuning = Tuning::default();
@@ -261,7 +263,7 @@ fn chapter_two_plays_by_chapter_one_s_rules() {
 fn the_dungeon_s_dawn_ends_chapter_two_and_a_new_run_opens_with_the_card() {
     let mut world = from("warden");
     for zombie in &mut world.zombies {
-        if zombie.kind == wizards::Kind::Lich {
+        if zombie.kind == wizards::Kind::Jailer {
             zombie.health = 1;
             zombie.burn = 60;
         }
@@ -339,6 +341,6 @@ fn each_chapter_two_map_has_its_starts_gates_and_lights() {
         assert!(chapters::ambient(&world) != world.tuning.ambient, "{name} has its own dark");
     }
     // The palace's boss rises in its hall, the dungeon's in its warden's hall.
-    assert_eq!(from("palace_in").map.spawns_of("butcher").count(), 1);
-    assert_eq!(from("dungeon_in").map.spawns_of("lich").count(), 1);
+    assert_eq!(from("palace_in").map.spawns_of("regent").count(), 1);
+    assert_eq!(from("dungeon_in").map.spawns_of("jailer").count(), 1);
 }

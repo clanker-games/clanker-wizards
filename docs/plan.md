@@ -3,6 +3,18 @@
 ## Status
 
 - Built, not yet played in a window (2026-12-19, asked by the owner,
+  design.md "Chapter II", "The bosses"): the Mad Regent ends the palace
+  (its decrees marching down a marked band, its gold that draws the dead,
+  its sceptre, its fall dealing the masteries) and the Jailer ends the
+  dungeon and Chapter II (its keys opening the cells, its chain and hook,
+  its flood). Each has its sprite, light, sounds, banner, bar and marks,
+  and its codex page; the butcher and the lich stand in again with `on =
+  false`. Tests in `tests/city_bosses.rs`; `palace_boss` and `warden` now
+  start on them, so the rollback suite plays both. Bots: one reaches the
+  dawn 2 of 12, two 4, three 8, four 11, none stuck. Not checked: play in
+  a window, the sounds by ear, and `cargo sim` (no ALSA library where
+  this was done); `pictures_of_the_city_bosses` drew the pictures.
+- Built, not yet played in a window (2026-12-19, asked by the owner,
   design.md "Chapter II"): a second campaign a run plays instead of the
   first, from scratch, chosen on a card as a new run opens (the team
   votes; `[chapters] choose`). Three new maps: the square (a very large

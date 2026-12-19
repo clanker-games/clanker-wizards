@@ -3142,3 +3142,81 @@ F......
 .fF.F..
 ..fF...
 
+
+# Chapter II's bosses (2026-12-19), facing right as the other dead do, each
+# from parts in two poses of its walk, its origin between its feet.
+
+# The Mad Regent: a dead noble in a crimson robe with an ermine collar, a
+# gold crown on its green head, a sceptre of gold in its leading hand.
+sprite regent
+origin 6 18
+shade topleft
+outline ramp k
+part head
+y.yy.y
+yyyyyy
+ZQZZQZ
+ZZZZZZ
+.ZzzZ.
+
+part torso
+...xwwwwx..y.
+..RRwRRwRR.y.
+.RRRRxxRRRRF.
+.RRRRRRRRRqF.
+.RR.RxxR..qF.
+.RR.RRRR...F.
+..q.RxxR...F.
+....RRRR.....
+...RRRRRR....
+
+part legs_a
+...rRRRRr....
+...rr..rr....
+
+part legs_b
+...rRRRRr....
+....rrrr.....
+
+pose legs_a 0 16 torso 0 7 head 3 2
+pose legs_b 0 16 torso 0 8 head 3 3
+
+# The Jailer: a hulking dead turnkey under an ink-dark hood, a leather apron
+# over its bulk, a ring of iron keys at its belt and a chain hanging from its
+# leading hand.
+sprite jailer
+origin 7 20
+shade topleft
+outline ramp k
+part head
+.1111.
+11zz11
+1ZQZQ1
+1ZZZZ1
+.1zz1.
+
+part torso
+...11111111...
+..1EEEEEEEE1..
+.1EEEffffEEE1.
+1EEEffFFffEEE1
+ZE.EfFFFFfE.EZ
+ZZ.EffFFffE.Z3
+Z..EEEEEEEE.32
+3..43EEEEEE..3
+43.343EEEEE..2
+3...EEEEEEE..3
+....EEeeEEE...
+
+part legs_a
+...ee....ee...
+...ee....ee...
+..eee....eee..
+
+part legs_b
+....ee..ee....
+...ee....ee...
+..eee...eee...
+
+pose legs_a 0 17 torso 0 6 head 4 1
+pose legs_b 0 17 torso 0 7 head 4 2

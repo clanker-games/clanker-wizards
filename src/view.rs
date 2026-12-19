@@ -105,6 +105,10 @@ pub const BUTCHER: Color = Color::hex(0xd8402a);
 
 /// The lich's own violet, for its name and its health.
 pub const LICH: Color = Color::hex(0xc070e8);
+/// Chapter II's bosses (2026-12-19): the Mad Regent's gold and the Jailer's
+/// rust.
+pub const REGENT: Color = Color::hex(0xe8c050);
+pub const JAILER: Color = Color::hex(0xc87a3a);
 /// The dawn's gold.
 pub const DAWN: Color = Color::hex(0xe0b040);
 
@@ -904,9 +908,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         Phase::Wave if waves.last && world.chapter == chapters::BARROW => {
             format!("WAVE {}  BARROW KING", waves.wave)
         }
+        Phase::Wave if waves.last && crate::jailer::jailer(world).is_some() => {
+            format!("WAVE {}  THE JAILER", waves.wave)
+        }
         Phase::Wave if waves.last => format!("WAVE {}  THE LICH", waves.wave),
         Phase::Wave if waves.boss && world.chapter == chapters::FEN => {
             format!("WAVE {}  WITCH DOCTOR", waves.wave)
+        }
+        Phase::Wave if waves.boss && crate::regent::regent(world).is_some() => {
+            format!("WAVE {}  THE MAD REGENT", waves.wave)
         }
         Phase::Wave if waves.boss => format!("WAVE {}  THE BUTCHER", waves.wave),
         Phase::Wave => {
@@ -999,6 +1009,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     let bosses = [
         (crate::witch::witch(world), "WITCH", WITCH),
         (crate::king::king(world), "KING", KING),
+        (crate::regent::regent(world), "REGENT", REGENT),
+        (crate::jailer::jailer(world), "JAILER", JAILER),
     ];
     for (boss, name, color) in bosses {
         let Some(boss) = boss else {
@@ -1138,6 +1150,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 52.0, "THE BARROW KING".to_string(), 2, KING);
                 centered(d, 76.0, "BREAK ITS STONES WHEN IT RISES".to_string(), 1, BONE);
             }
+            Phase::Wave
+                if waves.last
+                    && world.chapter == chapters::DUNGEON
+                    && world.tuning.zombie.jail.on
+                    && waves.in_phase < 150 =>
+            {
+                centered(d, 52.0, "THE JAILER".to_string(), 2, JAILER);
+                centered(d, 76.0, "STEP OFF THE LINE OF ITS CHAIN".to_string(), 1, BONE);
+            }
             Phase::Wave if waves.last && waves.in_phase < 150 => {
                 centered(d, 52.0, "THE LICH RISES".to_string(), 2, LICH);
                 centered(
@@ -1153,6 +1174,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             {
                 centered(d, 52.0, "THE WITCH DOCTOR".to_string(), 2, WITCH);
                 centered(d, 76.0, "BREAK ITS TOTEMS".to_string(), 1, BONE);
+            }
+            Phase::Wave
+                if waves.boss
+                    && world.chapter == chapters::PALACE
+                    && world.tuning.zombie.regency.on
+                    && waves.in_phase < 150 =>
+            {
+                centered(d, 52.0, "THE MAD REGENT".to_string(), 2, REGENT);
+                centered(d, 76.0, "STAND CLEAR OF ITS DECREES".to_string(), 1, BONE);
             }
             Phase::Wave if waves.boss && waves.in_phase < 150 => {
                 centered(d, 52.0, "THE BUTCHER".to_string(), 2, BUTCHER);
@@ -1212,7 +1242,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             // Chapter II's end: the dungeon's last boss down.
             Phase::Dawn if world.chapter == chapters::DUNGEON => {
                 centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
-                centered(d, 64.0, "THE DUNGEON IS CLEARED".to_string(), 1, BONE);
+                let down = if world.tuning.zombie.jail.on {
+                    "THE JAILER IS DOWN"
+                } else {
+                    "THE DUNGEON IS CLEARED"
+                };
+                centered(d, 64.0, down.to_string(), 1, BONE);
                 centered(d, 76.0, format!("CHAPTER II DONE  {} WAVES HELD", waves.wave), 1, BONE);
                 let again = waves.timer.div_ceil(60);
                 centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
@@ -1525,7 +1560,11 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
     } else if card.of_ultimates() {
         "THE FARM IS HELD: AN ULTIMATE".to_string()
     } else if card.of_masteries() {
-        "THE BUTCHER IS DOWN: MASTER IT".to_string()
+        if world.chapter == chapters::PALACE && world.tuning.zombie.regency.on {
+            "THE REGENT IS DOWN: MASTER IT".to_string()
+        } else {
+            "THE BUTCHER IS DOWN: MASTER IT".to_string()
+        }
     } else if card.fourth {
         format!("A FOURTH SLOT: ITS SPELL, ON {}", BUTTONS[SLOTS - 1])
     } else if owed > 1 {

@@ -320,10 +320,10 @@ fn a_click_on_a_tab_or_a_row_goes_there() {
     press(&mut world, 0, 1, START);
     click(&mut world, 0, 1, codex::tab_rect(Page::Undead).center());
     assert_eq!(world.seats[0].codex.page, Page::Undead);
-    click(&mut world, 0, 1, codex::row_rect(3).center());
+    click(&mut world, 0, 1, codex::row_rect(Page::Undead, 3).center());
     assert_eq!(world.seats[0].codex.row, 3);
     // No row lies under a click below the list.
-    click(&mut world, 0, 1, codex::row_rect(KINDS.len()).center());
+    click(&mut world, 0, 1, codex::row_rect(Page::Undead, KINDS.len()).center());
     assert_eq!(world.seats[0].codex.row, 3);
     click(&mut world, 0, 1, codex::tab_rect(Page::Boons).center());
     assert_eq!(world.seats[0].codex.page, Page::Boons);
@@ -337,7 +337,7 @@ fn a_click_on_a_tab_or_a_row_goes_there() {
         for other in &Page::ALL[..index] {
             assert!(!tab.overlaps(codex::tab_rect(*other)));
         }
-        let last = codex::row_rect(page.rows() - 1);
+        let last = codex::row_rect(page, page.rows() - 1);
         assert!(codex::PANEL.contains_rect(last), "{page:?} {last:?}");
         assert!(!last.overlaps(tab));
     }
@@ -350,7 +350,7 @@ fn the_codex_over_a_card_keeps_the_click_from_it() {
     assert!(world.seats[0].card.is_some());
     let picked = world.seats[0].picked;
     // A point that is a panel of the card and a row of the codex's list.
-    let at = codex::row_rect(4).center();
+    let at = codex::row_rect(Page::Spells, 4).center();
     assert!(PANELS[0].contains(at));
 
     press(&mut world, 0, 4, START);
@@ -519,7 +519,7 @@ fn every_page_draws_for_every_seat_and_every_draw_is_the_same() {
                     assert!(first.tagged("codex_line").count() >= 3, "{name}");
                     assert_eq!(first.tagged("codex_row").count(), page.rows() + 1);
                     // The row under the mouse is lit, and nothing off the list.
-                    let over = codex::row_rect(row).center();
+                    let over = codex::row_rect(page, row).center();
                     let pointer = Some((over.x as i32, over.y as i32));
                     world.draw_cursor(seat as u32, pointer, &mut first);
                     assert_eq!(first.tagged("codex_lit").count(), 1);
@@ -1076,7 +1076,7 @@ fn the_aim_page_chooses_the_seat_s_own_reticle() {
     assert_eq!(world.seats[0].codex.page, Page::Aim);
     // The page opens on the reticle held; a row chosen is the reticle.
     assert_eq!(world.seats[0].codex.row, 0);
-    click(&mut world, 0, 2, codex::row_rect(2).center());
+    click(&mut world, 0, 2, codex::row_rect(Page::Aim, 2).center());
     assert_eq!(world.seats[0].reticle, Reticle::Ring);
     press(&mut world, 0, 2, UP);
     assert_eq!(world.seats[0].reticle, Reticle::Dot);

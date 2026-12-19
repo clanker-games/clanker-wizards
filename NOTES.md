@@ -11,7 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- Chapter II: a new run can play a whole new set of places instead of the farm road: a city square round a great fountain, the palace, and the dungeon under it. Same undead, new maps. Its own bosses are still to come: for now the butcher waits in the palace and the lich in the dungeon.
+- Chapter II: a new run can play a whole new set of places instead of the farm road: a city square round a great fountain, the palace, and the dungeon under it. Same undead, new maps, and two new bosses.
+- The Mad Regent holds the palace's throne room. It marks a band across the floor and sends its guard marching down it, so get out of the band; it throws gold that draws the dead to it; and up close it swings its sceptre. It leaves the throne when hurt, or when it tires of waiting. Its fall deals the masteries, as the butcher's does.
+- The Jailer waits at the bottom of the dungeon. Its keys let the dead out of the cells, its hook drags in whoever it catches (step off the line or dash), and when hurt it floods the corridor.
 - Wade into the square's fountain if you like, but its water slows you, as the fen's does. Spells fly over its rim, and between the dungeon's bars.
 
 ## Interface

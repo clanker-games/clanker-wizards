@@ -286,6 +286,30 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .dither()
             .tag("hex_light", hex.id);
     }
+    // The Mad Regent's crown and its gold catch a warm light; the Jailer
+    // carries a lantern at its belt.
+    if let Some(regent) = crate::regent::regent(world) {
+        let crown = regent.feet() - vec2(0.0, regent.kind.height() as f32 - 2.0);
+        d.light(crown, 34.0, crate::view::REGENT)
+            .bands(4)
+            .dither()
+            .shadows(&world.map)
+            .tag("regent_light", regent.id);
+    }
+    for gold in world.golds.iter().filter(|gold| gold.landed()) {
+        d.light(gold.to, 18.0, crate::view::REGENT)
+            .bands(3)
+            .dither()
+            .tag("gold_light", gold.id);
+    }
+    if let Some(jailer) = crate::jailer::jailer(world) {
+        let lantern = jailer.feet() - vec2(0.0, 9.0);
+        d.light(lantern, 40.0, crate::view::TORCH_LIGHT)
+            .bands(4)
+            .dither()
+            .shadows(&world.map)
+            .tag("jailer_light", jailer.id);
+    }
     // The lich's staff burns violet, brighter as it is about to cast.
     if let Some(lich) = crate::lich::lich(world) {
         let tip = crate::lich::staff_tip(lich);
@@ -449,6 +473,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
     butcher_marks(world, d);
     undead_marks(world, d);
     act_two_marks(world, d);
+    chapter_two_marks(world, d);
 
     // Where bile will land: a sickly ring that closes as it drops, so a
     // wizard can step out of it.
@@ -1848,3 +1873,153 @@ fn king_marks(world: &World, king: &crate::Zombie, d: &mut DrawList) {
 pub const TOTEM_GLOW: Color = Color::hex(0x9ec23a);
 pub const STONE_RUNE: Color = Color::hex(0x9ab8ff);
 pub const PIN_STRAW: Color = Color::hex(0xc8a860);
+
+/// Chapter II's bosses' marks (2026-12-19): each decree's band across the
+/// floor, brightening as its march nears, then the front of spears that
+/// marches down it; each purse in the air and its coins on the floor with
+/// the ring they draw the dead from; the Mad Regent's raised sceptre's ring;
+/// the line the Jailer's chain will fly as it swings, and the chain out to
+/// its hook in the air.
+fn chapter_two_marks(world: &World, d: &mut DrawList) {
+    let regency = &world.tuning.zombie.regency;
+    let half = regency.band / 2.0;
+    for decree in &world.decrees {
+        let top = decree.y - half;
+        match decree.front(regency) {
+            None => {
+                let t = decree.age as f32 / regency.decree_windup.max(1) as f32;
+                let alpha = (40.0 + 150.0 * t) as u8;
+                let color = BUTCHER_WARN.with_alpha(alpha);
+                let fill = Rect::new(decree.x0, top, decree.x1 - decree.x0, regency.band);
+                d.rect(fill, BUTCHER_WARN.with_alpha((12.0 + 36.0 * t) as u8))
+                    .blend(Blend::Add)
+                    .tag("decree", decree.id);
+                for y in [top, top + regency.band] {
+                    d.line(vec2(decree.x0, y), vec2(decree.x1, y), color)
+                        .blend(Blend::Add)
+                        .tag("decree", decree.id);
+                }
+                // Chevrons down the band the way the march will come.
+                let way = if decree.from_left { 1.0 } else { -1.0 };
+                let mut x = if decree.from_left { decree.x0 + 6.0 } else { decree.x1 - 6.0 };
+                while (decree.x0..=decree.x1).contains(&x) {
+                    let tip = vec2(x + way * 3.0 * t, decree.y);
+                    d.line(tip - vec2(way * 4.0, 4.0), tip, color)
+                        .blend(Blend::Add)
+                        .tag("decree", decree.id);
+                    d.line(tip - vec2(way * 4.0, -4.0), tip, color)
+                        .blend(Blend::Add)
+                        .tag("decree", decree.id);
+                    x += way * 18.0;
+                }
+            }
+            Some(front) => {
+                // The front: a rank of spears across the band, their heads
+                // bright, the band behind it lit where it has passed.
+                let way = if decree.from_left { -1.0 } else { 1.0 };
+                let wake = Rect::new(front.min(front + way * 28.0), top, 28.0, regency.band);
+                d.rect(wake, BUTCHER_WARN.with_alpha(70))
+                    .blend(Blend::Add)
+                    .tag("march", decree.id);
+                d.rect(Rect::new(front - 1.5, top, 3.0, regency.band), BUTCHER_WARN.with_alpha(200))
+                    .blend(Blend::Add)
+                    .tag("march", decree.id);
+                let mut y = top + 3.0;
+                while y < top + regency.band {
+                    let foot = vec2(front - way * 3.0, y + 3.0);
+                    d.line(foot, foot - vec2(-way * 4.0, 7.0), crate::view::BONE)
+                        .tag("march", decree.id);
+                    d.rect(Rect::centered(foot - vec2(-way * 4.0, 7.0), 2.0, 2.0), crate::view::REGENT)
+                        .blend(Blend::Add)
+                        .tag("march", decree.id);
+                    y += 5.0;
+                }
+            }
+        }
+    }
+    for gold in &world.golds {
+        if !gold.landed() {
+            let at = gold.pos();
+            d.rect(Rect::centered(at, 3.0, 3.0), crate::view::REGENT)
+                .tag("gold", gold.id);
+            continue;
+        }
+        let pulse = 0.5 + 0.5 * trig::sin_cos(world.tick as f32 * 0.12).0;
+        let alpha = (60.0 + 90.0 * pulse) as u8;
+        let reach = regency.gold_pull;
+        d.stroke(&ring(gold.to, reach, reach * 0.55, 32), 1.0, crate::view::REGENT.with_alpha(alpha))
+            .closed()
+            .blend(Blend::Add)
+            .tag("gold_ring", gold.id);
+        // The heap, and coins rolled from it.
+        d.rect(Rect::centered(gold.to, 5.0, 2.0), Color::hex(0xa07a28))
+            .tag("gold", gold.id);
+        d.rect(Rect::centered(gold.to - vec2(0.0, 1.0), 3.0, 1.0), crate::view::REGENT)
+            .tag("gold", gold.id);
+        for coin in 0..7u32 {
+            let angle = (gold.id * 7 + coin * 53) as f32 * 0.37;
+            let (sin, cos) = trig::sin_cos(angle);
+            let far = 4.0 + (coin % 3) as f32 * 3.0;
+            let at = gold.to + vec2(cos * far, sin * far * 0.6);
+            d.rect(Rect::centered(at, 2.0, 1.0), crate::view::REGENT)
+                .tag("gold", gold.id);
+        }
+    }
+    if let Some(regent) = crate::regent::regent(world)
+        && regent.slam > 0
+    {
+        let t = regent.slam as f32 / regency.swing_windup.max(1) as f32;
+        let reach = regency.swing_reach;
+        let alpha = (70.0 + 160.0 * t) as u8;
+        d.stroke(&ring(regent.feet(), reach, reach * 0.55, 28), 1.0, BUTCHER_WARN.with_alpha(alpha))
+            .closed()
+            .blend(Blend::Add)
+            .tag("sceptre_mark", regent.id);
+    }
+    let jail = &world.tuning.zombie.jail;
+    if let Some(jailer) = crate::jailer::jailer(world) {
+        let hand = jailer.body.center();
+        if jailer.chain > 0 {
+            let t = jailer.chain as f32 / jail.chain_windup.max(1) as f32;
+            let alpha = (60.0 + 170.0 * t) as u8;
+            let color = BUTCHER_WARN.with_alpha(alpha);
+            let mut length = 0.0;
+            while length < jail.chain_reach {
+                let ahead = hand + jailer.chain_way * (length + 4.0);
+                if world.map.cell_at(ahead).is_none_or(|cell| {
+                    world.map.is_solid(cell)
+                        && !crate::spells::LOW.contains(&world.map.kind(cell).unwrap_or(""))
+                }) {
+                    break;
+                }
+                length += 4.0;
+            }
+            // Dashes along the line, closing up as it is about to throw.
+            let gap = 8.0 - 4.0 * t;
+            let mut along = 6.0;
+            while along + 3.0 < length {
+                let a = hand + jailer.chain_way * along;
+                d.line(a, a + jailer.chain_way * 3.0, color)
+                    .blend(Blend::Add)
+                    .tag("chain_line", jailer.id);
+                along += gap;
+            }
+            // The hook whirling over its head.
+            let (sin, cos) = trig::sin_cos(world.tick as f32 * 0.6);
+            let whirl = hand - vec2(0.0, 10.0) + vec2(cos * 5.0, sin * 2.0);
+            d.rect(Rect::centered(whirl, 2.0, 2.0), crate::view::BONE)
+                .tag("hook", jailer.id);
+        }
+        for hook in &world.hooks {
+            d.line(hand, hook.pos, Color::hex(0xa8a8c8))
+                .tag("chain", hook.id);
+            d.line(hand + vec2(0.0, 1.0), hook.pos + vec2(0.0, 1.0), Color::hex(0x4a4a66))
+                .tag("chain", hook.id);
+            d.rect(Rect::centered(hook.pos, 4.0, 4.0), crate::view::BONE)
+                .tag("hook", hook.id);
+            d.rect(Rect::centered(hook.pos + hook.way * 2.0, 2.0, 2.0), BUTCHER_WARN)
+                .blend(Blend::Add)
+                .tag("hook", hook.id);
+        }
+    }
+}

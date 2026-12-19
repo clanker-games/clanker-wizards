@@ -351,7 +351,11 @@ pub fn build(world: &mut World, name: &str) {
             just_in(world, crate::chapters::PALACE);
             city_kit(world, false);
             held_but_last(world, world.tuning.chapters.palace);
-            crate::butcher::start(world, &mut Vec::new());
+            if world.tuning.zombie.regency.on {
+                crate::regent::start(world, &mut Vec::new());
+            } else {
+                crate::butcher::start(world, &mut Vec::new());
+            }
         }
         // Two wizards just come down into the dungeon, the palace's boss
         // down and its masteries taken.
@@ -359,13 +363,17 @@ pub fn build(world: &mut World, name: &str) {
             just_in(world, crate::chapters::DUNGEON);
             city_kit(world, true);
         }
-        // The dungeon's waves held and its last boss (the lich for now)
-        // just risen in the warden's hall.
+        // The dungeon's waves held and its last boss, the Jailer (the lich
+        // with `[zombie.jail] on` false), just risen in the warden's hall.
         "warden" => {
             just_in(world, crate::chapters::DUNGEON);
             city_kit(world, true);
             held_but_last(world, world.tuning.chapters.dungeon + 1);
-            waves::start_last(world, &mut Vec::new());
+            if world.tuning.zombie.jail.on {
+                crate::jailer::start(world, &mut Vec::new());
+            } else {
+                waves::start_last(world, &mut Vec::new());
+            }
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }

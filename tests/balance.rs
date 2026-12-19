@@ -167,6 +167,10 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         // wave.
         let score = if shielded {
             far + 60.0
+        } else if matches!(zombie.kind, wizards::Kind::Regent | wizards::Kind::Jailer) {
+            // Chapter II's bosses, which end their waves: struck at first
+            // in reach, as a team that reads the bar would.
+            far - 40.0
         } else if zombie.kind == wizards::Kind::Spitter {
             far - 50.0
         } else {
@@ -230,6 +234,16 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     let slamming = wizards::butcher::butcher(world)
         .filter(|butcher| butcher.slam > 0 && butcher.body.center().distance(me) < slam + 8.0)
         .map(|butcher| butcher.body.center());
+    // The Mad Regent's sceptre raised over it: step away, as from the fists.
+    let swing = world.tuning.zombie.regency.swing_reach;
+    let slamming = slamming.or_else(|| {
+        wizards::regent::regent(world)
+            .filter(|regent| regent.slam > 0 && regent.body.center().distance(me) < swing + 8.0)
+            .map(|regent| regent.body.center())
+    });
+    // A decree's band it stands in: step out of it, up or down, the nearer
+    // way, as a player who reads the marks would.
+    let band = band_dodge(world, me);
 
     let danger = nearest.map(|(far, _)| far).unwrap_or(f32::MAX);
     let mut want = Vec2::ZERO;
@@ -251,6 +265,8 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         want = side;
     } else if let Some(at) = slamming.or(gassed).or(doll).filter(|_| dodging()) {
         want = me - at;
+    } else if let Some(out) = band.filter(|_| dodging()) {
+        want = out;
     } else if let Some(at) = stone {
         if at.distance(me) > 6.0 {
             want = at + vec2(0.0, 4.0) - me;
@@ -306,7 +322,9 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     // A walker crouched at it about to spring: dash square to its line, to
     // the side the crowd pushes, as a player who sees the eyes flare would.
     let dash_ready = wizard.dash_wait == 0 && wizard.dash == 0 && !prev.shift;
-    let dodge = lunge_dodge(world, seat, me, away).or_else(|| charge_dodge(world, seat, me, away));
+    let dodge = lunge_dodge(world, seat, me, away)
+        .or_else(|| charge_dodge(world, seat, me, away))
+        .or_else(|| chain_dodge(world, seat, me, away));
     if let Some(side) = dodge.filter(|_| dodging() && dash_ready) {
         input.shift = true;
         input.left = side.x < -0.38;
@@ -403,6 +421,22 @@ fn charge_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2
     }
     let line = (me - butcher.body.center()).normalized();
     let square = line.perpendicular();
+    Some(if square.dot(away) < 0.0 { -square } else { square })
+}
+
+/// The way out of a decree's band that `me` stands in, the nearer edge.
+fn band_dodge(world: &World, me: Vec2) -> Option<Vec2> {
+    let half = world.tuning.zombie.regency.band / 2.0 + 4.0;
+    let decree = (world.decrees.iter())
+        .find(|decree| (me.y - decree.y).abs() <= half && me.x >= decree.x0 && me.x <= decree.x1)?;
+    Some(vec2(0.0, if me.y < decree.y { -1.0 } else { 1.0 }))
+}
+
+/// The Jailer's hook thrown at it and close: dash square to its flight, to
+/// the side the crowd pushes, as a player who sees it leave the hand would.
+fn chain_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2> {
+    let hook = (world.hooks.iter()).find(|hook| hook.on == seat as u32 && hook.pos.distance(me) < 50.0)?;
+    let square = hook.way.perpendicular();
     Some(if square.dot(away) < 0.0 { -square } else { square })
 }
 

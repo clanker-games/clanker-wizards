@@ -383,6 +383,9 @@ pub fn load(world: &mut World) {
     world.gases.clear();
     world.arrows.clear();
     world.dolls.clear();
+    world.decrees.clear();
+    world.golds.clear();
+    world.hooks.clear();
     world.stones.clear();
     world.hexes.clear();
     world.graves.clear();

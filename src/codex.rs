@@ -171,7 +171,7 @@ impl Reticle {
 
 /// The undead in the order the codex lists them: those of the gates as they
 /// first come in, then the bosses as they come.
-pub const KINDS: [Kind; 14] = [
+pub const KINDS: [Kind; 16] = [
     Kind::Walker,
     Kind::Runner,
     Kind::Brute,
@@ -186,6 +186,8 @@ pub const KINDS: [Kind; 14] = [
     Kind::Lich,
     Kind::Witch,
     Kind::King,
+    Kind::Regent,
+    Kind::Jailer,
 ];
 
 /// A seat's codex: whether it is open, and the page and row it is on, which
@@ -261,8 +263,19 @@ pub fn tab_rect(page: Page) -> Rect {
 }
 
 /// Row `row` of the list.
-pub fn row_rect(row: usize) -> Rect {
-    Rect::new(2.0, LIST_Y + ROW_H * row as f32, 104.0, ROW_H)
+pub fn row_rect(page: Page, row: usize) -> Rect {
+    let high = list_h(page);
+    Rect::new(2.0, LIST_Y + high * row as f32, 104.0, high)
+}
+
+/// The most rows a list holds a line apart; a longer one, the undead's since
+/// Chapter II's bosses (2026-12-19), is drawn closer, a capital's height and
+/// a pixel apart.
+const LIST_ROWS: usize = 14;
+
+/// The height of a row of `page`'s list.
+pub fn list_h(page: Page) -> f32 {
+    if page.rows() > LIST_ROWS { ROW_H - 2.0 } else { ROW_H }
 }
 
 /// The tab under `pointer`.
@@ -278,7 +291,7 @@ pub fn tab_at(pointer: Option<(i32, i32)>) -> Option<Page> {
 pub fn row_at(pointer: Option<(i32, i32)>, page: Page) -> Option<usize> {
     let (x, y) = pointer?;
     let at = vec2(x as f32, y as f32);
-    (0..page.rows()).find(|row| row_rect(*row).contains(at))
+    (0..page.rows()).find(|row| row_rect(page, *row).contains(at))
 }
 
 /// Whether seat `seat`'s codex is on its picture now.
@@ -828,6 +841,8 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::Witch => "WITCH DOCTOR",
         Kind::Totem => "TOTEM",
         Kind::King => "BARROW KING",
+        Kind::Regent => "THE REGENT",
+        Kind::Jailer => "THE JAILER",
     }
 }
 
@@ -876,6 +891,14 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
             "IT CHARGES AT YOU",
             "DASH OUT OF ITS LANE, OR LET IT RUN INTO A WALL",
         ],
+        Kind::Regent => [
+            "DECREES AND GOLD",
+            "LEAVE A MARKED BAND, AND KEEP CLEAR OF ITS GOLD",
+        ],
+        Kind::Jailer => [
+            "IT OPENS THE CELLS",
+            "STEP OFF ITS CHAIN'S LINE, OR DASH",
+        ],
     }
 }
 
@@ -895,6 +918,16 @@ pub fn king_wave(tuning: &Tuning) -> u32 {
         .map(|chapter| tuning.chapters.waves_of(chapter))
         .sum();
     held + 2
+}
+
+/// The wave the Mad Regent rises in: Chapter II's palace's last.
+pub fn regent_wave(tuning: &Tuning) -> u32 {
+    tuning.chapters.square + tuning.chapters.palace
+}
+
+/// The wave the Jailer rises in: the one after every chapter's of Chapter II.
+pub fn jailer_wave(tuning: &Tuning) -> u32 {
+    tuning.chapters.square + tuning.chapters.palace + tuning.chapters.dungeon + 1
 }
 
 /// The wave the witch doctor comes in: the fen's last.
@@ -1388,6 +1421,8 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
         Kind::Butcher => butcher_wave(tuning),
         Kind::Witch | Kind::Totem => witch_wave(tuning),
         Kind::King => king_wave(tuning),
+        Kind::Regent => regent_wave(tuning),
+        Kind::Jailer => jailer_wave(tuning),
         _ => own.map_or(1, |own| own.from),
     };
     let wave = world.waves.wave.max(from).max(1);
@@ -1399,7 +1434,9 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
     let health = match kind {
         Kind::Lich => lich::health_in(world, wave),
         Kind::Butcher => crate::butcher::health_in(world, wave),
-        Kind::Witch | Kind::King => crate::butcher::boss_health(world, kind, wave),
+        Kind::Witch | Kind::King | Kind::Regent | Kind::Jailer => {
+            crate::butcher::boss_health(world, kind, wave)
+        }
         _ => waves::health_of(tuning, wave, kind),
     };
     let health = format!("HEALTH {health} IN WAVE {wave}");
@@ -1437,6 +1474,22 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
             lines.push(Line::of(sweeps, BONE));
             let armor = format!("UNBROKEN, {} GETS IN", percent(reign.armored));
             lines.push(Line::of(armor, BONE));
+        }
+        (Kind::Regent, _) => {
+            let regency = &zombie.regency;
+            lines.push(Line::of("ENDS THE PALACE", BONE));
+            let decrees = format!("A DECREE EVERY {}", seconds(regency.decree_every));
+            lines.push(Line::of(decrees, BONE));
+            let gold = format!("GOLD EVERY {}", seconds(regency.gold_every));
+            lines.push(Line::of(gold, BONE));
+        }
+        (Kind::Jailer, _) => {
+            let jail = &zombie.jail;
+            lines.push(Line::of("ENDS CHAPTER II", BONE));
+            let keys = format!("OPENS {} CELLS EVERY {}", jail.keys_cells, seconds(jail.keys_every));
+            lines.push(Line::of(keys, BONE));
+            let flood = format!("FLOODS AT {} HEALTH", percent(jail.flood_at));
+            lines.push(Line::of(flood, BONE));
         }
         (Kind::Butcher, _) => {
             let charge = &zombie.charge;
@@ -1539,13 +1592,13 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         .tag("codex", 1);
 
     for row in 0..page.rows() {
-        let at = row_rect(row);
+        let at = row_rect(page, row);
         let (name, color, held) = entry(world, seat, page, row);
         if row == chosen {
             d.rect(at, HEART_GONE).tag("codex_row", row as u32);
         }
         if held {
-            d.rect(Rect::new(at.x + 1.0, at.y + 2.0, 2.0, 6.0), color)
+            d.rect(Rect::new(at.x + 1.0, at.y + at.h / 2.0 - 3.0, 2.0, 6.0), color)
                 .tag("codex_held", row as u32);
         }
         // A name not held is dim, which the chosen row's band would hide.
@@ -1626,5 +1679,5 @@ pub fn lit(world: &World, seat: usize, pointer: Option<(i32, i32)>) -> Option<Re
     let page = world.seats[seat].codex.page;
     tab_at(pointer)
         .map(tab_rect)
-        .or_else(|| row_at(pointer, page).map(row_rect))
+        .or_else(|| row_at(pointer, page).map(|row| row_rect(page, row)))
 }

@@ -593,8 +593,8 @@ levels, you can now progress on a totally different set, like chapter 2.
 You still start from scratch, but it has new maps and new bosses. Keep
 enemies the same for now." He named three places to think about: a town
 with a very large fountain in its middle, a palace, and a dungeon or jail.
-He asked for the maps; the bosses below are a proposal, and the chapter
-ends on stand-ins till he says which to build.
+He asked for the maps first; the bosses below were a proposal, with
+stand-ins, till he asked for them to be built the same day.
 
 In the code a "chapter" was already one section's map (the farm, the town);
 the owner's two chapters are called campaigns there, and Chapter I and
@@ -646,35 +646,58 @@ wave number as they do in Chapter I, so the square has walkers, runners and
 brutes, the palace bloaters, spitters and knights from its later waves,
 the dungeon archers and wraiths.
 
-**The bosses, proposed** (not built; stand-ins finish the chapter):
+**The bosses** (built 2026-12-19, asked by the owner: "Build the bosses
+next"; `regent.rs` and `jailer.rs`, `[zombie.regency]` and `[zombie.jail]`).
+The stand-ins stay behind `on = false` in each.
 
-- **The palace: the Mad Regent**, who sits the throne in the hall's last
-  wave. Its **decree**: it points and a band of the hall's floor between
-  two pillars is marked; a second later the palace guard's dead march
-  down that band, so the team keeps off it. Its **gold**: it throws coins
-  that ring on the floor and draw every undead near them for a few
-  seconds, away from or onto the wizards. Hurt to a half, it leaves the
-  throne and walks the runner, swinging a sceptre that throws who it
-  hits, as the brute's bite does. Its fall deals the masteries, as the
-  butcher's does. Stand-in: the butcher, rising on the runner in the
-  hall, whose charge down the long hall reads well.
-- **The dungeon: the Jailer**, the last boss, keys at its belt. Its
-  **keys**: every while it unlocks a run of cells and the dead inside
-  come out into the corridor, so the cells, quiet till then, are a threat
-  that grows. Its **chain**: a hook thrown along a line, shown first,
-  that pulls a wizard it catches to it; a dash clears it. Hurt to a
-  third, it lets the **flood** in from the sewer: the corridor's floor
-  turns to water that slows, as the fen's. Its fall is the dawn and the
-  run's end. Stand-in: the lich, rising in the warden's hall.
+- **The palace: the Mad Regent** rises on the dais before the throne in
+  the palace's last wave, with a quarter of a wave, and its surges come as
+  the butcher's do. It sits the throne till it is hurt to a half or 25
+  seconds of its wave have gone (`rise_after`; bots that kept off it lost
+  every run to the surges while it sat out of reach), then walks at the
+  team, slow.
+  - Its **decree**: every five and a half seconds it points at a wizard
+    and a band 20 pixels high is marked across the floor through them,
+    wall to wall but no more than 96 pixels either side, passing over a
+    pillar, brightening for 1.2 seconds. Then a front of spears marches
+    down it in under a second, throwing and hurting each wizard it meets,
+    once. Out of the band, or the dash's guard, clears it.
+  - Its **gold**: every seven seconds it throws a purse that lands by a
+    wizard (the second nearest it, with two or more) and spills; for four
+    seconds every undead within 64 pixels of the coins, but a wraith or
+    one that stands its ground, goes to them and stands there. It pulls
+    them off a wizard, or onto one who stays.
+  - Its **sceptre**: a wizard within 24 pixels has it raise its sceptre
+    for 0.6 s, a ring marked on the floor, then swing it round, throwing
+    and hurting all in 30 pixels. A stun lowers it.
+  - Its fall takes the rest, clears its bands and coins, and deals the
+    masteries, as the butcher's does. Its look: a dead king in crimson and
+    ermine, a gold crown that casts a warm light, a gold sceptre.
+- **The dungeon: the Jailer**, the last boss, rises in the warden's hall
+  with a fifth of a wave and surges, and walks at the team, slow and
+  heavy, its bite throwing. A lantern at its belt.
+  - Its **keys**: every eight seconds two of the cells along the corridor
+    give up two dead each, who lie a moment getting up off the straw.
+  - Its **chain**: at the nearest wizard it can see, 28 to 120 pixels off,
+    it swings its hook for 0.8 s, a dashed line drawn from it to them,
+    closing up and following them, then throws it straight and fast. A
+    wizard it catches is dragged at it and hurt. A step off the line as it
+    flies, or the dash, clears it. A stun ends a swing.
+  - The **flood**: hurt to 40% it opens the sluice and the corridor's
+    floor turns to water that slows, as the fen's, for the rest of the
+    fight.
+  - Its fall is the dawn and the end of Chapter II.
 - **The square** ends in a plain last wave for now. A boss there would
   be the first of the run; if wanted, the **Fountain's Drowned**, a
   bloated thing that rises out of the basin and pulls the water's slow
   over the square around it, fits the map.
 
-**What it needs to finish.** The two bosses above as modules beside
-`butcher.rs` and `lich.rs`, each with its tests; the cells that open
-(the map already has them, each a few cells of floor behind bars with a
-gap); and the regent's band and coins drawn. The engine needs nothing new.
+Bots through Chapter II (`chapter_two_by_bots`, 12 seeds a row, none
+stuck), the bots stepping out of a marked band, away from a raised
+sceptre and dashing off a hook in flight, and aiming at a boss in reach
+first: one bot reaches the dawn 2 of 12, two 4, three 8 and four 11.
+With the stand-ins it was 0, 1, 5 and 7 of 8. The engine needed nothing
+new.
 
 ## The second playtest (2026-12-16, built)
 
@@ -790,6 +813,7 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
 | Should the ultimates be upgraded, or swapped later in a run | upgraded once: a mastery of two when the butcher falls (2026-12-16); never swapped |
-| Chapter II's bosses: the Mad Regent in the palace, the Jailer in the dungeon, one on the square at all | stand-ins: the butcher in the palace, the lich in the dungeon, a plain last wave on the square ("Chapter II") |
+| Chapter II's bosses: the Mad Regent in the palace, the Jailer in the dungeon, one on the square at all | the Regent and the Jailer built as proposed (2026-12-19, asked by the owner), with a time on the Regent's throne the agent added; a plain last wave on the square, open ("Chapter II") |
+| Are Chapter II's bosses' numbers right | as built and seen only by bots: two reach the dawn 4 of 12, four 11 of 12; not yet played by a person |
 | How a run picks Chapter II | a card at a new run's start, voted on; ties to the lowest seat that voted; 30 s and no votes is Chapter I |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |

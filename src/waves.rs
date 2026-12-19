@@ -196,6 +196,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             {
                 if world.waves.phase == Phase::Breather && chapters::done(world) {
                     chapters::open(world, events);
+                } else if world.waves.phase == Phase::Breather && crate::jailer::due(world) {
+                    crate::jailer::start(world, events);
+                } else if world.waves.phase == Phase::Breather && crate::regent::due(world) {
+                    crate::regent::start(world, events);
                 } else if world.waves.phase == Phase::Breather && lich::due(world) {
                     start_last(world, events);
                 } else if world.waves.phase == Phase::Breather && crate::king::due(world) {
@@ -228,7 +232,23 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 world.waves.enter(Phase::Fallen, tuning.fallen);
                 return;
             }
-            if world.waves.last && world.chapter == chapters::BARROW {
+            if world.waves.last && world.chapter == chapters::DUNGEON && world.tuning.zombie.jail.on {
+                if crate::jailer::jailer(world).is_none() {
+                    // The Jailer is down: Chapter II is won, its dawn.
+                    crate::jailer::fall(world, events);
+                    world.waves.to_come = 0;
+                    world.waves.boss = false;
+                    world.waves.held += 1;
+                    world.waves.won += 1;
+                    events.push(Event::WaveHeld {
+                        wave: world.waves.wave,
+                    });
+                    let dawn = world.tuning.zombie.cast.dawn;
+                    world.waves.enter(Phase::Dawn, dawn);
+                    stand_everyone_up(world, events);
+                    return;
+                }
+            } else if world.waves.last && world.chapter == chapters::BARROW {
                 if crate::king::king(world).is_none() {
                     // The barrow king is down: the run is won, the true dawn.
                     crate::king::fall(world, events);
@@ -263,6 +283,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 // it, and the wave is held as any other.
                 if world.chapter == chapters::FEN {
                     crate::witch::fall(world, events);
+                } else if world.chapter == chapters::PALACE && world.tuning.zombie.regency.on {
+                    crate::regent::fall(world, events);
                 } else {
                     butcher::fall(world, events);
                 }
@@ -454,7 +476,7 @@ fn come_in(world: &mut World) {
 /// takes is a walker. Where the shares come to more than all but `[waves]
 /// walkers_least` of the wave, as they do deep in the second act, each is
 /// cut by the same part, so every kind still comes, walkers too.
-fn kind_for(world: &mut World) -> Kind {
+pub fn kind_for(world: &mut World) -> Kind {
     let wave = world.waves.wave;
     let roll = world.rng.f32();
     let room = 1.0 - world.tuning.waves.walkers_least;
@@ -540,6 +562,9 @@ fn start_over(world: &mut World) {
     world.gases.clear();
     world.arrows.clear();
     world.dolls.clear();
+    world.decrees.clear();
+    world.golds.clear();
+    world.hooks.clear();
     world.stones.clear();
     world.blasts.clear();
     picks::forget(world);

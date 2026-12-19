@@ -2016,3 +2016,218 @@ level = 0.15
 preset = "whoosh"
 pitch = 1.3
 level = 0.5
+
+# Chapter II's bosses (2026-12-19). The Mad Regent rises: a herald's horn,
+# low and cracked, and a gong of gold over it.
+[regent_rose]
+energy = -21.0
+seed = 71
+
+[[regent_rose.layer]]        # the horn
+kind = "noise"
+filter = "band"
+hz = [220, 200]
+sweep = 1.4
+glide = "line"
+q = 9.0
+rise = 0.2
+decay = 0.5
+seconds = 1.5
+
+[[regent_rose.layer]]        # the gong
+preset = "bell"
+at = 0.2
+pitch = 0.5
+level = 0.4
+
+# It marks a decree: a short horn call, two notes, heard by all.
+[decree]
+energy = -26.0
+seed = 72
+
+[[decree.layer]]
+kind = "noise"
+filter = "band"
+hz = [330, 330]
+sweep = 0.25
+glide = "line"
+q = 10.0
+rise = 0.03
+decay = 0.12
+seconds = 0.25
+
+[[decree.layer]]
+kind = "noise"
+filter = "band"
+hz = [440, 440]
+at = 0.28
+sweep = 0.35
+glide = "line"
+q = 10.0
+rise = 0.03
+decay = 0.2
+seconds = 0.35
+
+# The march: boots of the dead in step, a stamp and a clatter of spears.
+[march]
+energy = -24.0
+seed = 73
+
+[[march.layer]]
+kind = "thump"
+hz = [110, 50]
+decay = 0.08
+seconds = 0.2
+
+[[march.layer]]
+kind = "thump"
+at = 0.22
+hz = [110, 50]
+decay = 0.08
+seconds = 0.2
+
+[[march.layer]]
+kind = "thump"
+at = 0.44
+hz = [110, 50]
+decay = 0.08
+seconds = 0.2
+
+[[march.layer]]              # the spears
+kind = "grains"
+count = 10
+over = 0.6
+hz = [1600, 3200]
+q = 3.0
+decay = 0.008
+each = [0.2, 0.5]
+
+# A purse lands and spills: coins ringing on stone.
+[coins]
+energy = -27.0
+seed = 74
+vary = 1.0
+
+[[coins.layer]]
+kind = "grains"
+count = 22
+over = 0.5
+hz = [3000, 6500]
+q = 12.0
+decay = 0.03
+each = [0.2, 0.7]
+
+[[coins.layer]]              # the purse on the floor
+kind = "thump"
+hz = [160, 80]
+decay = 0.05
+seconds = 0.12
+level = 0.4
+
+# The Mad Regent falls: a long groan, its crown on the stone, the bell.
+[regent_down]
+energy = -19.0
+seed = 75
+
+[[regent_down.layer]]        # the groan
+kind = "noise"
+filter = "band"
+hz = [300, 90]
+sweep = 1.2
+glide = "line"
+q = 4.0
+rise = 0.1
+decay = 0.6
+seconds = 1.4
+
+[[regent_down.layer]]        # the crown
+preset = "bar"
+at = 0.9
+pitch = 1.4
+level = 0.15
+
+[[regent_down.layer]]        # the bell for a wave held, after it
+preset = "bell"
+at = 1.3
+pitch = 0.8
+level = 0.25
+
+# The Jailer rises: a grate dragged open, a rattle of its chain, a growl.
+[jailer_rose]
+energy = -20.0
+seed = 76
+
+[[jailer_rose.layer]]        # the grate
+kind = "noise"
+filter = "band"
+hz = [900, 500]
+sweep = 0.8
+glide = "line"
+q = 6.0
+rise = 0.05
+decay = 0.4
+seconds = 0.9
+
+[[jailer_rose.layer]]        # the chain
+kind = "grains"
+at = 0.4
+count = 24
+over = 0.8
+hz = [1400, 4200]
+q = 4.0
+decay = 0.012
+each = [0.3, 0.8]
+
+[[jailer_rose.layer]]        # the growl
+kind = "noise"
+filter = "band"
+at = 0.6
+hz = [140, 90]
+sweep = 1.0
+glide = "line"
+q = 4.0
+rise = 0.2
+decay = 0.5
+seconds = 1.0
+
+# It turns its keys: a jangle of iron and a lock that gives.
+[keys]
+energy = -25.0
+seed = 77
+
+[[keys.layer]]               # the ring of keys
+kind = "grains"
+count = 14
+over = 0.35
+hz = [2200, 5200]
+q = 8.0
+decay = 0.02
+each = [0.3, 0.7]
+
+[[keys.layer]]               # the lock
+preset = "knock"
+at = 0.4
+pitch = 0.7
+level = 0.5
+
+# The flood: a sluice opening and water rushing down the corridor.
+[flood]
+energy = -21.0
+seed = 78
+
+[[flood.layer]]              # the sluice
+preset = "thud"
+pitch = 0.6
+level = 0.6
+
+[[flood.layer]]              # the rush
+kind = "noise"
+filter = "band"
+at = 0.1
+hz = [500, 300]
+sweep = 2.0
+glide = "line"
+q = 1.2
+rise = 0.3
+decay = 1.0
+seconds = 2.2

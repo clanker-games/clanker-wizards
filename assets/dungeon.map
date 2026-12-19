@@ -8,11 +8,13 @@
 # two ways, at the ends of the corridor, from the old cell block in the west
 # and the sewer in the east (z), and a third by the south door of the
 # warden's hall (Z). A passage leads south from the corridor to that hall,
-# slabbed and pillared round a pit, where the chapter's last boss rises (L).
+# slabbed and pillared round a pit, where the Jailer rises (L). Each cell's
+# dead lie on its straw till the Jailer's keys turn (c), and the corridor's
+# floor is where the flood comes in (=).
 # There is no way on: this is the end of Chapter II.
 
 # A cell's floor is old slabs with straw and bones on it; the bars are a
-# wall to a body.
+# wall to a body. Water lies under nothing till the flood (jailer.rs).
 kind cellfloor
 kind bars solid
 
@@ -32,7 +34,10 @@ legend , = cellfloor
 legend | = bars
 legend P = pillar
 legend - = dirt
-legend L = dirt + lich
+legend L = dirt + jailer
+legend c = cellfloor + cell
+legend = = paving + flood
+legend ~ = water
 legend @ = paving + start
 legend T = paving + torch
 legend z = paving + gate
@@ -47,18 +52,18 @@ legend G = wall + shut_gate
 ##################:T::::::::::::T:##################
 ##################::::::::::::::::##################
 ##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
-##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
+##,c,,#,c,,#,c,,#######::::::#####,c,,#,c,,#,c,,####
 ##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
 ##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
 ##,,||#||,,#,,||#######::::::#####,,||#||,,#,,||####
-#::::T:::::::::::::::::::::::::T:::::::::::::::::::#
-z::::::::::::::::::::::::::::::::::::::::::::::::::z
-z::::::::::::::::::::::::::::::::::::::::::::::::::z
-#:::::::::::::::::::T:::::::::::::::::::::::::T::::#
+#====T=========================T===================#
+z==================================================z
+z==================================================z
+#===================T=========================T====#
 ##||,,#,,||#||,,#,,||##::::::##||,,#,,||#||,,#,,||##
 ##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
 ##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
-##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
+##,c,,#,c,,#,c,,#,c,,##::::::##,c,,#,c,,#,c,,#,c,,##
 ##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
 #######################::::::#######################
 ############;;;;;;;;;;;;;;;;;;;;;;;;;;;;############

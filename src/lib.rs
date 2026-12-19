@@ -23,9 +23,11 @@ pub mod codex;
 pub mod controls;
 pub mod fields;
 pub mod fx;
+pub mod jailer;
 pub mod king;
 pub mod lich;
 pub mod picks;
+pub mod regent;
 pub mod saving;
 pub mod scenarios;
 pub mod undead;
@@ -541,6 +543,16 @@ pub struct ZombieTuning {
     pub witchcraft: witch::WitchcraftTuning,
     #[serde(default)]
     pub kingship: king::KingshipTuning,
+    /// Chapter II's bosses (2026-12-19): the Mad Regent and the Jailer, and
+    /// what each does.
+    #[serde(default)]
+    pub regent: zombies::KindTuning,
+    #[serde(default)]
+    pub jailer: zombies::KindTuning,
+    #[serde(default)]
+    pub regency: regent::RegencyTuning,
+    #[serde(default)]
+    pub jail: jailer::JailTuning,
     /// What share of a hit on a grave knight's shield gets through.
     #[serde(default)]
     pub shield_share: f32,
@@ -569,6 +581,8 @@ impl ZombieTuning {
             Kind::Witch => Some(&self.witch),
             Kind::Totem => Some(&self.totem),
             Kind::King => Some(&self.king),
+            Kind::Regent => Some(&self.regent),
+            Kind::Jailer => Some(&self.jailer),
         }
     }
 }
@@ -795,6 +809,36 @@ pub enum Event {
     KingAtBay,
     Summoned,
     KingDown,
+    /// Chapter II's bosses (2026-12-19). The Mad Regent rose; marked a
+    /// decree through seat `on`'s wizard; the march began; it threw a purse
+    /// and the coins landed; it raised its sceptre and swung; it left its
+    /// throne; and it fell. The Jailer rose; turned its keys and `dead` got
+    /// up; swung its chain at seat `on`'s wizard, threw its hook, and caught
+    /// one; let the flood in; and fell, the run won.
+    RegentRose,
+    Decreed {
+        on: u32,
+    },
+    Marched,
+    GoldThrown,
+    GoldLanded,
+    SceptreRaised,
+    Swung,
+    RegentRisen,
+    RegentDown,
+    JailerRose,
+    KeysTurned {
+        dead: u32,
+    },
+    ChainSwung {
+        on: u32,
+    },
+    HookThrown,
+    Hooked {
+        on: u32,
+    },
+    Flooded,
+    JailerDown,
     /// A surge of `zombies` more is coming in at the gates in a boss's wave.
     Surge {
         zombies: u32,
@@ -852,6 +896,14 @@ pub struct World {
     pub dolls: Vec<witch::Doll>,
     #[serde(default)]
     pub stones: Vec<king::Stone>,
+    /// The Mad Regent's decrees on the floor and its purses of gold, and the
+    /// Jailer's hook in the air (Chapter II, 2026-12-19).
+    #[serde(default)]
+    pub decrees: Vec<regent::Decree>,
+    #[serde(default)]
+    pub golds: Vec<regent::Gold>,
+    #[serde(default)]
+    pub hooks: Vec<jailer::Hook>,
     /// The run as kept when the team came into the second act, for a save.
     #[serde(default)]
     pub kept: Option<saving::Kept>,
@@ -896,6 +948,9 @@ impl World {
             gases: Vec::new(),
             arrows: Vec::new(),
             dolls: Vec::new(),
+            decrees: Vec::new(),
+            golds: Vec::new(),
+            hooks: Vec::new(),
             stones: Vec::new(),
             kept: None,
             hexes: Vec::new(),
@@ -1192,6 +1247,22 @@ impl Game for World {
             Event::Drumming => Some("drumming"),
             Event::Drummed { .. } => Some("bog_rose"),
             Event::WitchDown => Some("witch_down"),
+            Event::RegentRose => Some("regent_rose"),
+            Event::Decreed { .. } => Some("decree"),
+            Event::Marched => Some("march"),
+            Event::GoldThrown => Some("pot_throw"),
+            Event::GoldLanded => Some("coins"),
+            Event::SceptreRaised => Some("slam_raised"),
+            Event::Swung => Some("swept"),
+            Event::RegentRisen => Some("king_risen"),
+            Event::RegentDown => Some("regent_down"),
+            Event::JailerRose => Some("jailer_rose"),
+            Event::KeysTurned { .. } => Some("keys"),
+            Event::ChainSwung { on } if on == seat => Some("chains_throw"),
+            Event::HookThrown => Some("chains_throw"),
+            Event::Hooked { .. } => Some("chains_burst"),
+            Event::Flooded => Some("flood"),
+            Event::JailerDown => Some("dawn"),
             Event::KingRose => Some("king_rose"),
             Event::SweepRaised { on } if on == seat => Some("sweep_raised"),
             Event::Swept => Some("swept"),
@@ -1291,7 +1362,13 @@ impl Game for World {
         if self.dolls.len() > witch::MOST_DOLLS {
             return Err(format!("{} dolls in the air", self.dolls.len()));
         }
-        for kind in [Kind::Witch, Kind::King] {
+        if self.decrees.len() > regent::MOST_DECREES
+            || self.golds.len() > regent::MOST_GOLDS
+            || self.hooks.len() > jailer::MOST_HOOKS
+        {
+            return Err("too many decrees, purses or hooks".to_string());
+        }
+        for kind in [Kind::Witch, Kind::King, Kind::Regent, Kind::Jailer] {
             if self.zombies.iter().filter(|z| z.kind == kind).count() > 1 {
                 return Err(format!("two of {kind:?}"));
             }
