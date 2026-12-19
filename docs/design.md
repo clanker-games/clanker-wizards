@@ -586,6 +586,96 @@ match and cannot load one into a match yet (`docs/for-the-engine-saves.md`).
 The points left to the agent, as chosen: 27 waves (act one as it was); the
 barrow king as the last boss; the witch doctor ends the fen; no new spells.
 
+## Chapter II (2026-12-19, maps built, bosses proposed)
+
+Asked by the owner 2026-12-19: "instead of progressing in the same set of
+levels, you can now progress on a totally different set, like chapter 2.
+You still start from scratch, but it has new maps and new bosses. Keep
+enemies the same for now." He named three places to think about: a town
+with a very large fountain in its middle, a palace, and a dungeon or jail.
+He asked for the maps; the bosses below are a proposal, and the chapter
+ends on stand-ins till he says which to build.
+
+In the code a "chapter" was already one section's map (the farm, the town);
+the owner's two chapters are called campaigns there, and Chapter I and
+Chapter II everywhere a player reads them.
+
+**How a run picks a chapter.** A new run opens on the farm, as it always
+did, with a card over it of the two: CHAPTER I, THE COUNTRY (farm, town,
+keep, crypt and on) and CHAPTER II, THE CITY (square, palace, dungeon). The
+farm's lead-in waits while it is up. Each player in play votes with a click
+on a panel, a pad's RT over it, and may change it till the card goes; a pip
+in their robe shows on the panel. Once everyone in play has voted, the run
+plays the one with the most votes, a tie going the way of the lowest seat
+that voted; if `[chapters] choose` steps (thirty seconds) pass first, the
+votes there are decide, and none at all is Chapter I. Chapter II loads the
+square at once, every wizard at its start there, and its lead-in begins:
+nothing is carried in, as the run is from scratch either way. A fall, or
+either chapter's dawn, starts a new run and the card comes up again. A
+player who joins while it is up votes too. Starts other than the farm's own
+(`start = "..."`) have no card, and `choose = 0` turns it off.
+
+Why a card and not a road to walk: the farm's lead-in is three seconds, the
+engine's menu holds no more of a game's own items (two, the codex and the
+reticle), and its title screen's slots are for saves. A card is what the
+game already uses for every choice, works with the mouse and a pad, and
+plays under rollback like any input.
+
+**The chapters.** One act of three, as long as Chapter I's first act:
+
+| Chapter | Waves | Light | The ground | It ends in |
+|---|---|---|---|---|
+| The square | 4 | night | a city square paved in a wide oval round a very large fountain: a stepped basin of pale stone (low: spells fly over its rim, nobody walks over it), black water that slows whoever wades (as the fen's), steps down into it at the four points, a statue of a wizard on a plinth in the middle; two avenues cross at it; houses close round it | its last wave held; the card of ultimates in the breather after it, as after the farm |
+| The palace | 5 | lamplit dusk | a forecourt with two fountains and a crimson runner up its middle; the great hall, pillars, lit windows, the throne on a dais; a cobbled servants' court west, a garden of hedges and a fountain east, a lane behind the hall | the palace's boss (for now the butcher, whose fall deals the masteries) |
+| The dungeon | 4 and a last one | dark | a guardroom under the stair; a long corridor lined with cells behind iron bars (low: spells go between them), each open by a gap; the warden's hall south, slabbed and pillared round a pit | the dungeon's boss (for now the lich), and its dawn ends the run |
+
+Two ways in: the palace's dead come by the servants' gate in the west and
+the garden gate in the east, as the keep's do by its front gate and
+postern; the dungeon's come at both ends of the corridor and by the
+warden's hall's south door, three ways. The square's come by both ends of
+its east-west avenue and two lanes. The team falls back inward as in
+Chapter I: the gate shuts behind them at the palace and at the dungeon's
+stair.
+
+Each chapter plays by the rules of the Chapter I chapter in its place
+(`chapters::role`): the square is the farm (the ultimates after it), the
+palace the town (its last wave a boss's, the masteries), the dungeon the
+crypt (two hearts more, the last boss's wave of surges, the dawn). No
+fourth slot and no save: those are the second act's. The undead come by
+wave number as they do in Chapter I, so the square has walkers, runners and
+brutes, the palace bloaters, spitters and knights from its later waves,
+the dungeon archers and wraiths.
+
+**The bosses, proposed** (not built; stand-ins finish the chapter):
+
+- **The palace: the Mad Regent**, who sits the throne in the hall's last
+  wave. Its **decree**: it points and a band of the hall's floor between
+  two pillars is marked; a second later the palace guard's dead march
+  down that band, so the team keeps off it. Its **gold**: it throws coins
+  that ring on the floor and draw every undead near them for a few
+  seconds, away from or onto the wizards. Hurt to a half, it leaves the
+  throne and walks the runner, swinging a sceptre that throws who it
+  hits, as the brute's bite does. Its fall deals the masteries, as the
+  butcher's does. Stand-in: the butcher, rising on the runner in the
+  hall, whose charge down the long hall reads well.
+- **The dungeon: the Jailer**, the last boss, keys at its belt. Its
+  **keys**: every while it unlocks a run of cells and the dead inside
+  come out into the corridor, so the cells, quiet till then, are a threat
+  that grows. Its **chain**: a hook thrown along a line, shown first,
+  that pulls a wizard it catches to it; a dash clears it. Hurt to a
+  third, it lets the **flood** in from the sewer: the corridor's floor
+  turns to water that slows, as the fen's. Its fall is the dawn and the
+  run's end. Stand-in: the lich, rising in the warden's hall.
+- **The square** ends in a plain last wave for now. A boss there would
+  be the first of the run; if wanted, the **Fountain's Drowned**, a
+  bloated thing that rises out of the basin and pulls the water's slow
+  over the square around it, fits the map.
+
+**What it needs to finish.** The two bosses above as modules beside
+`butcher.rs` and `lich.rs`, each with its tests; the cells that open
+(the map already has them, each a few cells of floor behind bars with a
+gap); and the regent's band and coins drawn. The engine needs nothing new.
+
 ## The second playtest (2026-12-16, built)
 
 What the owner asked after playing through the second act, and what was
@@ -700,4 +790,6 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
 | Should the ultimates be upgraded, or swapped later in a run | upgraded once: a mastery of two when the butcher falls (2026-12-16); never swapped |
+| Chapter II's bosses: the Mad Regent in the palace, the Jailer in the dungeon, one on the square at all | stand-ins: the butcher in the palace, the lich in the dungeon, a plain last wave on the square ("Chapter II") |
+| How a run picks Chapter II | a card at a new run's start, voted on; ties to the lowest seat that voted; 30 s and no votes is Chapter I |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |

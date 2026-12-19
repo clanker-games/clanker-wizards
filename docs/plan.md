@@ -2,6 +2,28 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-19, asked by the owner,
+  design.md "Chapter II"): a second campaign a run plays instead of the
+  first, from scratch, chosen on a card as a new run opens (the team
+  votes; `[chapters] choose`). Three new maps: the square (a very large
+  fountain, water that slows, a statue), the palace (great hall and
+  throne, two ways in: the servants' gate and the garden) and the dungeon
+  (cells behind iron bars along a corridor, three ways in, the warden's
+  hall), with four new tiles (the basin, the statue, the runner, the
+  bars) and straw. The bosses are proposed in design.md and not built:
+  the butcher stands in for the palace's, the lich for the dungeon's,
+  whose dawn ends the run. Tests in `tests/chapter_two.rs` (the card, the
+  vote and its tie, the way on, the rules each chapter plays by, the
+  fountain and the bars, a fall and the dawn back to the card) and
+  `tests/chapters.rs`'s two-wide check over the new maps; a whole Chapter
+  II of four bots, square to dawn, every step checked, in `cargo test`.
+  Bots (`chapter_two_by_bots`, 8 seeds a row, none stuck): one bot ends
+  in the palace 3 and the dungeon 5, never the dawn; two reach the dawn 1
+  of 8, three 5 of 8, four 7 of 8, about Chapter I's first act. Not
+  checked: play in a window, and `cargo sim check`, `fuzz` and `assets`
+  on the new maps, since `sim` could not be built where this was done
+  (no ALSA library); `tests/chapter_two.rs`'s ignored
+  `pictures_of_chapter_two` drew the pictures in its place.
 - Built, not yet played in a window nor with a pad in hand (2026-12-17, the
   engine's A180 pinned at 56a0c10): the controls of the owner's playtests,
   design.md "Controls". The ultimate on Q (and the middle button), the
