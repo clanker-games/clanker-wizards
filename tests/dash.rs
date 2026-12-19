@@ -23,7 +23,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 
 /// A world with seat 0 in, whose first wave waits for as long as a test needs.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));

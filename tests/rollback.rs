@@ -48,7 +48,7 @@ fn held(seat: u32, frame: u64) -> Input {
 fn crowded() -> Tuning {
     let mut tuning = Tuning {
         start: "wave".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.waves.base = 100;
     tuning.waves.per_wizard = 0.0;
@@ -190,7 +190,7 @@ fn picking(seat: u32, frame: u64) -> Input {
 fn four_wizards_picking_at_once_end_on_the_world_sim_gives() {
     let mut tuning = Tuning {
         start: "picks".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.picks.spell_weight = 6;
     let end = 480;
@@ -239,7 +239,7 @@ fn every_spell_at_its_most_ranks_ends_on_the_world_sim_gives() {
     // clouds, blinks and wards, every one stepped again as the link is late.
     let tuning = Tuning {
         start: "every_spell".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let end = 600;
     let hub = PacketHub::new(SEATS as u32, 14, (2, 6), 100);
@@ -276,7 +276,7 @@ fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
     // raises from graves, and four wizards walking and casting through it.
     let tuning = Tuning {
         start: "lich".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let end = 900;
     let hub = PacketHub::new(SEATS as u32, 13, (2, 6), 100);
@@ -319,7 +319,7 @@ fn four_wizards_against_the_lich_end_on_the_world_sim_gives() {
 fn four_on(start: &str, end: u64) -> World {
     let tuning = Tuning {
         start: start.into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let hub = PacketHub::new(SEATS as u32, 17, (2, 6), 100);
     let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, held));
@@ -395,7 +395,7 @@ fn players_who_come_late_and_leave_and_come_back_end_on_the_world_sim_gives() {
     // and watches it.
     let tuning = Tuning {
         start: "breather".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let end = 1200;
     let hub = PacketHub::new(SEATS as u32, 14, (2, 6), 100);
@@ -470,7 +470,7 @@ fn four_wizards_going_on_through_the_way_end_on_the_world_sim_gives() {
     // across the move.
     let tuning = Tuning {
         start: "at_way".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let end = 600;
     let hub = PacketHub::new(SEATS as u32, 15, (2, 6), 100);
@@ -512,7 +512,7 @@ fn a_dawn_that_goes_on_into_the_fen_ends_on_the_world_sim_gives() {
     // walking and casting through all of it.
     let mut tuning = Tuning {
         start: "dawn".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.zombie.cast.dawn = 180;
     let end = 720;
@@ -713,4 +713,77 @@ fn four_wizards_reading_the_codex_end_on_the_world_sim_gives() {
     );
     assert_eq!(state.in_play().count(), 4);
     assert!(state.waves.downed > 0, "{:?}", state.waves);
+}
+
+/// What player `seat` holds at frame `frame` at a new run's card: each seat
+/// moves its mouse over the card and clicks a panel at a frame of its own,
+/// seat 0 first for Chapter I and then again for Chapter II, the others for
+/// Chapter II, so the card goes on seat 3's click, a frame before which
+/// nobody can tell; after it, every seat plays as in the crowd.
+fn voting(seat: u32, frame: u64) -> Input {
+    let clicks: &[(u64, usize)] = match seat {
+        0 => &[(60, 0), (130, 1)],
+        1 => &[(90, 1)],
+        2 => &[(110, 1)],
+        _ => &[(150, 1)],
+    };
+    if frame > 160 {
+        return held(seat, frame);
+    }
+    let click = clicks.iter().find(|(at, _)| frame == *at || frame == *at + 1);
+    let panel = click.map_or(0, |(_, panel)| *panel);
+    let at = wizards::chapters::CARD[panel].center();
+    let wobble = (frame % 7) as i32;
+    Input {
+        pointer: Some((at.x as i32 + wobble, at.y as i32)),
+        actions: controls::on(controls::SLOT_1, click.is_some_and(|(at, _)| frame == *at)),
+        ..Input::NONE
+    }
+}
+
+#[test]
+fn four_voting_on_a_new_run_s_card_into_chapter_two_end_on_the_world_sim_gives() {
+    // The card as a new run opens, four voting a frame apart under the late
+    // link, the square loaded on the last vote and every frame after it
+    // stepped again across the move.
+    let tuning = Tuning::default();
+    assert!(tuning.chapters.choose > 0);
+    let end = 420;
+    let hub = PacketHub::new(SEATS as u32, 21, (2, 6), 100);
+    let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, voting));
+    for _ in 0..end * 4 {
+        if clients.iter().all(|client| client.done(end)) {
+            break;
+        }
+        hub.tick();
+        for client in &mut clients {
+            client.tick(end);
+        }
+    }
+    assert!(clients.iter().all(|client| client.done(end)));
+    let first = &clients[0].settled;
+    assert!(clients.iter().all(|client| client.settled == *first));
+    let state = sim(first, &tuning);
+    for client in &clients {
+        assert_eq!(client.link.rollback().desync(), None);
+        assert!(
+            *client.link.state() == state,
+            "player {} did not end on the world sim gives",
+            client.seat + 1
+        );
+    }
+    assert_eq!(state.chapter, wizards::chapters::SQUARE, "the team voted for Chapter II");
+    assert!(state.waves.chosen);
+    assert_eq!(state.in_play().count(), 4);
+}
+
+#[test]
+fn four_wizards_against_chapter_two_s_stand_in_bosses_end_on_the_world_sim_gives() {
+    // The palace's last wave, the butcher on the runner in the great hall,
+    // and the dungeon's, the lich in the warden's hall.
+    let state = four_on("palace_boss", 600);
+    assert_eq!(state.chapter, wizards::chapters::PALACE);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+    let state = four_on("warden", 600);
+    assert_eq!(state.chapter, wizards::chapters::DUNGEON);
 }

@@ -15,7 +15,7 @@ use wizards::{Event, Phase, SEATS, SLOTS, Slot, Spell, Tuning, World, Zombie, wa
 /// last pick; the witch doctor drumming only at a half and a quarter. Each
 /// of those has its own tests in `picks.rs` and `act_two.rs`.
 fn as_before() -> Tuning {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.picks.kit.clear();
     tuning.picks.guard = 0;
     tuning.picks.ready = 0;

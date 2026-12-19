@@ -613,7 +613,7 @@ fn where_a_wave_sticks() {
             .unwrap_or(or)
     };
     let (seed, seats, minutes) = (number("SEED", 3), number("SEATS", 1), number("MINUTES", 60));
-    let mut world = World::new(u64::from(seed), Tuning::default());
+    let mut world = World::new(u64::from(seed), Tuning::default().chapter_one());
     let mut bots: Vec<Bot> = (0..SEATS)
         .map(|seat| Bot {
             luck: seed.wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
@@ -666,7 +666,7 @@ fn where_a_wave_sticks() {
 
 #[test]
 fn a_bot_holds_the_first_wave() {
-    let run = play(1, 1, Tuning::default(), true);
+    let run = play(1, 1, Tuning::default().chapter_one(), true);
     assert!(run.held >= 1, "held {}", run.held);
 }
 
@@ -726,7 +726,7 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// and the thunderhead's strikes by `THUNDER_STRIKE` (`strike_damage`) and
 /// `THUNDER_EVERY` (`strike_every`).
 fn tuned() -> Tuning {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     if let Ok(per) = std::env::var("PER_WIZARD") {
         tuning.waves.per_wizard = per.parse().expect("PER_WIZARD is a number");
     }
@@ -778,7 +778,7 @@ fn waves_held_by_bots() {
     table(
         "no picks: every card left, the breather its own ten seconds",
         || {
-            let mut tuning = Tuning::default();
+            let mut tuning = Tuning::default().chapter_one();
             tuning.picks.hold = 0;
             tuning
         },
@@ -807,7 +807,7 @@ fn film_of_a_four_wizard_run() {
     // look at a whole run on one sheet.
     let every: u32 = std::env::var("EVERY").map_or(0, |every| every.parse::<u32>().unwrap() * 60);
     std::fs::create_dir_all(&folder).unwrap();
-    let mut world = World::new(seed, Tuning::default());
+    let mut world = World::new(seed, Tuning::default().chapter_one());
     let mut bots: Vec<Bot> = (0..SEATS)
         .map(|seat| Bot {
             luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
@@ -957,7 +957,7 @@ fn no_run_sticks() {
 /// The inputs of a whole run of four bots with picks, seed 1, from the farm
 /// to the first frame of the dawn.
 fn whole_run() -> Script {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     let mut bots: Vec<Bot> = (0..SEATS)
         .map(|seat| Bot {
             luck: 977 ^ (seat as u32 * 7919 + 1),
@@ -992,7 +992,7 @@ fn a_whole_run_of_four_bots_reaches_the_dawn_with_every_step_checked() {
     script
         .check_input::<World>()
         .expect("every input is one a player could give");
-    let run = engine::prelude::Run::<World>::new(1, Tuning::default(), script);
+    let run = engine::prelude::Run::<World>::new(1, Tuning::default().chapter_one(), script);
     let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
     assert!(frame.is_some(), "four bots did not reach the dawn");
 }
@@ -1006,7 +1006,7 @@ fn a_whole_run_of_four_bots_reaches_the_dawn_with_every_step_checked() {
 fn through_the_second_act() {
     let seed = std::env::var("SEED").ok().and_then(|seed| seed.parse().ok()).unwrap_or(1);
     let seats = std::env::var("SEATS").ok().and_then(|seats| seats.parse().ok()).unwrap_or(4);
-    let mut world = World::new(seed, Tuning::default());
+    let mut world = World::new(seed, Tuning::default().chapter_one());
     let mut bots: Vec<Bot> = (0..SEATS)
         .map(|seat| Bot {
             luck: 977 ^ (seat as u32 * 7919 + seed as u32),
@@ -1077,4 +1077,156 @@ fn through_the_second_act() {
     for (seat, wizard) in world.up() {
         println!("  seat {seat} at {:?}", wizard.center());
     }
+}
+
+/// Chapter II's tuning: a new run on the square, as the card sends it, with
+/// the knobs of `tuned`.
+fn chapter_two() -> Tuning {
+    Tuning {
+        start: "chapter_two".into(),
+        ..tuned()
+    }
+}
+
+/// How a run of `seats` bots through Chapter II, seed `seed`, ended: the
+/// furthest chapter, the wave, whether the dungeon's dawn came, and why it
+/// stuck if it did. With `shots`, a picture of seat 0's screen in that
+/// folder as the team comes into each chapter and every `every` steps.
+fn through_chapter_two(seed: u64, seats: usize, shots: Option<&str>, every: u32) -> (u32, u32, bool, Option<String>) {
+    let mut world = World::new(seed, chapter_two());
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let mut quiet = 0;
+    let mut furthest = world.chapter;
+    for step in 0..MOST_STEPS {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| if seat < seats { think(&world, seat, &mut bots[seat], true) } else { Input::AWAY })
+            .collect();
+        world.step_players(&inputs, &mut events);
+        if step == 0 {
+            hand_out_kit(&mut world, seats);
+        }
+        let moving = events.iter().any(|event| {
+            matches!(event, Event::ZombieDown { .. } | Event::Hurt { .. } | Event::Raised { .. })
+        }) || world.waves.came > 0 && world.waves.to_come > 0;
+        quiet = if moving { 0 } else { quiet + 1 };
+        let went_on = events.iter().any(|event| matches!(event, Event::WentOn { .. }));
+        events.clear();
+        furthest = furthest.max(world.chapter);
+        if let Some(folder) = shots {
+            let lead = world.waves.phase == Phase::Wave && world.waves.in_phase == 240;
+            if went_on || lead && world.waves.wave == world.waves.chapter_from + 1 || every > 0 && step % every == every - 1 {
+                picture(&world, folder, &format!("bots-{seats}-seed-{seed}-step-{step:06}"));
+            }
+        }
+        if let Some(why) = stuck(&world, quiet) {
+            return (furthest, world.waves.wave, false, Some(why));
+        }
+        if world.waves.phase == Phase::Fallen {
+            return (furthest, world.waves.wave, false, None);
+        }
+        if world.waves.phase == Phase::Dawn {
+            if let Some(folder) = shots {
+                picture(&world, folder, &format!("bots-{seats}-seed-{seed}-dawn"));
+            }
+            return (furthest, world.waves.wave, true, None);
+        }
+    }
+    (furthest, world.waves.wave, false, Some("out of time".into()))
+}
+
+/// Seat 0's picture of `world` as a PNG in `folder`.
+fn picture(world: &World, folder: &str, name: &str) {
+    use engine::{Overlay, assets::Assets, rasterize_at};
+    std::fs::create_dir_all(folder).unwrap();
+    let assets = Assets::of::<World>().unwrap();
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let frame = rasterize_at(&list, assets, World::CANVAS_SIZE, Overlay::Off);
+    frame.write_png(format!("{folder}/{name}.png"), 2).unwrap();
+}
+
+/// Bots of one to four, `RUNS` seeds from `SEEDS` (8 from 100), through
+/// Chapter II from the square, printing where each run ended and failing on
+/// one that sticks; `SHOTS=dir` writes a picture as the team comes into each
+/// chapter, `EVERY=30` every thirty seconds too, and `WIZARDS=2,3` plays
+/// only those. `cargo test --release --test balance chapter_two_by_bots --
+/// --ignored --nocapture`.
+#[test]
+#[ignore]
+fn chapter_two_by_bots() {
+    let runs: u64 = std::env::var("RUNS").map_or(8, |runs| runs.parse().unwrap());
+    let from: u64 = std::env::var("SEEDS").map_or(100, |seeds| seeds.parse().unwrap());
+    let shots = std::env::var("SHOTS").ok();
+    let every: u32 = std::env::var("EVERY").map_or(0, |every| every.parse::<u32>().unwrap() * 60);
+    let rows: Vec<usize> = std::env::var("WIZARDS").map_or((1..=SEATS).collect(), |rows| {
+        rows.split(',').map(|row| row.parse().unwrap()).collect()
+    });
+    let mut stuck_runs = 0;
+    for seats in rows {
+        let (mut reached, mut dawns, mut waves) = ([0u32; 3], 0, 0);
+        for seed in from..from + runs {
+            let (furthest, wave, dawn, stuck) = through_chapter_two(seed, seats, shots.as_deref(), every);
+            reached[(furthest - wizards::chapters::SQUARE) as usize] += 1;
+            dawns += u32::from(dawn);
+            waves += wave;
+            if let Some(why) = stuck {
+                stuck_runs += 1;
+                println!("STUCK {seats} wizards seed {seed}: {why}");
+            }
+        }
+        println!(
+            "{seats} wizards: ended in the square {}, the palace {}, the dungeon {}; dawns {dawns} of {runs}; wave {:.1} on average",
+            reached[0],
+            reached[1],
+            reached[2],
+            waves as f32 / runs as f32
+        );
+    }
+    assert_eq!(stuck_runs, 0, "{stuck_runs} runs stuck");
+}
+
+/// The inputs of a whole Chapter II of four bots with picks, seed 1, from
+/// the square to the dungeon's dawn.
+fn whole_chapter_two() -> Script {
+    let mut world = World::new(1, Tuning { start: "chapter_two".into(), ..Tuning::default().chapter_one() });
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: 977 ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut script = Script::new();
+    let mut events = Vec::new();
+    for _ in 0..MOST_STEPS {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| think(&world, seat, &mut bots[seat], true))
+            .collect();
+        script.add(&inputs, 1);
+        world.step_players(&inputs, &mut events);
+        events.clear();
+        if world.waves.won >= 1 || world.waves.phase == Phase::Fallen {
+            break;
+        }
+    }
+    script
+}
+
+/// A whole Chapter II, square to dawn, four bots' inputs played again with
+/// every step checked, as the farm's whole run is.
+#[test]
+fn a_whole_chapter_two_of_four_bots_reaches_the_dawn_with_every_step_checked() {
+    let script = whole_chapter_two();
+    script
+        .check_input::<World>()
+        .expect("every input is one a player could give");
+    let tuning = Tuning { start: "chapter_two".into(), ..Tuning::default().chapter_one() };
+    let run = engine::prelude::Run::<World>::new(1, tuning, script);
+    let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
+    assert!(frame.is_some(), "four bots did not reach Chapter II's dawn");
 }

@@ -14,7 +14,7 @@ const ROOFS: [(&str, &str); 3] = [
 const FRONT: [&str; 3] = ["daub", "pane", "door"];
 
 fn town() -> World {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = 1;
     chapters::load(&mut world);
     world
@@ -168,7 +168,7 @@ fn a_lit_window_shows_its_glass_and_throws_its_light() {
     }
 
     // The farm has one house with a candle in it, the farmhouse.
-    let farm = World::new(1, Tuning::default());
+    let farm = World::new(1, Tuning::default().chapter_one());
     let mut list = DrawList::new();
     farm.draw(&mut list);
     assert_eq!(list.tagged("window_light").count(), 1);

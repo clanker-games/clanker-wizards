@@ -14,7 +14,7 @@ use wizards::{Choice, Event, Phase, SEATS, Slot, Spell, Tuning, Upgrade, World, 
 /// last pick; the witch doctor drumming only at a half and a quarter. Each
 /// of those has its own tests in `picks.rs` and `act_two.rs`.
 fn as_before() -> Tuning {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.picks.kit.clear();
     tuning.picks.guard = 0;
     tuning.picks.ready = 0;
@@ -1235,7 +1235,7 @@ fn no_swap_while_the_card_is_up() {
 /// The playtest of 2026-12-16's tuning, as the game plays: the click guard,
 /// the wait after the last pick and the kit drawn from the bottom tier.
 fn as_played(seed: u64) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     tuning.picks.spell_weight = 0;
     World::new(seed, tuning)
@@ -1289,11 +1289,11 @@ fn the_last_pick_leaves_time_to_swap_before_the_wave() {
 
 #[test]
 fn each_seat_starts_with_a_fired_spell_and_two_others_of_the_bottom_tier() {
-    let kit = Tuning::default().picks.kit;
+    let kit = Tuning::default().chapter_one().picks.kit;
     assert!(!kit.is_empty());
     let mut kits = std::collections::BTreeSet::new();
     for seed in 1..=12 {
-        let world = World::new(seed, Tuning::default());
+        let world = World::new(seed, Tuning::default().chapter_one());
         for seat in &world.seats {
             let spells: Vec<Spell> = seat.slots[..3].iter().map(|slot| slot.spell).collect();
             assert_eq!(spells[0].shape(), wizards::Shape::Fired, "{spells:?}");
@@ -1307,8 +1307,8 @@ fn each_seat_starts_with_a_fired_spell_and_two_others_of_the_bottom_tier() {
     assert!(kits.len() > 4, "{kits:?}");
     // The same seed starts the same.
     assert_eq!(
-        World::new(3, Tuning::default()).seats[1].slots,
-        World::new(3, Tuning::default()).seats[1].slots
+        World::new(3, Tuning::default().chapter_one()).seats[1].slots,
+        World::new(3, Tuning::default().chapter_one()).seats[1].slots
     );
 }
 

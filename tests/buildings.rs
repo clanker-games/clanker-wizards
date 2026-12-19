@@ -9,7 +9,7 @@ use engine::prelude::*;
 use wizards::{Tuning, World, chapters};
 
 fn chapter(index: u32) -> World {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = index;
     chapters::load(&mut world);
     world

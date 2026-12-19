@@ -26,7 +26,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 /// Seat 0 alone on the farm, whose first wave waits, with no guard after a
 /// hurt, so each hurt counts.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     tuning.wizard.guard = 0;
     tuning.wizard.hearts = 50;
@@ -191,7 +191,7 @@ fn a_wraith_drifts_through_a_wall_and_faded_is_neither_hurt_nor_bites() {
 
 #[test]
 fn the_three_come_in_from_their_waves() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     for (kind, from) in [(Kind::Bloater, 4), (Kind::Archer, 11), (Kind::Wraith, 12)] {
         let own = tuning.zombie.of(kind).expect("its numbers");
         assert_eq!(own.from, from, "{kind:?}");
@@ -206,7 +206,7 @@ fn the_three_come_in_from_their_waves() {
         .sum();
     assert!(all < 0.95, "{all}");
     // A tuning from before them brings none.
-    let mut old = Tuning::default();
+    let mut old = Tuning::default().chapter_one();
     old.zombie.bloater = Default::default();
     assert_eq!(old.zombie.bloater.share_in(20), 0.0);
 }
@@ -215,7 +215,7 @@ fn the_three_come_in_from_their_waves() {
 fn a_crowd_of_the_three_checks_and_restores() {
     let tuning = Tuning {
         start: "new_undead".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(2, tuning);
     let mut held = inputs(2, Input::NONE);

@@ -39,7 +39,7 @@ fn click_panel(world: &mut World, seats: usize, seat: usize, panel: usize) -> Ve
 fn at_the_card() -> World {
     let tuning = Tuning {
         start: "ultimate_card".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(3, tuning);
     run(&mut world, 1, inputs(2, Input::NONE));
@@ -90,7 +90,7 @@ fn the_farm_held_deals_each_seat_a_card_of_three_ultimates_first() {
 fn no_ultimate_is_dealt_before_the_farm_is_held() {
     let tuning = Tuning {
         start: "breather".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(3, tuning);
     world.waves.level = 1;
@@ -148,7 +148,7 @@ fn the_ultimates_are_on_no_other_card_and_no_upgrade_fits_them() {
 /// A world whose first wave waits, with seat 0 holding `spell` as its
 /// ultimate, and zombies hard to down that stand still.
 fn holding(spell: Spell) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     tuning.zombie.health = 1000;
     tuning.zombie.speed = 0.0;
@@ -442,7 +442,7 @@ fn each_ultimate_is_drawn() {
 
 #[test]
 fn the_codex_shows_each_ultimate_cast_on_its_stage() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     for spell in Spell::ULTIMATES {
         let show = wizards::codex::show_of(spell);
         let stage = wizards::codex::stage(&tuning, 0, Slot::of(spell), show.steps - 1);

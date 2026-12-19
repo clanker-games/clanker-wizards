@@ -891,6 +891,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         .tag("hud", 1);
     let seconds = |steps: u32| steps.div_ceil(60);
     let line = match waves.phase {
+        Phase::Lead if chapters::choosing(world) => {
+            let left = world.tuning.chapters.choose.saturating_sub(waves.in_phase);
+            format!("A NEW RUN  VOTES IN {}", seconds(left))
+        }
         Phase::Lead => format!(
             "{}  WAVE {} IN {}",
             chapters::chapter(world).name,
@@ -1161,6 +1165,17 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             Phase::Breather if waves.in_phase < 100 => {
                 centered(d, 52.0, "HELD".to_string(), 2, BONE);
             }
+            Phase::Lead if chapters::choosing(world) => {}
+            // Chapter II begins on the square: no gate shut behind.
+            Phase::Lead
+                if world.chapter == chapters::SQUARE
+                    && waves.wave == 0
+                    && waves.in_phase < 150 =>
+            {
+                centered(d, 40.0, chapters::CAMPAIGNS[1].0.to_string(), 1, DAWN);
+                centered(d, 52.0, chapters::chapter(world).name.to_string(), 2, BONE);
+                centered(d, 76.0, "HOLD THE FOUNTAIN".to_string(), 1, BONE);
+            }
             Phase::Lead if world.chapter > 0 && waves.in_phase < 150 => {
                 centered(d, 52.0, chapters::chapter(world).name.to_string(), 2, BONE);
                 centered(d, 76.0, "THE GATE SHUTS BEHIND YOU".to_string(), 1, BONE);
@@ -1194,6 +1209,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 100.0, format!("ON TO THE FEN IN {on}"), 1, BONE);
                 tallies(world, 120.0, d);
             }
+            // Chapter II's end: the dungeon's last boss down.
+            Phase::Dawn if world.chapter == chapters::DUNGEON => {
+                centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE DUNGEON IS CLEARED".to_string(), 1, BONE);
+                centered(d, 76.0, format!("CHAPTER II DONE  {} WAVES HELD", waves.wave), 1, BONE);
+                let again = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
+                tallies(world, 120.0, d);
+            }
             Phase::Dawn if world.chapter == chapters::BARROW => {
                 centered(d, 40.0, "THE TRUE DAWN".to_string(), 2, DAWN);
                 centered(d, 64.0, "THE BARROW KING IS DOWN".to_string(), 1, BONE);
@@ -1224,7 +1248,9 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         }
     }
 
-    if picks::card_up(world, seat) {
+    if chapters::choosing(world) && own.in_play() {
+        campaign_card(world, seat, d);
+    } else if picks::card_up(world, seat) {
         card(world, seat, d);
     }
 
@@ -1435,6 +1461,55 @@ fn panel_line(d: &mut DrawList, panel: Rect, y: f32, text: &str, color: Color, i
         .tag("card_text", index);
 }
 
+/// A new run's card of the two campaigns: a panel each, its name, what it
+/// is called and its chapters, and a pip in each voter's robe; over it, who
+/// is still to vote.
+fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
+    let waves = &world.waves;
+    let voted = waves.votes[seat].is_some();
+    let waiting = world
+        .in_play()
+        .filter(|(index, _)| waves.votes[*index].is_none())
+        .count();
+    let title = if !voted {
+        "CHOOSE A CHAPTER".to_string()
+    } else if waiting > 0 {
+        format!("WAITING ON {waiting} TO CHOOSE")
+    } else {
+        "CHOSEN".to_string()
+    };
+    centered(d, 26.0, title, 1, BONE);
+    for (index, ((name, called, holds), panel)) in chapters::CAMPAIGNS
+        .iter()
+        .zip(chapters::CARD)
+        .enumerate()
+    {
+        let index = index as u32;
+        let mine = waves.votes[seat] == Some(index as u8);
+        let glow = if index == 0 { EARTH } else { ARCANE };
+        d.rect(panel, INK.with_alpha(235)).tag("panel", index);
+        d.rect_outline(panel, if mine { glow[2] } else { glow[0] })
+            .tag("panel", index);
+        let icon = vec2(panel.center().x, panel.y + 11.0);
+        d.circle(icon, 6.0, glow[1]).tag("card_icon", index);
+        d.circle(icon, 3.0, glow[3]).tag("card_icon", index);
+        panel_line(d, panel, 21.0, name, BONE, index);
+        panel_line(d, panel, 33.0, called, glow[2], index);
+        panel_line(d, panel, 45.0, holds[0], DIM, index);
+        panel_line(d, panel, 55.0, holds[1], DIM, index);
+        // A pip in the robe of each seat that voted for it.
+        let voters: Vec<usize> = (0..SEATS)
+            .filter(|voter| waves.votes[*voter] == Some(index as u8))
+            .collect();
+        let width = voters.len() as f32 * 7.0 - 2.0;
+        let left = (panel.x + (panel.w - width) / 2.0).floor();
+        for (place, voter) in voters.into_iter().enumerate() {
+            let at = Rect::new(left + place as f32 * 7.0, panel.y + 67.0, 5.0, 4.0);
+            d.rect(at, ROBE_COLORS[voter]).tag("pip", index);
+        }
+    }
+}
+
 /// The seat's card: a word over it, and a panel for each choice, with its
 /// icon in its spell's glow, its name, what a rank does, the slot it goes in
 /// and its ranks as pips.
@@ -1593,6 +1668,14 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
     if codex::open(world, seat.min(SEATS - 1)) {
         if let Some(under) = codex::lit(world, seat.min(SEATS - 1), pointer) {
             d.rect_outline(under, BONE).tag("codex_lit", 0);
+        }
+    } else if chapters::choosing(world) && picks::card_ready(world) {
+        if let Some(index) = chapters::panel_at(pointer) {
+            let panel = chapters::CARD[index];
+            d.rect_outline(panel, BONE).tag("panel_lit", index as u32);
+            let inner = Rect::new(panel.x + 1.0, panel.y + 1.0, panel.w - 2.0, panel.h - 2.0);
+            d.rect_outline(inner, BONE.with_alpha(140))
+                .tag("panel_lit", index as u32);
         }
     } else if picks::card_up(world, seat) && picks::card_ready(world) {
         let count = world.seats[seat]

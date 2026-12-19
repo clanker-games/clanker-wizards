@@ -25,7 +25,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 fn starting(start: &str) -> World {
     let tuning = Tuning {
         start: start.into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     World::new(1, tuning)
 }
@@ -59,7 +59,7 @@ fn lich_index(world: &World) -> usize {
 
 #[test]
 fn the_crypt_holds_three_waves_and_then_the_lich_rises_at_its_slab() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     assert_eq!(tuning.chapters.crypt, 3);
     let mut world = crypt_held(tuning);
     let slab = world.map.spawns_of("lich").next().expect("a lich's cell");
@@ -88,7 +88,7 @@ fn the_crypt_holds_three_waves_and_then_the_lich_rises_at_its_slab() {
 
 #[test]
 fn with_no_end_to_the_crypt_no_lich_comes() {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.chapters.crypt = 0;
     let mut world = crypt_held(tuning);
     world.waves.wave += 3;
@@ -205,7 +205,7 @@ fn the_lich_down_takes_the_dead_with_it_and_the_dawn_comes_then_a_new_run() {
     // the fen is `tests/act_two.rs`'s.
     let mut tuning = Tuning {
         start: "lich".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.chapters.fen = 0;
     let mut world = World::new(1, tuning);
@@ -318,7 +318,7 @@ fn a_hex_s_core_is_drawn_over_the_glow_with_a_dark_rim() {
 #[test]
 fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
     let whole = |share: f32| {
-        let mut tuning = Tuning::default();
+        let mut tuning = Tuning::default().chapter_one();
         tuning.zombie.cast.wave_share = share;
         let mut world = crypt_held(tuning);
         let events = run(&mut world, 1, inputs(2, Input::NONE));
@@ -330,7 +330,7 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
         assert_eq!(told, Some(world.waves.size), "the wave is told its size");
         world.waves.size
     };
-    let mut world = crypt_held(Tuning::default());
+    let mut world = crypt_held(Tuning::default().chapter_one());
     run(&mut world, 1, inputs(2, Input::NONE));
     let wizards = world.in_play().count() as u32;
     let full = wizards::waves::size_of(&world.tuning.waves, world.waves.wave, wizards);
@@ -338,7 +338,7 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
     assert_eq!(whole(0.5), (full as f32 * 0.5).round() as u32);
     // None comes with it but the lich: its wave goes on while it stands, and
     // ends in the dawn when it is down.
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.zombie.cast.wave_share = 0.0;
     let mut world = crypt_held(tuning);
     run(&mut world, 120, inputs(2, Input::NONE));
@@ -394,7 +394,7 @@ fn surges(events: &[Event]) -> Vec<u32> {
 
 #[test]
 fn the_lich_s_wave_comes_in_surges_till_it_falls() {
-    let mut world = crypt_held_still(Tuning::default());
+    let mut world = crypt_held_still(Tuning::default().chapter_one());
     let events = run(&mut world, 1, inputs(2, Input::NONE));
     assert!(events.contains(&Event::LichRose));
     let surge = world.tuning.waves.surge.clone();
@@ -441,7 +441,7 @@ fn the_lich_s_wave_comes_in_surges_till_it_falls() {
 
 #[test]
 fn a_tuning_from_before_surges_brings_none() {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.surge = Default::default();
     let mut world = crypt_held_still(tuning);
     let events = run(&mut world, 2000, inputs(2, Input::NONE));

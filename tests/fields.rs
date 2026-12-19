@@ -25,7 +25,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 
 /// Seat 0 alone on the farm, with the first wave far off and hearts to spare.
 fn farm() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     tuning.picks.kit.clear();
     let mut world = World::new(1, tuning);

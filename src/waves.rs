@@ -93,6 +93,14 @@ pub struct Waves {
     /// of its ultimate.
     #[serde(default)]
     pub witch_down: bool,
+    /// Whether this run's card of the two campaigns has gone (2026-12-19):
+    /// a fall or a dawn puts it up again.
+    #[serde(default)]
+    pub chosen: bool,
+    /// Each seat's vote on the card, while it is up: 0 for Chapter I, 1 for
+    /// Chapter II.
+    #[serde(default)]
+    pub votes: [Option<u8>; SEATS],
 }
 
 /// A boss's wave after the push that comes as it rises (AGENTS.md,
@@ -137,6 +145,8 @@ impl Waves {
             surge_in: 0,
             butcher_down: false,
             witch_down: false,
+            chosen: false,
+            votes: [None; SEATS],
         }
     }
 
@@ -176,6 +186,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             // hand, so the last to pick has them to swap slots in.
             if held_for_a_pick(world) {
                 world.waves.timer = world.waves.timer.max(world.tuning.picks.ready);
+            }
+            // A new run's card of the two campaigns holds the farm's lead-in.
+            if chapters::choosing(world) {
+                world.waves.timer = world.waves.timer.max(2);
             }
             world.waves.timer = world.waves.timer.saturating_sub(1);
             if world.waves.timer == 0 && world.in_play().next().is_some() && !held_for_a_pick(world)
@@ -543,6 +557,8 @@ fn start_over(world: &mut World) {
     waves.boss = false;
     waves.butcher_down = false;
     waves.witch_down = false;
+    waves.chosen = false;
+    waves.votes = [None; SEATS];
     waves.to_come = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);

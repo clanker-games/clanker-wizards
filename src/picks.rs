@@ -647,7 +647,8 @@ pub fn owed(world: &World, seat: usize) -> u32 {
 /// its wizard is in play.
 pub fn card_up(world: &World, seat: usize) -> bool {
     let slot = &world.seats[seat];
-    world.waves.phase == Phase::Breather && slot.in_play() && slot.card.is_some()
+    (world.waves.phase == Phase::Breather && slot.in_play() && slot.card.is_some())
+        || (slot.in_play() && crate::chapters::choosing(world))
 }
 
 /// Whether seat `seat` is owed its ultimate: it has none, and the team has
@@ -655,9 +656,11 @@ pub fn card_up(world: &World, seat: usize) -> bool {
 /// after the last wave of the one before it.
 pub fn owes_ultimate(world: &World, seat: usize) -> bool {
     let from = world.tuning.picks.ultimate_from;
+    // In Chapter II the square is the farm and the palace the town
+    // (`chapters::role`).
+    let chapter = crate::chapters::role(world.chapter);
     world.seats[seat].ultimate.is_none()
-        && (world.chapter >= from
-            || (world.chapter.saturating_add(1) == from && crate::chapters::done(world)))
+        && (chapter >= from || (chapter.saturating_add(1) == from && crate::chapters::done(world)))
 }
 
 /// Whether a card up takes a press: the breather's first `[picks] guard`

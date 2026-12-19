@@ -26,7 +26,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 
 /// Seat 0 alone on the farm, whose first wave waits.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     let mut world = World::new(5, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -38,7 +38,7 @@ fn quiet() -> World {
 fn in_a_wave() -> World {
     let mut tuning = Tuning {
         start: "wave".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.zombie.speed = 0.0;
     let mut world = World::new(5, tuning);
@@ -154,7 +154,7 @@ fn q_casts_the_ultimate_and_x_no_longer_does() {
 fn e_casts_the_fourth_slot_in_the_second_act() {
     let tuning = Tuning {
         start: "fen_in".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(5, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -253,7 +253,7 @@ fn the_mouse_moved_takes_the_aim_back_from_the_stick() {
 fn over_a_card_the_stick_moves_a_cursor_and_its_trigger_takes_a_panel() {
     let tuning = Tuning {
         start: "picks".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(3, tuning);
     let guard = world.tuning.picks.guard;

@@ -40,6 +40,12 @@ pub const STARTS: &[&str] = &[
     "witch",
     "abbey_in",
     "barrow_in",
+    "chapter_two",
+    "square_held",
+    "palace_in",
+    "palace_boss",
+    "dungeon_in",
+    "warden",
     "king",
     "king_risen",
     "codex",
@@ -50,6 +56,8 @@ pub const CODEX_LEAD: u32 = 60 * 120;
 
 /// Sets `world`, new at the farm, to the start `name`.
 pub fn build(world: &mut World, name: &str) {
+    // A start other than the farm's own has no card of the two campaigns.
+    world.waves.chosen = true;
     match name {
         // Wave 1 comes in on the first step.
         "wave" => world.waves.timer = 1,
@@ -320,6 +328,45 @@ pub fn build(world: &mut World, name: &str) {
                 king.health = king.full * 3 / 5;
             }
         }
+        // Chapter II (2026-12-19). A new run on the square, as the card
+        // sends it when the team votes for Chapter II.
+        "chapter_two" => {
+            crate::chapters::go_to(world, crate::chapters::SQUARE);
+        }
+        // Two wizards with the square's waves held, its way to the palace
+        // open: the breather after its last deals the ultimates first.
+        "square_held" => {
+            just_in(world, crate::chapters::SQUARE);
+            held_but_last(world, world.tuning.chapters.square + 1);
+            crate::chapters::open(world, &mut Vec::new());
+        }
+        // Two wizards just come into the palace with an ultimate each.
+        "palace_in" => {
+            just_in(world, crate::chapters::PALACE);
+            city_kit(world, false);
+        }
+        // The palace's last wave, its boss (the butcher for now) just risen
+        // in the hall.
+        "palace_boss" => {
+            just_in(world, crate::chapters::PALACE);
+            city_kit(world, false);
+            held_but_last(world, world.tuning.chapters.palace);
+            crate::butcher::start(world, &mut Vec::new());
+        }
+        // Two wizards just come down into the dungeon, the palace's boss
+        // down and its masteries taken.
+        "dungeon_in" => {
+            just_in(world, crate::chapters::DUNGEON);
+            city_kit(world, true);
+        }
+        // The dungeon's waves held and its last boss (the lich for now)
+        // just risen in the warden's hall.
+        "warden" => {
+            just_in(world, crate::chapters::DUNGEON);
+            city_kit(world, true);
+            held_but_last(world, world.tuning.chapters.dungeon + 1);
+            waves::start_last(world, &mut Vec::new());
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -329,9 +376,11 @@ pub fn build(world: &mut World, name: &str) {
 fn in_chapter(world: &mut World, chapter: u32) {
     world.chapter = chapter;
     crate::chapters::load(world);
-    // The second act's waves count the lich's too.
-    let lich = u32::from(chapter > crate::chapters::CRYPT);
-    world.waves.chapter_from = (0..chapter)
+    // The second act's waves count the lich's too; Chapter II's count from
+    // its own first chapter.
+    let first = crate::chapters::first_of(chapter);
+    let lich = u32::from(first == crate::chapters::FARM && chapter > crate::chapters::CRYPT);
+    world.waves.chapter_from = (first..chapter)
         .map(|c| world.tuning.chapters.waves_of(c))
         .sum::<u32>()
         + lich;
@@ -381,6 +430,19 @@ fn act_two_kit(world: &mut World, fourth: bool) {
             world.seats[seat].fourth = true;
             world.seats[seat].slots[crate::SLOTS - 1] = crate::Slot::of(spell);
         }
+    }
+}
+
+/// What a team in Chapter II's palace holds: seat 0 the meteor, seat 1 the
+/// blizzard, and with `mastered`, the palace's boss down and a mastery each.
+fn city_kit(world: &mut World, mastered: bool) {
+    use crate::picks::Mastery;
+    world.seats[0].ultimate = Some(crate::Spell::Meteor);
+    world.seats[1].ultimate = Some(crate::Spell::Blizzard);
+    if mastered {
+        world.waves.butcher_down = true;
+        world.seats[0].mastery = Some(Mastery::GreatMeteor);
+        world.seats[1].mastery = Some(Mastery::Whiteout);
     }
 }
 

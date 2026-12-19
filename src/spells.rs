@@ -1839,7 +1839,7 @@ fn step_spikes(world: &mut World, spikes: &mut Spikes) {
 /// rail and a post in its cell, so a bolt drawn over one read as bursting on
 /// nothing when it stopped there (playtest, 2026-12-15). A well too: one
 /// that met a well's top edge burst in the air above it (the same day).
-pub const LOW: [&str; 3] = ["fence", "trough", "well"];
+pub const LOW: [&str; 5] = ["fence", "trough", "well", "basin", "bars"];
 
 /// Whether a spell at `pos` is in a wall, or off the map: a solid cell that
 /// is not one of the `LOW` things it goes over.

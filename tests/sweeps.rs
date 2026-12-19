@@ -25,7 +25,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 /// A world whose first wave waits, with seat 0's slot 0 holding `spell` at
 /// `rank` of `upgrade`, and zombies hard to down that stand still.
 fn world_with(spell: Spell, upgrade: Upgrade, rank: u8) -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     tuning.zombie.health = 1000;
     tuning.zombie.speed = 0.0;
@@ -162,11 +162,11 @@ fn brutes_and_knights_shake_a_stun_off_sooner_and_the_lich_never_feels_it() {
     let stun_of = |kind: Kind| {
         let mut world = world_with(Spell::Spikes, Upgrade::Power, 0);
         let id = zombie_at(&mut world, vec2(20.0, 0.0), kind);
-        hold(&mut world, Tuning::default().spells.spikes.rise, vec2(60.0, 0.0), true);
+        hold(&mut world, Tuning::default().chapter_one().spells.spikes.rise, vec2(60.0, 0.0), true);
         assert!(hurt(&world, id), "{kind:?} is struck");
         zombie(&world, id).stun
     };
-    let tuning = Tuning::default().spells.spikes;
+    let tuning = Tuning::default().chapter_one().spells.spikes;
     let walker = stun_of(Kind::Walker);
     assert!(walker > 0);
     let shaken = tuning.stun - (tuning.stun as f32 * tuning.big).round() as u32;
@@ -182,7 +182,7 @@ fn tremor_stuns_longer_and_reach_lengthens_the_line() {
         let id = zombie_at(&mut world, vec2(20.0, 0.0), Kind::Walker);
         hold(&mut world, 1, vec2(200.0, 0.0), true);
         let length = world.spikes[0].length;
-        run(&mut world, Tuning::default().spells.spikes.rise, inputs(Input::NONE));
+        run(&mut world, Tuning::default().chapter_one().spells.spikes.rise, inputs(Input::NONE));
         (zombie(&world, id).stun, length)
     };
     let (stun, length) = cast(Upgrade::Power, 0);
@@ -198,7 +198,7 @@ fn spikes_come_up_under_a_knights_shield() {
     let index = world.zombies.iter().position(|z| z.id == id).unwrap();
     world.zombies[index].facing_left = true;
     hold(&mut world, 1, vec2(60.0, 0.0), true);
-    run(&mut world, Tuning::default().spells.spikes.rise, inputs(Input::NONE));
+    run(&mut world, Tuning::default().chapter_one().spells.spikes.rise, inputs(Input::NONE));
     let full = world.tuning.zombie.health;
     let damage = world.tuning.spells.spikes.damage;
     assert_eq!(zombie(&world, id).health, full - damage);
@@ -209,7 +209,7 @@ fn spikes_come_up_under_a_knights_shield() {
 fn spikes_stop_at_a_wall() {
     let tuning = Tuning {
         start: "town".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     let mut world = World::new(1, tuning);
     world.seats[0].slots[0] = Slot::of(Spell::Spikes);
@@ -356,7 +356,7 @@ fn burning_and_reach_grow_a_breath() {
         hold(&mut world, 1, vec2(60.0, 0.0), true);
         (zombie(&world, id).burn, hurt(&world, id))
     };
-    let range = Tuning::default().spells.breath.range;
+    let range = Tuning::default().chapter_one().spells.breath.range;
     assert!(breathe(Upgrade::Burning, 1, 20.0).0 > breathe(Upgrade::Power, 0, 20.0).0);
     assert!(!breathe(Upgrade::Power, 0, range + 6.0).1);
     assert!(breathe(Upgrade::Reach, 3, range + 6.0).1);

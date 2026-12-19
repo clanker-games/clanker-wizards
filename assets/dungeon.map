@@ -1,0 +1,73 @@
+# The dungeon, Chapter II's last section, under the palace and dark: 52 by
+# 32 cells of 8, 416 by 256 pixels. The team comes down the stair from the
+# palace in the north, which shuts behind it, into the guardroom. A passage
+# leads south from it to the long corridor that runs the dungeon's width,
+# four cells wide, lined each side with cells behind iron bars: most stand
+# open by a gap in their bars, a few are shut. The bars are low enough for a
+# spell to pass between them (spells.rs, LOW), never a body. The dead come in
+# two ways, at the ends of the corridor, from the old cell block in the west
+# and the sewer in the east (z), and a third by the south door of the
+# warden's hall (Z). A passage leads south from the corridor to that hall,
+# slabbed and pillared round a pit, where the chapter's last boss rises (L).
+# There is no way on: this is the end of Chapter II.
+
+# A cell's floor is old slabs with straw and bones on it; the bars are a
+# wall to a body.
+kind cellfloor
+kind bars solid
+
+ground cellfloor e1122 cells 5
+autotile bars bars_parts
+
+scatter cellfloor straw 45 spacing 5 clump 10
+scatter cellfloor bones 8 spacing 12
+
+map dungeon
+cell 8 8
+at 0 0
+legend # = wall
+legend : = paving
+legend ; = slab
+legend , = cellfloor
+legend | = bars
+legend P = pillar
+legend - = dirt
+legend L = dirt + lich
+legend @ = paving + start
+legend T = paving + torch
+legend z = paving + gate
+legend Z = paving + gate
+legend G = wall + shut_gate
+#########################GG#########################
+##################::::::::::::::::##################
+##################:T::::::::::::T:##################
+##################::::::@::@::::::##################
+##################::::::@::@::::::##################
+##################::::::::::::::::##################
+##################:T::::::::::::T:##################
+##################::::::::::::::::##################
+##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
+##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
+##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
+##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
+##,,||#||,,#,,||#######::::::#####,,||#||,,#,,||####
+#::::T:::::::::::::::::::::::::T:::::::::::::::::::#
+z::::::::::::::::::::::::::::::::::::::::::::::::::z
+z::::::::::::::::::::::::::::::::::::::::::::::::::z
+#:::::::::::::::::::T:::::::::::::::::::::::::T::::#
+##||,,#,,||#||,,#,,||##::::::##||,,#,,||#||,,#,,||##
+##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
+##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
+##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
+##,,,,#,,,,#,,,,#,,,,##::::::##,,,,#,,,,#,,,,#,,,,##
+#######################::::::#######################
+############;;;;;;;;;;;;;;;;;;;;;;;;;;;;############
+############;;T::::::::::::::::::::::T;;############
+############;;::P::::P::::::::P::::P::;;############
+############;;:::::::::------:::::::::;;############
+############;;:::::::::--L---:::::::::;;############
+############;;::P::::P::::::::P::::P::;;############
+############;;T::::::::::::::::::::::T;;############
+############;;;;;;;;;;;;::::;;;;;;;;;;;;############
+#########################ZZ#########################
+

@@ -6,6 +6,13 @@
 //! stands in it, or a while after the first wizard does, the next chapter's
 //! map is loaded with the team at its starts, and the way shuts behind them.
 //! A fall starts the run again at the farm.
+//!
+//! Chapter II (2026-12-19, asked by the owner) is a second set of chapters a
+//! run plays instead, from scratch: the square, the palace and the dungeon,
+//! with the same undead. A new run opens on the farm with a card of the two;
+//! the team's vote decides, and Chapter II loads the square in the farm's
+//! place (`choose_step`). "Chapter" in the code is one section's map, as it
+//! was; the owner's two chapters are "campaigns" here.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -21,7 +28,7 @@ pub struct Chapter {
 }
 
 /// The chapters, in the order a run plays them.
-pub const CHAPTERS: [Chapter; 7] = [
+pub const CHAPTERS: [Chapter; 10] = [
     Chapter {
         name: "THE FARM",
         map: "farm",
@@ -57,6 +64,22 @@ pub const CHAPTERS: [Chapter; 7] = [
         map: "barrow",
         way: "THE DAWN",
     },
+    // Chapter II (2026-12-19).
+    Chapter {
+        name: "THE SQUARE",
+        map: "square",
+        way: "THE PALACE GATE",
+    },
+    Chapter {
+        name: "THE PALACE",
+        map: "palace",
+        way: "THE DUNGEON STAIR",
+    },
+    Chapter {
+        name: "THE DUNGEON",
+        map: "dungeon",
+        way: "THE DAWN",
+    },
 ];
 
 /// The chapters by their place in the run.
@@ -66,6 +89,38 @@ pub const CRYPT: u32 = 3;
 pub const FEN: u32 = 4;
 pub const ABBEY: u32 = 5;
 pub const BARROW: u32 = 6;
+/// Chapter II: the square, the palace and the dungeon.
+pub const SQUARE: u32 = 7;
+pub const PALACE: u32 = 8;
+pub const DUNGEON: u32 = 9;
+
+/// The first chapter of each campaign: Chapter I opens on the farm and
+/// Chapter II on the square.
+pub const FIRSTS: [u32; 2] = [FARM, SQUARE];
+
+/// The campaign `chapter` is in: 0 for Chapter I, 1 for Chapter II.
+pub fn campaign_of(chapter: u32) -> u32 {
+    u32::from(chapter >= SQUARE)
+}
+
+/// The first chapter of the campaign `chapter` is in.
+pub fn first_of(chapter: u32) -> u32 {
+    FIRSTS[campaign_of(chapter) as usize]
+}
+
+/// The chapter of Chapter I whose rules a chapter plays by: the square is
+/// the farm (its last wave held, the card of ultimates), the palace the town
+/// (its last wave the butcher's, which deals the masteries) and the dungeon
+/// the crypt (the two hearts more, the lich's wave and the dawn). Every
+/// chapter of Chapter I is its own.
+pub fn role(chapter: u32) -> u32 {
+    match chapter {
+        SQUARE => FARM,
+        PALACE => TOWN,
+        DUNGEON => CRYPT,
+        other => other,
+    }
+}
 
 /// Whether the run has a second act: a tuning from before it has no fen.
 pub fn act_two(world: &World) -> bool {
@@ -74,13 +129,13 @@ pub fn act_two(world: &World) -> bool {
 
 /// Whether the team is in the second act.
 pub fn in_act_two(world: &World) -> bool {
-    world.chapter >= FEN
+    (FEN..=BARROW).contains(&world.chapter)
 }
 
 /// Whether `chapter` ends in a boss whose fall is the end of an act, so its
 /// way on never opens of itself: the crypt's lich and the barrow's king.
 pub fn ends_an_act(chapter: u32) -> bool {
-    chapter == CRYPT || chapter == BARROW
+    chapter == CRYPT || chapter == BARROW || chapter == DUNGEON
 }
 
 /// How many waves each chapter holds before the way on opens (0: it never
@@ -121,6 +176,31 @@ pub struct ChaptersTuning {
     pub abbey_ambient: Color,
     #[serde(default = "dark")]
     pub barrow_ambient: Color,
+    /// Chapter II's chapters (2026-12-19): the waves each holds, the
+    /// dungeon's before its last boss's, as the crypt's before the lich's.
+    /// None in a tuning from before it, and the card offers no Chapter II.
+    #[serde(default)]
+    pub square: u32,
+    #[serde(default)]
+    pub palace: u32,
+    #[serde(default)]
+    pub dungeon: u32,
+    /// The square's night, the palace's lamplit dusk and the dungeon's dark.
+    #[serde(default = "night")]
+    pub square_ambient: Color,
+    #[serde(default = "dusk")]
+    pub palace_ambient: Color,
+    #[serde(default = "dark")]
+    pub dungeon_ambient: Color,
+    /// The steps the card of the two campaigns waits for a new run's votes
+    /// before the farm's lead-in goes on with the votes there are (0: no
+    /// card, and every run is Chapter I).
+    #[serde(default)]
+    pub choose: u32,
+}
+
+fn night() -> Color {
+    Color::hex(0x3a3a5c)
 }
 
 fn dry() -> f32 {
@@ -149,6 +229,9 @@ impl ChaptersTuning {
             4 => self.fen,
             5 => self.abbey,
             6 => self.barrow,
+            7 => self.square,
+            8 => self.palace,
+            9 => self.dungeon,
             _ => 0,
         }
     }
@@ -166,7 +249,10 @@ pub fn ambient(world: &World) -> Color {
         3 => world.tuning.chapters.crypt_ambient,
         4 => world.tuning.chapters.fen_ambient,
         5 => world.tuning.chapters.abbey_ambient,
-        _ => world.tuning.chapters.barrow_ambient,
+        6 => world.tuning.chapters.barrow_ambient,
+        SQUARE => world.tuning.chapters.square_ambient,
+        PALACE => world.tuning.chapters.palace_ambient,
+        _ => world.tuning.chapters.dungeon_ambient,
     };
     // The barrow king at bay brings the barrow's dark down.
     let at_bay = crate::king::king(world)
@@ -303,4 +389,124 @@ pub fn load(world: &mut World) {
     world.patches.clear();
     world.fires.clear();
     world.blasts.clear();
+}
+
+/// The two campaigns on a new run's card: their names, what they are called
+/// and the chapters they hold.
+pub const CAMPAIGNS: [(&str, &str, [&str; 2]); 2] = [
+    ("CHAPTER I", "THE COUNTRY", ["FARM, TOWN, KEEP,", "CRYPT AND ON"]),
+    ("CHAPTER II", "THE CITY", ["SQUARE, PALACE,", "DUNGEON"]),
+];
+
+/// The card's two panels, side by side in the middle of the screen, each
+/// wide enough for a line of seventeen letters.
+pub const CARD: [Rect; 2] = [
+    Rect::new(20.0, 42.0, 138.0, 76.0),
+    Rect::new(162.0, 42.0, 138.0, 76.0),
+];
+
+/// Whether the tuning has Chapter II to offer.
+pub fn offers_two(world: &World) -> bool {
+    world.tuning.chapters.square > 0
+}
+
+/// Whether a new run's card of the two campaigns is up: the farm's first
+/// lead-in, before anyone has voted it through, with Chapter II in the
+/// tuning and `[chapters] choose` more than 0.
+pub fn choosing(world: &World) -> bool {
+    world.tuning.chapters.choose > 0
+        && offers_two(world)
+        && !world.waves.chosen
+        && world.waves.phase == Phase::Lead
+        && world.chapter == FARM
+        && world.waves.wave == 0
+}
+
+/// The panel of the card under `pointer`.
+pub fn panel_at(pointer: Option<(i32, i32)>) -> Option<usize> {
+    let (x, y) = pointer?;
+    let at = vec2(x as f32, y as f32);
+    CARD.iter().position(|panel| panel.contains(at))
+}
+
+/// A step of the card: a seat in play votes by a click on a panel, and may
+/// change its vote till the card goes. Once every seat in play has voted, or
+/// `[chapters] choose` steps are over, the team goes with the most votes, a
+/// tie going the way of the lowest seat that voted, and with no vote at all
+/// Chapter I. The farm's lead-in waits while it is up.
+pub fn choose_step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
+    if !choosing(world) {
+        return;
+    }
+    if world.waves.in_phase >= world.tuning.picks.guard {
+        for (seat, input) in held.iter().enumerate() {
+            if !world.seats[seat].in_play() || crate::codex::open(world, seat) {
+                continue;
+            }
+            let prev = world.prev[seat];
+            let click = crate::controls::clicks(input) && !crate::controls::clicks(&prev);
+            if let Some(panel) = panel_at(input.pointer).filter(|_| click) {
+                world.waves.votes[seat] = Some(panel as u8);
+                // The press that voted casts nothing, even once the card is
+                // gone: its buttons are not read till they are let go.
+                world.seats[seat].latched =
+                    std::array::from_fn(|button| crate::spells::holds(button, input));
+                events.push(Event::Voted {
+                    by: seat as u32,
+                    campaign: panel as u32,
+                });
+            }
+        }
+    }
+    let seats: Vec<usize> = world.in_play().map(|(seat, _)| seat).collect();
+    let all = !seats.is_empty() && seats.iter().all(|&seat| world.waves.votes[seat].is_some());
+    if all || world.waves.in_phase >= world.tuning.chapters.choose {
+        let campaign = tally(world, &seats);
+        decide(world, campaign, events);
+    }
+}
+
+/// The campaign the votes of `seats` choose: the most votes, a tie the
+/// lowest voter's, none Chapter I.
+pub fn tally(world: &World, seats: &[usize]) -> u32 {
+    let mut count = [0u32; 2];
+    let mut first = None;
+    for &seat in seats {
+        if let Some(vote) = world.waves.votes[seat] {
+            count[usize::from(vote.min(1))] += 1;
+            first.get_or_insert(u32::from(vote.min(1)));
+        }
+    }
+    match count[1].cmp(&count[0]) {
+        std::cmp::Ordering::Greater => 1,
+        std::cmp::Ordering::Less => 0,
+        std::cmp::Ordering::Equal => first.unwrap_or(0),
+    }
+}
+
+/// The card goes: the run plays `campaign`, from its first chapter's
+/// lead-in, every wizard in play at its start there.
+pub fn decide(world: &mut World, campaign: u32, events: &mut Vec<Event>) {
+    world.waves.chosen = true;
+    world.waves.votes = [None; SEATS];
+    events.push(Event::Chose { campaign });
+    let first = FIRSTS[(campaign as usize).min(FIRSTS.len() - 1)];
+    if first != world.chapter {
+        go_to(world, first);
+    }
+}
+
+/// The team straight into chapter `chapter`, as the run's start: its map,
+/// the wizards in play at its starts, its lead-in the run's first.
+pub fn go_to(world: &mut World, chapter: u32) {
+    world.chapter = chapter;
+    load(world);
+    for seat in 0..SEATS {
+        if world.seats[seat].in_play() {
+            wizards::bring_in(world, seat);
+        }
+    }
+    world.waves.chapter_from = world.waves.wave;
+    let first = world.tuning.waves.first;
+    world.waves.enter(Phase::Lead, first);
 }

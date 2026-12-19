@@ -164,7 +164,8 @@ impl Seat {
         // From the chapter after the keep, the crypt, every wizard has
         // `[wizard] later_hearts` more (playtest, 2026-12-16: the lich was
         // hard).
-        let later = if chapter >= tuning.wizard.later_from {
+        // In Chapter II the dungeon is the crypt (`chapters::role`).
+        let later = if crate::chapters::role(chapter) >= tuning.wizard.later_from {
             tuning.wizard.later_hearts
         } else {
             0

@@ -16,7 +16,7 @@ use wizards::{Event, Kind, Mastery, Phase, SEATS, SLOTS, Spell, Tuning, World, Z
 /// last pick; the witch doctor drumming only at a half and a quarter. Each
 /// of those has its own tests in `picks.rs` and `act_two.rs`.
 fn as_before() -> Tuning {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.picks.kit.clear();
     tuning.picks.guard = 0;
     tuning.picks.ready = 0;
@@ -514,7 +514,7 @@ fn the_second_acts_starts_check_and_restore() {
 #[test]
 fn the_witch_drums_on_its_own_every_while_too() {
     let mut world = quiet();
-    world.tuning.zombie.witchcraft = Tuning::default().zombie.witchcraft;
+    world.tuning.zombie.witchcraft = Tuning::default().chapter_one().zombie.witchcraft;
     let craft = world.tuning.zombie.witchcraft.clone();
     assert!(craft.drum_every > 0);
     let witch = put(&mut world, Kind::Witch, vec2(100.0, 0.0), 1_000);
@@ -538,7 +538,7 @@ fn the_witch_drums_on_its_own_every_while_too() {
 fn the_witch_doctors_surges_bring_fewer_at_the_gates() {
     let mut tuning = Tuning {
         start: "witch".into(),
-        ..Tuning::default()
+        ..Tuning::default().chapter_one()
     };
     tuning.waves.surge.every = 2;
     let surge_of = |tuning: Tuning| {
@@ -579,7 +579,7 @@ fn an_arrow_at_the_screen_s_edge_points_to_a_boss_off_it() {
 
 #[test]
 fn from_the_crypt_on_every_wizard_has_two_hearts_more() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     let (hearts, more) = (tuning.wizard.hearts, tuning.wizard.later_hearts);
     assert_eq!(more, 2);
     let keep = start("keep_in");

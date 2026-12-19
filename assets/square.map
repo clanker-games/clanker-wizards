@@ -1,0 +1,87 @@
+# The square, Chapter II's first section, at night: 56 by 36 cells of 8, 448
+# by 288 pixels. A city's great square, paved in a wide oval round a
+# fountain so big it fills the middle: a basin of pale dressed stone, black
+# water in it, and on a plinth in the water a statue of a wizard in violet.
+# The basin's rim is low, so a spell flies over it, but no one walks over
+# it; four steps at the points of the compass go down into the water, which
+# slows whoever wades it, wizard or dead, as the fen's does. Two avenues
+# cross at the fountain, so it stands between the four quarters of the
+# square. Houses close round it, as in the town, their fronts to the south.
+# The team starts at the south end of the north-south avenue. The dead come
+# in at the ends of the east-west avenue (z) and by two lanes, in the
+# south-west and the north-east (Z). The north avenue (W) is the way on to
+# the palace, opened when the square's last wave is held.
+
+# The basin's rim and the statue are solid; the rim is low (spells.rs, LOW).
+kind basin solid
+kind statue solid
+
+autotile basin basin_parts
+tile statue statue_a right:statue down:statue
+tile statue statue_b left:statue down:statue
+tile statue statue_c right:statue
+tile statue statue_d
+
+map square
+cell 8 8
+at 0 0
+legend . = cobble
+legend : = paving
+legend # = wall
+legend C = tiles_far
+legend c = tiles_near
+legend S = thatch_far
+legend s = thatch_near
+legend B = slate_far
+legend b = slate_near
+legend = = daub
+legend o = pane
+legend O = pane + lit
+legend D = door
+legend ~ = water
+legend R = basin
+legend Y = statue
+legend w = well
+legend u = trough
+legend @ = paving + start
+legend T = paving + torch
+legend z = paving + gate
+legend Z = cobble + gate
+legend W = paving + way
+###########################WW###############ZZ##########
+#.........................::::.........................#
+#..CCCCCCC..SSSSSSSS......::::......BBBBBBBB..CCCCCCC..#
+#..CCCCCCC..SSSSSSSSww...T::::T.....BBBBBBBB..CCCCCCC..#
+#..ccccccc..ssssssssww....::::......bbbbbbbb..ccccccc..#
+#..ccccccc..ssssssss......::::......bbbbbbbb..ccccccc..#
+#..=o=D=O=..=o=Do=o=.::::::::::::::.=O=Do=o=..=o=D=o=..#
+#..................::::::::::::::::::..................#
+#................::::::::::::::::::::::................#
+#..SSSSSS......::::::::::::::::::::::::::......BBBBBB..#
+#..SSSSSS.....::::::::::::::::::::::::::::.....BBBBBB..#
+#..ssssss....::T:::::::::RR~~RR:::::::::T::....bbbbbb..#
+#..ssssss...::::::::::RRRR~~~~RRRR:::::::::uu..bbbbbb..#
+#..=oD=o=...:::::::::RR~~~~~~~~~~RR:::::::::...=O=Do=..#
+#..........:::::::::RR~~~~~~~~~~~~RR:::::::::..........#
+#..........:::::::::R~~~~~~~~~~~~~~R:::::::::..........#
+#::::::::::::::::::RR~~~~~RRRR~~~~~RR::::::::::::::::::#
+z::::::::::::::::::~~~~~~~RYYR~~~~~~~::::::::::::::::::z
+z::::::::::::::::::~~~~~~~RYYR~~~~~~~::::::::::::::::::z
+#::::::::::::::::::RR~~~~~RRRR~~~~~RR::::::::::::::::::#
+#..........:::::::::R~~~~~~~~~~~~~~R:::::::::..........#
+#..........:::::::::RR~~~~~~~~~~~~RR:::::::::..........#
+#..SSSSSS...:::::::::RR~~~~~~~~~~RR:::::::::...CCCCCC..#
+#..SSSSSS...::::::::::RRRR~~~~RRRR::::::::::...CCCCCC..#
+#..ssssss..uu::T:::::::::RR~~RR:::::::::T::....cccccc..#
+#..ssssss.....::::::::::::::::::::::::::::.....cccccc..#
+#..=o=Do=......::::::::::::::::::::::::::......=oD=O=..#
+#................::::::::::::::::::::::................#
+#..................::::::::::::::::::..................#
+#..BBBBBBBB..CCCCCCC.::::::::::::::SSSSSSS...BBBBBBBB..#
+#..BBBBBBBB..CCCCCCC......::::.....SSSSSSS...BBBBBBBB..#
+#..bbbbbbbb..ccccccc......::::.....sssssss...bbbbbbbb..#
+#..bbbbbbbb..ccccccc.....T@::@T....sssssss...bbbbbbbb..#
+#..=o=DD=o=..=O=Do=o......@::@.....o=oD=O=...=o=D=o=O..#
+#.........................::::.........................#
+###########ZZ###########################################
+

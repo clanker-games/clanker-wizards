@@ -877,5 +877,19 @@ town_ambient = "#3a3a5c"
 keep_ambient = "#2e2a46"
 crypt_ambient = "#262238"
 dawn_ambient = "#8a6e78"
+# Chapter II (2026-12-19): a second set of chapters a new run may play
+# instead, from scratch, with the same undead. The square holds 4 waves (its
+# breather after the last deals the ultimates, as the farm's), the palace 5
+# (its last the butcher's, as the town's), the dungeon 4, then the lich's
+# wave as the crypt's, and its dawn ends the run. `square = 0`: no Chapter II.
+square = 4
+palace = 5
+dungeon = 4
+square_ambient = "#3a3a5c"
+palace_ambient = "#4a3e5e"
+dungeon_ambient = "#221e32"
+# A new run opens with a card of the two chapters over the farm, holding its
+# lead-in this many steps at most for the votes (0: no card, Chapter I).
+choose = 1800
 gather = 300
 lead = 300

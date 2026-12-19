@@ -1,0 +1,87 @@
+# The palace, Chapter II's second section, lit for a feast that never
+# began: 56 by 36 cells of 8, 448 by 288 pixels. The team comes up from the
+# square by the south gate, which shuts behind it, into a flagged forecourt
+# with a fountain either side and a crimson runner up its middle. The runner
+# goes on through the great door into the hall: walls of dressed stone with
+# lit windows of glass, two rows of pillars each side, and at the north end
+# the throne on a dais, braziers either side. A door in each side wall of
+# the hall leads out to a wing. The dead come in two ways: by the servants'
+# gate in the west wing (z), a court of cobbles with a well, troughs and a
+# heap of fallen stone, and by the garden gate in the east (Z), lawns with
+# hedges and a little fountain. A lane runs behind the hall from wing to
+# wing. Behind the dais, a door in the hall's north wall (W) is the way down
+# to the dungeon, opened when the palace's last wave is held. The palace's
+# boss rises on the runner in the middle of the hall (K).
+
+# The runner, from five pieces, is no wall.
+kind carpet
+
+autotile carpet carpet_parts
+
+map palace
+cell 8 8
+at 0 0
+legend , = grass
+legend . = cobble
+legend : = flags
+legend - = dirt
+legend r = carpet
+legend # = wall
+legend A = ashlar
+legend O = glass + lit
+legend P = pillar
+legend % = rubble
+legend ^ = dais
+legend Y = throne
+legend h = thicket
+legend w = well
+legend u = trough
+legend R = basin
+legend ~ = water
+legend B = dais + brazier
+legend K = carpet + butcher
+legend @ = carpet + start
+legend T = flags + torch
+legend t = cobble + torch
+legend j = grass + torch
+legend z = cobble + gate
+legend Z = grass + gate
+legend W = flags + way
+legend G = wall + shut_gate
+########################################################
+#............---------------------AA-------,,,,,,,,,,,,#
+#............--------------------A::A------,,,,,,,,,,,,#
+#...t........,,,,,,,,,,,,,,,,,,,,A::A,,,,,,,hhh,,,hhh,,#
+#............,AAAAOAAAOAAAAAAAAAAOWWAOAAAA,,,,,,,,,,,,,#
+#...ww.......,A:::::::::^B^YY^B^:::::::::A,,,,,,,,,,,j,#
+#...ww.......,A:::::::::^^^YY^^^:::::::::A,,,,,,,,,,,,,#
+#............,O:::::::::^^^^^^^^:::::::::O,,,,,,,,,,,,,#
+#............,A::T:P::P:::rrrr:::P::P:T::A,,,,,,,,,,,,,#
+#............,A:::::::::::rrrr:::::::::::A,,hhh,,,hhh,,#
+#..%%%%......,A:::::::::::rrrr:::::::::::A,,,,RRRR,,,,,#
+#.%%%%.......,O::::P::P:::rrrr:::P::P::::O,,,~~~~RR,,,,#
+#............,A:::::::::::rKrr:::::::::::A,j~~~~~~RR,,,#
+#............,A:::::::::::rrrr:::::::::::A,,,RR~~RR,,,,#
+z............,:::::P::P:::rrrr:::P::P:::::,,,,RRRR,,,,,#
+z............,::::::::::::rrrr::::::::::::,,hhh,,,hhh,,#
+#............,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,,,#
+#............,A::::P::P:::rrrr:::P::P::::A,,,,,,,,,,,,,#
+#............,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,j,#
+#............,O::T::::::::rrrr::::::::T::O,,,,,,,,,,,,,Z
+#.......uu...,A::::P::P:::rrrr:::P::P::::A,,,,,,,,,,,,,Z
+#............,A:::::::::::rrrr:::::::::::A,,hhh,,,hhh,,#
+#.........t..,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,,,#
+#............,AAAAAAAAAAAArrrrAAAAAAAAAAAA,,,j,,,,,,,,,#
+#AAAAA..AAAAAA,,,,,,,,,,,,,,,,,,,,,,,,,,,,AAAAAA,,AAAAA#
+#:::::::::::::::::::::::::rrrr:::::::::::::::::::::::::#
+#:::::::::::::::::::::T:::rrrr:::T:::::::::::::::::::::#
+#:::::::::RRRRRR::::::::::rrrr::::::::::RRRRRR:::::::::#
+#::::::::RR~~~~~~:::::::::rrrr:::::::::~~~~~~RR::::::::#
+#::::::::R~~~~~~~:::::::::rrrr:::::::::~~~~~~~R::::::::#
+#::::::::RR~~~~RR:::::::::rrrr:::::::::RR~~~~RR::::::::#
+#:::::::::RRRRRR::::::::::rrrr::::::::::RRRRRR:::::::::#
+#:::::::::::::::::::::::::@rr@:::::::::::::::::::::::::#
+#:::::::::::::::::::::T:::@rr@:::T:::::::::::::::::::::#
+#:::::::::::::::::::::::::rrrr:::::::::::::::::::::::::#
+###########################GG###########################
+

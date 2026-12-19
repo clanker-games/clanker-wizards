@@ -24,7 +24,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 
 /// A world with seat 0 in, whose first wave waits for as long as a test needs.
 fn quiet() -> World {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 100_000;
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -65,7 +65,7 @@ fn a_runner_closes_on_a_wizard_sooner_than_a_walker() {
 
 #[test]
 fn a_runner_goes_down_to_one_firebolt_and_a_brute_takes_many() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     let bolt = tuning.spells.firebolt.damage;
     assert!(waves::health_of(&tuning, 1, Kind::Runner) <= bolt);
     assert!(waves::health_of(&tuning, 1, Kind::Walker) > bolt);
@@ -107,7 +107,7 @@ fn a_walker_s_bite_throws_nobody() {
 /// The kinds that come in over `wave`, the zombies held off the map's most so
 /// they all come.
 fn kinds_of_wave(seed: u64, wave: u32) -> Vec<Kind> {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.waves.first = 1;
     tuning.waves.every = 1;
     tuning.waves.base = 200;
@@ -142,7 +142,7 @@ fn the_first_waves_are_walkers_and_later_ones_mix_by_the_tuning() {
     assert!(early.len() >= 150, "{}", early.len());
     assert!(early.iter().all(|kind| *kind == Kind::Walker));
 
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     let wave = 9;
     let late = kinds_of_wave(1, wave);
     let share = |kind| late.iter().filter(|k| **k == kind).count() as f32 / late.len() as f32;
@@ -168,7 +168,7 @@ fn one_seed_brings_one_mix() {
 
 #[test]
 fn bigger_teams_meet_zombies_sooner_apart() {
-    let tuning = Tuning::default().waves;
+    let tuning = Tuning::default().chapter_one().waves;
     let one = waves::gap_of(&tuning, 1, 1);
     let four = waves::gap_of(&tuning, 1, 4);
     assert_eq!(one, tuning.every);
@@ -187,7 +187,7 @@ fn the_horde_keep_and_new_undead_starts_have_every_kind_between_them() {
         .flat_map(|start| {
             let tuning = Tuning {
                 start: start.into(),
-                ..Tuning::default()
+                ..Tuning::default().chapter_one()
             };
             World::new(1, tuning).zombies
         })
@@ -202,7 +202,7 @@ fn the_horde_keep_and_new_undead_starts_have_every_kind_between_them() {
 
 #[test]
 fn the_keep_s_kinds_come_in_by_the_tuning() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     let wave = 13;
     let late = kinds_of_wave(2, wave);
     let share = |kind| late.iter().filter(|k| **k == kind).count() as f32 / late.len() as f32;
@@ -490,7 +490,7 @@ fn a_walker_near_a_wizard_crouches_still_then_leaps_and_bites() {
 
 #[test]
 fn a_dash_across_the_leap_s_line_gets_away() {
-    let lunge = Tuning::default().zombie.lunge;
+    let lunge = Tuning::default().chapter_one().zombie.lunge;
     let from = vec2(-18.0, 0.0);
     // Stand through the crouch, then dash down as it springs.
     let bites = |dash: bool| {

@@ -118,7 +118,7 @@ pub fn butcher(world: &World) -> Option<&Zombie> {
 pub fn due(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     world.tuning.zombie.charge.on
-        && world.chapter == TOWN
+        && crate::chapters::role(world.chapter) == TOWN
         && waves > 0
         && !world.waves.boss
         && world.waves.wave.saturating_sub(world.waves.chapter_from) + 1 == waves

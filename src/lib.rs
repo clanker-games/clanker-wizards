@@ -606,6 +606,17 @@ pub struct WavesTuning {
     pub surge: waves::SurgeTuning,
 }
 
+impl Tuning {
+    /// This tuning with no card of the two campaigns at a new run's start:
+    /// every run is Chapter I, as before 2026-12-19. The tests' and the bots'
+    /// tuning, so that a world made on the farm plays from its first step
+    /// as it always did.
+    pub fn chapter_one(mut self) -> Self {
+        self.chapters.choose = 0;
+        self
+    }
+}
+
 impl Default for Tuning {
     /// The embedded `tuning.toml`. Panics if that file is not a complete tuning,
     /// which any test that makes a world would catch.
@@ -700,6 +711,16 @@ pub enum Event {
     /// The team went on into chapter `chapter`, and the way shut behind them.
     WentOn {
         chapter: u32,
+    },
+    /// Seat `by` voted for `campaign` on a new run's card: 0 Chapter I, 1
+    /// Chapter II (2026-12-19).
+    Voted {
+        by: u32,
+        campaign: u32,
+    },
+    /// The card went and the run plays `campaign`.
+    Chose {
+        campaign: u32,
     },
     /// A ward that seat `by` cast took a hit for seat `on`.
     Warded {
@@ -991,6 +1012,18 @@ impl Game for World {
             bytes: include_bytes!("../assets/barrow.map"),
         },
         AssetFile {
+            name: "square.map",
+            bytes: include_bytes!("../assets/square.map"),
+        },
+        AssetFile {
+            name: "palace.map",
+            bytes: include_bytes!("../assets/palace.map"),
+        },
+        AssetFile {
+            name: "dungeon.map",
+            bytes: include_bytes!("../assets/dungeon.map"),
+        },
+        AssetFile {
             name: "stage.map",
             bytes: include_bytes!("../assets/stage.map"),
         },
@@ -1038,6 +1071,7 @@ impl Game for World {
         controls::read_sticks(self, &mut held);
         controls::next_reticle(self, &held);
         codex::step(self, &held);
+        chapters::choose_step(self, &held, events);
         picks::take(self, &held, events);
         picks::swap(self, &held, events);
         wizards::step(self, &held, events);
@@ -1127,6 +1161,7 @@ impl Game for World {
             Event::WaveHeld { .. } => Some("wave_held"),
             Event::Fallen { .. } => Some("fallen"),
             Event::Picked { by, .. } if by == seat => Some("picked"),
+            Event::Voted { by, .. } if by == seat => Some("picked"),
             Event::Swapped { by, .. } if by == seat => Some("picked"),
             Event::Clink { by } if by == seat => Some("clink"),
             Event::Strike { by } if by == seat => Some("strike"),

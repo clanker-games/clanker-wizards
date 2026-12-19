@@ -24,7 +24,7 @@ fn run(world: &mut World, steps: u32, held: [Input; SEATS]) -> Vec<Event> {
 /// A world of `seats` wizards with the farm's waves held and its last
 /// breather about to end.
 fn farm_held(seats: usize) -> World {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     run(&mut world, 1, inputs(seats, Input::NONE));
     let farm = world.tuning.chapters.farm;
     world.waves.wave = farm;
@@ -43,7 +43,7 @@ fn stand_in(world: &mut World, seat: usize, cell: Cell) {
 
 #[test]
 fn the_farm_holds_three_waves_by_default_and_the_town_has_its_own_map() {
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     assert_eq!(tuning.chapters.farm, 3);
     let mut world = World::new(1, tuning);
     assert_eq!(chapters::chapter(&world).name, "THE FARM");
@@ -88,7 +88,7 @@ fn the_way_opens_when_the_last_breather_ends_and_not_before() {
 
 #[test]
 fn a_farm_of_no_waves_never_opens_the_way() {
-    let mut tuning = Tuning::default();
+    let mut tuning = Tuning::default().chapter_one();
     tuning.chapters.farm = 0;
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
@@ -102,7 +102,7 @@ fn a_farm_of_no_waves_never_opens_the_way() {
 
 #[test]
 fn a_shut_way_keeps_a_wizard_out() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.tuning.waves.first = 100_000;
     run(&mut world, 1, inputs(1, Input::NONE));
     let way = chapters::way_cells(&world);
@@ -239,7 +239,7 @@ fn the_town_holds_four_waves_then_the_way_to_the_keep_opens() {
 
 #[test]
 fn the_keep_has_two_ways_in_and_a_way_down_to_the_crypt() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = 2;
     chapters::load(&mut world);
     assert!(world.map.spawns_of("start").count() >= 4);
@@ -272,7 +272,7 @@ fn the_keep_has_two_ways_in_and_a_way_down_to_the_crypt() {
 
 #[test]
 fn the_crypt_is_the_last_chapter_and_has_no_way_on() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = 3;
     chapters::load(&mut world);
     assert_eq!(chapters::chapter(&world).name, "THE CRYPT");
@@ -291,7 +291,7 @@ fn the_crypt_is_the_last_chapter_and_has_no_way_on() {
 
 #[test]
 fn every_chapter_s_map_lets_its_zombies_reach_its_starts() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     for chapter in 0..chapters::CHAPTERS.len() as u32 {
         world.chapter = chapter;
         chapters::load(&mut world);
@@ -322,7 +322,7 @@ fn every_chapter_s_map_lets_its_zombies_reach_its_starts() {
 /// two such places are joined if they are side by side.
 #[test]
 fn every_chapter_s_map_lets_two_of_the_dead_through_together() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     for chapter in 0..chapters::CHAPTERS.len() as u32 {
         world.chapter = chapter;
         chapters::load(&mut world);
@@ -387,7 +387,7 @@ fn every_chapter_s_map_lets_two_of_the_dead_through_together() {
 
 #[test]
 fn the_keep_s_yard_is_lit_by_braziers() {
-    let mut world = World::new(1, Tuning::default());
+    let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = 2;
     chapters::load(&mut world);
     // Four in the yard, and one either side of the tower's door.
@@ -434,7 +434,7 @@ fn each_kind_comes_in_its_own_chapter_as_the_tuning_stands() {
     // bone knights the keep's. Their `from` is a wave of the run, so a
     // change to how many waves a chapter holds moves them: this test says
     // which `from` to move with it.
-    let tuning = Tuning::default();
+    let tuning = Tuning::default().chapter_one();
     let chapters = &tuning.chapters;
     let first_of =
         |chapter: u32| -> u32 { (0..chapter).map(|c| chapters.waves_of(c)).sum::<u32>() + 1 };

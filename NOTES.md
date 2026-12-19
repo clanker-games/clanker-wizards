@@ -11,7 +11,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Chapter II: a new run can play a whole new set of places instead of the farm road: a city square round a great fountain, the palace, and the dungeon under it. Same undead, new maps. Its own bosses are still to come: for now the butcher waits in the palace and the lich in the dungeon.
+- Wade into the square's fountain if you like, but its water slows you, as the fen's does. Spells fly over its rim, and between the dungeon's bars.
+
 ## Interface
+
+- A new run opens with a card of the two chapters: everyone votes with a click, and the most votes win. With no votes in thirty seconds it is Chapter I.
 
 ## Fixes
 
