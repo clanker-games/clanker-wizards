@@ -104,6 +104,11 @@ pub struct Waves {
     /// The keep's Hollow Riders still to come in this wave (2026-12-19).
     #[serde(default)]
     pub riders: u32,
+    /// Each seat that has readied up in this lead-in or breather (playtest,
+    /// 2026-12-20): once every wizard in play has, and none owes a pick, the
+    /// next wave comes at once instead of at the end of the wait.
+    #[serde(default)]
+    pub ready: [bool; SEATS],
 }
 
 /// The gates that take turns (AGENTS.md, 2026-12-19): on the maps named,
@@ -164,6 +169,7 @@ impl Waves {
             chosen: false,
             votes: [None; SEATS],
             riders: 0,
+            ready: [false; SEATS],
         }
     }
 
@@ -171,6 +177,7 @@ impl Waves {
         self.phase = phase;
         self.timer = timer;
         self.in_phase = 0;
+        self.ready = [false; SEATS];
     }
 }
 
@@ -207,6 +214,11 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             // A new run's card of the two campaigns holds the farm's lead-in.
             if chapters::choosing(world) {
                 world.waves.timer = world.waves.timer.max(2);
+            }
+            // Every wizard in play ready, and nobody still to pick: the wait
+            // is over. A wizard alone goes on as soon as it readies.
+            if all_ready(world) {
+                world.waves.timer = world.waves.timer.min(1);
             }
             world.waves.timer = world.waves.timer.saturating_sub(1);
             if world.waves.timer == 0 && world.in_play().next().is_some() && !held_for_a_pick(world)
@@ -393,6 +405,46 @@ fn lone_stand(world: &mut World, events: &mut Vec<Event>) -> bool {
 
 /// Whether the breather waits on: a wizard in play still owes a pick, and
 /// the breather has not lasted its most.
+/// Whether seat `seat` may ready up now: it is in play, in a lead-in or a
+/// breather with no card of the campaigns up, and owes no pick.
+pub fn may_ready(world: &World, seat: usize) -> bool {
+    matches!(world.waves.phase, Phase::Lead | Phase::Breather)
+        && !chapters::choosing(world)
+        && world.seats[seat].in_play()
+        && !picks::owes(world, seat)
+}
+
+/// Each seat that presses `ready` while it may readies up (playtest,
+/// 2026-12-20). It stays ready till the lead-in or breather ends.
+pub fn ready_step(world: &mut World, held: &[Input; SEATS]) {
+    for (seat, input) in held.iter().enumerate() {
+        if world.waves.ready[seat] || !may_ready(world, seat) || crate::codex::open(world, seat) {
+            continue;
+        }
+        let prev = world.prev[seat];
+        if input.held(crate::controls::READY) && !prev.held(crate::controls::READY) {
+            world.waves.ready[seat] = true;
+        }
+    }
+}
+
+/// The wizards in play still to ready up, in a lead-in or a breather.
+pub fn not_ready(world: &World) -> usize {
+    world
+        .in_play()
+        .filter(|(seat, _)| !world.waves.ready[*seat])
+        .count()
+}
+
+/// Every wizard in play has readied up and none owes a pick: the wait ends.
+pub fn all_ready(world: &World) -> bool {
+    matches!(world.waves.phase, Phase::Lead | Phase::Breather)
+        && !chapters::choosing(world)
+        && world.in_play().next().is_some()
+        && not_ready(world) == 0
+        && !picks::anyone_owes(world)
+}
+
 pub fn held_for_a_pick(world: &World) -> bool {
     world.waves.phase == Phase::Breather
         && world.waves.in_phase < world.tuning.picks.hold

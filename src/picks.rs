@@ -685,12 +685,16 @@ pub fn owes_fourth(world: &World, seat: usize) -> bool {
 /// Whether any wizard in play still owes a pick, its ultimate or its
 /// mastery, which holds the breather.
 pub fn anyone_owes(world: &World) -> bool {
-    world.in_play().any(|(seat, _)| {
-        owed(world, seat) > 0
-            || owes_ultimate(world, seat)
-            || owes_mastery(world, seat)
-            || owes_fourth(world, seat)
-    })
+    world.in_play().any(|(seat, _)| owes(world, seat))
+}
+
+/// Whether seat `seat` still owes a pick, its ultimate, its mastery or its
+/// fourth spell.
+pub fn owes(world: &World, seat: usize) -> bool {
+    owed(world, seat) > 0
+        || owes_ultimate(world, seat)
+        || owes_mastery(world, seat)
+        || owes_fourth(world, seat)
 }
 
 /// The panel under `pointer` on a card of `count` choices.

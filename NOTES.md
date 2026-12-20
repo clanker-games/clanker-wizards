@@ -16,6 +16,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Ready up between waves: once you've made your picks, press R (B on a gamepad) to ready. When everyone in the match is ready, the next wave comes at once instead of waiting out the timer, so playing alone you go on as soon as you're done.
+
 ## Fixes
 
 # v0.8 · 2026-12-20

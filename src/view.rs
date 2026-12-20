@@ -1189,6 +1189,21 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             corner_word(d, buttons::SHIFT, "DASH", 145.0, "dash_word");
         }
     }
+    // Ready up between waves: the button till the seat has, then who it
+    // waits on.
+    let me = seat.min(SEATS - 1);
+    if !own.codex.open && waves::may_ready(world, me) {
+        if !waves.ready[me] {
+            corner_word(d, crate::controls::READY_MARK, "READY", 133.0, "ready_word");
+        } else {
+            let waiting = waves::not_ready(world);
+            if waiting > 0 {
+                corner_text(d, &format!("WAITING ON {waiting}"), 133.0, "ready_word");
+            } else if picks::anyone_owes(world) {
+                corner_text(d, "WAITING ON PICKS", 133.0, "ready_word");
+            }
+        }
+    }
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
     boss_arrows(world, seat, d);
@@ -1486,6 +1501,16 @@ fn corner_word(d: &mut DrawList, key: &'static str, word: &str, top: f32, tag: &
     d.text(vec2(x, top + 2.0), key, BAR.key_color).tag(tag, 0);
     d.text(vec2(x + 8.0 * (keys + 1.0), top + 2.0), word, BONE)
         .tag(tag, 0);
+}
+
+/// A line of text in the corner over the bar of keys, as `corner_word` has
+/// its band.
+fn corner_text(d: &mut DrawList, text: &str, top: f32, tag: &'static str) {
+    let width = 8.0 * text.len() as f32;
+    let x = CANVAS_W - 4.0 - width;
+    d.rect(Rect::new(x - 3.0, top, width + 6.0, 11.0), INK.with_alpha(170))
+        .tag(tag, 1);
+    d.text(vec2(x, top + 2.0), text.to_string(), DIM).tag(tag, 0);
 }
 
 /// The ranks a slot holds, as pips over its square: six to a row of pips,

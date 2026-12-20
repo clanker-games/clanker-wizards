@@ -2,6 +2,16 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-20, asked by the owner, who
+  found solo play waiting out every breather): ready up. In a lead-in or a
+  breather a wizard that owes no pick presses `ready` (R, a pad's B; an
+  action of `controls.rs`, rebindable), and once every wizard in play has,
+  the next wave comes at once. Alone, that is one press; with friends the
+  wait holds for each player still to ready or to pick, and runs out as
+  before if someone never does. The corner names the button, then who it
+  waits on. Not on the campaigns' card, whose vote already ends when all
+  have voted, nor the way on, which goes when all stand in it. Tests in
+  `tests/ready.rs`. Engine untouched.
 - Built, not yet played in a window (2026-12-20, asked by the owner,
   design.md "High ground and Chapter III"): a second level, high ground,
   on any map that has its kinds (`heights.rs`). What a wizard casts

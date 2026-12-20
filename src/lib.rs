@@ -1183,6 +1183,7 @@ impl Game for World {
         chapters::choose_step(self, &held, events);
         picks::take(self, &held, events);
         picks::swap(self, &held, events);
+        waves::ready_step(self, &held);
         wizards::step(self, &held, events);
         spells::cast(self, &held, events);
         spells::cast_ultimates(self, &held, events);
