@@ -3,6 +3,20 @@
 ## Status
 
 - Built, not yet played in a window (2026-12-19, asked by the owner,
+  design.md "The keep's three gates and the Hollow Rider"): the keep's
+  sally port in the north wall, its gates taking turns two at a time
+  with a horn before each turn, and the Hollow Rider, one in wave 10 and
+  three to six in wave 11, the riders' wave, which surges till the last
+  is unhorsed. The bone archer comes from wave 10. Each rider has its
+  sprite, a visor light, sounds, lane marks and a codex page. Tests in
+  `tests/riders.rs`; the `keep_gates` and `riders` starts. The bots dash
+  across a gallop. Bots (`waves_held`, 5 seeds a row), as tuned, middle
+  waves held 9, 14, 14, 14 for one to four, against 10, 14, 14, 15 with
+  the riders off and the old keep. Without picks every row but one falls
+  in the riders' wave (10 held), where it fell a wave or two later
+  before (6, 11, 11, 12). `no_run_sticks`: none stuck, four bots to the
+  dawn 6 of 8. Not checked: play in a window, the sounds by ear.
+- Built, not yet played in a window (2026-12-19, asked by the owner,
   design.md "Chapter II", "The bosses"): the Mad Regent ends the palace
   (its decrees marching down a marked band, its gold that draws the dead,
   its sceptre, its fall dealing the masteries) and the Jailer ends the

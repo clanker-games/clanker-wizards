@@ -616,6 +616,33 @@ fn a_fan_fired_down_a_lane_goes_down_it_and_a_wall_ahead_still_stops_it() {
 }
 
 #[test]
+fn a_bolt_meets_a_wall_where_it_is_drawn_at_the_hand() {
+    let life = as_before().spells.firebolt.life;
+    let east = vec2(1.0, 0.0);
+    let hand = wizards::wizards::HAND.y;
+    let fired = |feet: Vec2, way: Vec2| bolts_in("keep_in", Slot::of(Spell::Firebolt), feet, way);
+    // The keep's west inner wall, x 48 to 64, ends in a face at y 104 to 112
+    // and starts again at y 128, with the gap from the front gate between.
+    // A bolt drawn across the face bursts on it, where at its ground in the
+    // gap it flew through the face's art (the owner's playtest, 2026-12-19).
+    let across_face = fired(vec2(30.0, 108.0 - hand), east);
+    assert_eq!(across_face.len(), 1, "{across_face:?}");
+    assert!(across_face[0] < 10, "it flew through the face: {across_face:?}");
+    // One drawn over the gap just above the wall's top edge flies on, where
+    // at its ground in the wall it burst in the air above it.
+    let over_top = fired(vec2(30.0, 124.0 - hand), east);
+    assert_eq!(over_top, vec![life - 1], "it burst over the wall's top");
+    // A wizard against the face's foot, its hand over the face's art, fires
+    // along it both ways, and the bolts fly on; fired into it, it bursts.
+    let below = vec2(56.0, 116.0);
+    assert!(below.y + hand < 112.0);
+    assert_eq!(fired(below, east), vec![life - 1], "fired along the face");
+    assert!(fired(below, -east)[0] > 12, "fired along the face, west");
+    // It bursts the step it leaves the hand, before a step sees it fly.
+    assert!(fired(below, vec2(0.0, -1.0)).iter().all(|&age| age < 3), "fired into the face");
+}
+
+#[test]
 fn a_bolt_goes_over_the_farm_s_well() {
     // The well is cells 24 and 25 of rows 13 and 14, x 192 to 208 and y 104
     // to 120: fired east across it from the cell beside it, the bolt flies on

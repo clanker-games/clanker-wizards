@@ -363,6 +363,10 @@ pub struct Bolt {
     pub splash: u32,
     #[serde(default)]
     pub splash_reach: f32,
+    /// Whether it meets walls at its ground, not where it is drawn: one cast
+    /// from a hand over a wall's art. Set as it leaves the hand.
+    #[serde(default)]
+    pub low: bool,
 }
 
 /// A lobbed spell, a frost orb or a fire pot, thrown from a wizard's hand to land on `to`; `from` is the
@@ -1506,6 +1510,7 @@ fn fire(world: &mut World, seat: usize, fired: Fired, count: u32) -> bool {
             slow: fired.slow,
             splash: fired.splash,
             splash_reach: fired.splash_reach,
+            low: false,
         });
     }
     true
@@ -1699,13 +1704,14 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
 /// Whether it is still in the air.
 fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     let before = bolt.pos;
+    let lift = wall_lift(world, bolt);
     bolt.pos += bolt.vel * DT;
     bolt.age += 1;
-    let mut wall = in_wall(world, bolt.pos);
-    if wall && let Some(along) = graze(world, before, bolt.vel) {
+    let mut wall = in_wall(world, bolt.pos + lift);
+    if wall && let Some(along) = graze(world, before + lift, bolt.vel) {
         bolt.vel = along;
         bolt.pos = before + along * DT;
-        wall = in_wall(world, bolt.pos);
+        wall = in_wall(world, bolt.pos + lift);
     }
     let struck = (0..world.zombies.len()).find(|&index| {
         let zombie = &world.zombies[index];
@@ -1848,6 +1854,19 @@ fn in_wall(world: &World, pos: Vec2) -> bool {
         world.map.is_solid(cell)
             && !world.map.kind(cell).is_some_and(|kind| LOW.contains(&kind))
     })
+}
+
+/// Where over its ground a bolt meets walls: where it is drawn, `[spells]
+/// wall_height` up. One cast from a hand drawn over a wall's art, as a
+/// wizard's is against a wall's south face or in a lane two cells wide,
+/// meets them at its ground all its flight, as it did before: fired along
+/// the wall or down the lane it flies on, and into the wall it bursts.
+fn wall_lift(world: &World, bolt: &mut Bolt) -> Vec2 {
+    let lift = vec2(0.0, -world.tuning.spells.wall_height);
+    if bolt.age == 0 {
+        bolt.low = in_wall(world, bolt.pos + lift);
+    }
+    if bolt.low { vec2(0.0, 0.0) } else { lift }
 }
 
 /// The way a bolt at `from` flying `vel` goes on when its step runs it into

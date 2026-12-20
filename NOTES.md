@@ -15,6 +15,10 @@ v0.3, dated today, and commits nothing. -->
 - The Mad Regent holds the palace's throne room. It marks a band across the floor and sends its guard marching down it, so get out of the band; it throws gold that draws the dead to it; and up close it swings its sceptre. It leaves the throne when hurt, or when it tires of waiting. Its fall deals the masteries, as the butcher's does.
 - The Jailer waits at the bottom of the dungeon. Its keys let the dead out of the cells, its hook drags in whoever it catches (step off the line or dash), and when hurt it floods the corridor.
 - Wade into the square's fountain if you like, but its water slows you, as the fen's does. Spells fly over its rim, and between the dungeon's bars.
+- The keep has a third way in, a sally port in the north wall behind the tower, and only two of its three gates are open at a time: every few seconds a horn sounds, one gate is barred and another opens, so the team has to move to meet them.
+- The Hollow Rider, a dead knight on a dead horse, comes in the keep's last two waves: one in the third, then three to six (more with more of you) in the last, through the gates as they open. It wheels round with its lance lowered at you, then gallops through, bending after you: dash across its way as it comes, or lead it into a wall. Bring the horse down and the knight fights on, on foot.
+- Bone archers now come from the keep's third wave, a wave sooner.
+- Bolts now hit walls where you see them: one fired just above a wall's top edge flies past it instead of bursting in the air, and one fired across the bottom of a wall's stone face bursts on it instead of passing through.
 
 ## Interface
 

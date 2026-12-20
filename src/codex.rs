@@ -171,7 +171,7 @@ impl Reticle {
 
 /// The undead in the order the codex lists them: those of the gates as they
 /// first come in, then the bosses as they come.
-pub const KINDS: [Kind; 16] = [
+pub const KINDS: [Kind; 17] = [
     Kind::Walker,
     Kind::Runner,
     Kind::Brute,
@@ -183,6 +183,7 @@ pub const KINDS: [Kind; 16] = [
     Kind::Bog,
     Kind::Grave,
     Kind::Butcher,
+    Kind::Rider,
     Kind::Lich,
     Kind::Witch,
     Kind::King,
@@ -843,6 +844,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::King => "BARROW KING",
         Kind::Regent => "THE REGENT",
         Kind::Jailer => "THE JAILER",
+        Kind::Rider => "HOLLOW RIDER",
     }
 }
 
@@ -899,6 +901,10 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
             "IT OPENS THE CELLS",
             "STEP OFF ITS CHAIN'S LINE, OR DASH",
         ],
+        Kind::Rider => [
+            "GALLOPS THROUGH YOU",
+            "DASH ACROSS ITS WAY AS IT COMES, OR LEAD IT INTO A WALL",
+        ],
     }
 }
 
@@ -939,6 +945,14 @@ pub fn witch_wave(tuning: &Tuning) -> u32 {
 }
 
 /// The wave the butcher comes in: the town's last.
+/// The wave the first Hollow Rider comes in: the keep's last but one.
+pub fn rider_wave(tuning: &Tuning) -> u32 {
+    let before: u32 = (0..crate::chapters::KEEP)
+        .map(|chapter| tuning.chapters.waves_of(chapter))
+        .sum();
+    before + tuning.chapters.waves_of(crate::chapters::KEEP).saturating_sub(1).max(1)
+}
+
 pub fn butcher_wave(tuning: &Tuning) -> u32 {
     let chapter = crate::butcher::TOWN;
     (0..=chapter).map(|chapter| tuning.chapters.waves_of(chapter)).sum()
@@ -1423,6 +1437,7 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
         Kind::King => king_wave(tuning),
         Kind::Regent => regent_wave(tuning),
         Kind::Jailer => jailer_wave(tuning),
+        Kind::Rider => rider_wave(tuning),
         _ => own.map_or(1, |own| own.from),
     };
     let wave = world.waves.wave.max(from).max(1);
@@ -1490,6 +1505,18 @@ fn kind_lines(world: &World, kind: Kind) -> Vec<Line> {
             lines.push(Line::of(keys, BONE));
             let flood = format!("FLOODS AT {} HEALTH", percent(jail.flood_at));
             lines.push(Line::of(flood, BONE));
+        }
+        (Kind::Rider, _) => {
+            let riding = &zombie.riding;
+            lines.push(Line::of("THE KEEP'S LAST TWO WAVES", BONE));
+            let gallops = format!(
+                "GALLOPS {}, WITHIN {}",
+                whole(riding.gallop_speed),
+                whole(riding.reach)
+            );
+            lines.push(Line::of(gallops, BONE));
+            let foot = format!("ON FOOT, A KNIGHT OF {}", percent(riding.foot_health));
+            lines.push(Line::of(foot, BONE));
         }
         (Kind::Butcher, _) => {
             let charge = &zombie.charge;

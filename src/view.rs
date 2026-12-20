@@ -192,6 +192,10 @@ enum Figure {
 /// A walker's frames of its lunge in `figures.sprites`: crouched, and leaping.
 pub const CROUCH: u32 = 2;
 pub const LEAP: u32 = 3;
+/// A Hollow Rider's frames: the first of its two of a gallop, and the one it
+/// wheels in with its lance lowered; its trot is 0 and 1.
+pub const GALLOP: u32 = 2;
+pub const LOWERED: u32 = 4;
 
 /// The flare of a walker's eyes as it crouches to lunge, and their bloom.
 pub const LUNGE_EYES: Color = Color::hex(0xffffe8);
@@ -213,6 +217,24 @@ pub fn zombie_drawn_at(zombie: &crate::Zombie, lunge: Option<Lunge>) -> Vec2 {
 pub fn lunge_eyes(zombie: &crate::Zombie) -> [Vec2; 2] {
     let feet = zombie_drawn_at(zombie, Some(Lunge::Windup));
     [feet + vec2(-2.0, -7.0), feet + vec2(1.0, -7.0)]
+}
+
+/// Where a Hollow Rider's eyes are in frame `frame`, a pixel each: its
+/// knight's visor, as `figures.sprites` places it in each pose.
+pub fn rider_eyes(zombie: &crate::Zombie, frame: u32) -> [Vec2; 2] {
+    let (x, y) = match frame {
+        1 => (0.0, 1.0),
+        2 => (1.0, 1.0),
+        3 => (1.0, 2.0),
+        _ => (0.0, 0.0),
+    };
+    let feet = zombie.feet();
+    // The visor's eyes are three and one pixels left of its origin, sixteen
+    // up; flipped, the sprite's columns mirror about its origin.
+    [-3.0, -1.0].map(|left| {
+        let across = if zombie.facing_left { -(left + x) - 1.0 } else { left + x };
+        vec2(feet.x + across, feet.y - 16.0 + y)
+    })
 }
 
 fn wizard_frame(wizard: &Wizard) -> u32 {
@@ -303,6 +325,18 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
     }
     for cell in world.map.spawns_of("shut_gate") {
         gate(d, world.map.cell_rect(cell), false, tick);
+    }
+    // The keep's gates that take turns: each shut now is barred.
+    if crate::waves::turning(world) {
+        let open = crate::waves::open_runs(world);
+        for (index, run) in crate::waves::gate_runs(&world.map).iter().enumerate() {
+            if open.contains(&index) {
+                continue;
+            }
+            for cell in run {
+                gate(d, world.map.cell_rect(*cell), false, tick);
+            }
+        }
     }
 
     // Shadows on the ground: a step darker along each ramp.
@@ -411,9 +445,13 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             Figure::Zombie(index) => {
                 let zombie = &world.zombies[index];
                 let lunge = zombie.lunging(&world.tuning.zombie.lunge);
-                let frame = match lunge {
-                    Some(Lunge::Windup) => CROUCH,
-                    Some(Lunge::Leap) => LEAP,
+                let frame = match (lunge, zombie.pass()) {
+                    (Some(Lunge::Windup), _) => CROUCH,
+                    (Some(Lunge::Leap), _) => LEAP,
+                    // A rider gallops in its own two frames, and wheels with
+                    // its lance lowered.
+                    (_, Some(crate::rider::Pass::Gallop)) => GALLOP + (tick / 5) % 2,
+                    (_, Some(crate::rider::Pass::Wheel)) => LOWERED,
                     _ => (zombie.walk / zombie.kind.shamble()) % 2,
                 };
                 let sprite = zombie.kind.sprite();
@@ -458,6 +496,14 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                         .frame(frame)
                         .flip_x(zombie.facing_left)
                         .blend(Blend::Lighter);
+                }
+                // A rider's eyes burn in its visor, over the dark.
+                if zombie.kind == crate::Kind::Rider {
+                    for eye in rider_eyes(zombie, frame) {
+                        d.rect(Rect::new(eye.x, eye.y, 1.0, 1.0), crate::fx::RIDER_EYES)
+                            .blend(Blend::Add)
+                            .tag("rider_eyes", zombie.id);
+                    }
                 }
                 // Crouched to lunge, its eyes flare: the tell to get away.
                 if lunge == Some(Lunge::Windup) {
@@ -717,7 +763,8 @@ fn boss_arrows(world: &World, seat: usize, d: &mut DrawList) {
     }
     let camera = camera_of(world, seat);
     for (index, zombie) in world.zombies.iter().enumerate() {
-        if !zombie.kind.boss() || zombie.health == 0 {
+        let rider = zombie.kind == crate::Kind::Rider;
+        if !(zombie.kind.boss() || rider) || zombie.health == 0 {
             continue;
         }
         let on = zombie.body.center() - camera;
@@ -738,15 +785,7 @@ const WARN: Color = Color::hex(0xd8463c);
 /// The gates the zombies come in by, each a run of gate cells side by side,
 /// as the middle of each run on the map.
 pub fn gates(world: &World) -> Vec<Vec2> {
-    let mut runs: Vec<Vec<Cell>> = Vec::new();
-    for cell in world.map.spawns_of("gate") {
-        let beside =
-            |other: &Cell| cell.col.abs_diff(other.col) <= 1 && cell.row.abs_diff(other.row) <= 1;
-        match runs.iter_mut().find(|run| run.iter().any(beside)) {
-            Some(run) => run.push(cell),
-            None => runs.push(vec![cell]),
-        }
-    }
+    let runs = crate::waves::gate_runs(&world.map);
     runs.iter()
         .map(|run| {
             let mut sum = Vec2::ZERO;
@@ -777,7 +816,9 @@ pub fn warning(world: &World) -> bool {
                 && !(lich_alone && crate::lich::due(world))
         }
         Phase::Wave => {
-            (waves.in_phase < WARN_INTO && waves.size > 0) || surge_coming(world)
+            (waves.in_phase < WARN_INTO && waves.size > 0)
+                || surge_coming(world)
+                || crate::waves::opening(world).is_some()
         }
         _ => false,
     }
@@ -805,7 +846,16 @@ fn gate_warnings(world: &World, seat: usize, d: &mut DrawList) {
     }
     let camera = camera_of(world, seat);
     let pulse = (world.tick / 10) % 3;
+    // Where the gates turn, only those the dead will come in by: the one
+    // about to open while its horn has sounded, else those open.
+    let marked = match crate::waves::opening(world) {
+        Some((gate, _)) => vec![gate],
+        None => crate::waves::open_runs(world),
+    };
     for (index, gate) in gates(world).into_iter().enumerate() {
+        if !marked.contains(&index) {
+            continue;
+        }
         let on = gate - camera;
         let tag = ("gate_warn", index as u32);
         if edge_arrow(on, WARN, tag, d).is_none() {
@@ -912,6 +962,11 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             format!("WAVE {}  THE JAILER", waves.wave)
         }
         Phase::Wave if waves.last => format!("WAVE {}  THE LICH", waves.wave),
+        Phase::Wave if crate::rider::riders_wave(world) && crate::rider::riding(world) => {
+            let riders = waves.riders + crate::rider::on_horse(world);
+            let name = if riders == 1 { "RIDER" } else { "RIDERS" };
+            format!("WAVE {}  {riders} {name}", waves.wave)
+        }
         Phase::Wave if waves.boss && world.chapter == chapters::FEN => {
             format!("WAVE {}  WITCH DOCTOR", waves.wave)
         }
@@ -1183,6 +1238,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             {
                 centered(d, 52.0, "THE MAD REGENT".to_string(), 2, REGENT);
                 centered(d, 76.0, "STAND CLEAR OF ITS DECREES".to_string(), 1, BONE);
+            }
+            Phase::Wave if crate::rider::riders_wave(world) && waves.in_phase < 150 => {
+                centered(d, 52.0, "THE HOLLOW RIDERS".to_string(), 2, BUTCHER);
+                centered(d, 76.0, "DASH ACROSS THEIR GALLOP".to_string(), 1, BONE);
             }
             Phase::Wave if waves.boss && waves.in_phase < 150 => {
                 centered(d, 52.0, "THE BUTCHER".to_string(), 2, BUTCHER);

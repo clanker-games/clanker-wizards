@@ -88,6 +88,11 @@ pub enum Kind {
     /// (`regent.rs`) and the dungeon's Jailer (`jailer.rs`).
     Regent,
     Jailer,
+    /// The keep's Hollow Rider (2026-12-19, `rider.rs`): a dead knight on a
+    /// dead horse that gallops through the wizards in passes. It comes in at
+    /// the gates in the keep's last two waves, never by a roll; unhorsed, it
+    /// is a bone knight.
+    Rider,
 }
 
 impl Kind {
@@ -144,6 +149,7 @@ impl Kind {
             Kind::King => "barrow_king",
             Kind::Regent => "regent",
             Kind::Jailer => "jailer",
+            Kind::Rider => "rider",
         }
     }
 
@@ -167,7 +173,8 @@ impl Kind {
             | Kind::Totem
             | Kind::King
             | Kind::Regent
-            | Kind::Jailer => (ZOMBIE_W, ZOMBIE_H),
+            | Kind::Jailer
+            | Kind::Rider => (ZOMBIE_W, ZOMBIE_H),
             Kind::Runner => (5, 4),
         }
     }
@@ -187,6 +194,7 @@ impl Kind {
             Kind::King => 20,
             Kind::Regent => 12,
             Kind::Jailer => 14,
+            Kind::Rider => 18,
         }
     }
 
@@ -204,6 +212,7 @@ impl Kind {
             Kind::King => 7.0,
             Kind::Regent => 5.0,
             Kind::Jailer => 6.0,
+            Kind::Rider => 5.0,
         }
     }
 
@@ -224,6 +233,7 @@ impl Kind {
             Kind::King => 28,
             Kind::Regent => 18,
             Kind::Jailer => 20,
+            Kind::Rider => 20,
         }
     }
 
@@ -234,7 +244,7 @@ impl Kind {
             Kind::Butcher => BITE_REACH + 3.0,
             Kind::King => BITE_REACH + 5.0,
             Kind::Regent => BITE_REACH + 2.0,
-            Kind::Jailer => BITE_REACH + 3.0,
+            Kind::Jailer | Kind::Rider => BITE_REACH + 3.0,
             _ => BITE_REACH,
         }
     }
@@ -256,6 +266,7 @@ impl Kind {
             Kind::King => 20,
             Kind::Regent => 16,
             Kind::Jailer => 18,
+            Kind::Rider => 9,
         }
     }
 }
@@ -761,6 +772,7 @@ pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
     let king = world.tuning.zombie.kingship.stun_share;
     let regent = world.tuning.zombie.regency.stun_share;
     let jailer = world.tuning.zombie.jail.stun_share;
+    let rider = world.tuning.zombie.riding.stun_share;
     let zombie = &mut world.zombies[index];
     let steps = match zombie.kind {
         Kind::Lich | Kind::Totem => 0,
@@ -769,6 +781,7 @@ pub fn stun(world: &mut World, index: usize, steps: u32, big: f32) {
         Kind::King => (steps as f32 * big * king).round() as u32,
         Kind::Regent => (steps as f32 * big * regent).round() as u32,
         Kind::Jailer => (steps as f32 * big * jailer).round() as u32,
+        Kind::Rider => (steps as f32 * big * rider).round() as u32,
         Kind::Brute | Kind::Knight | Kind::Grave => (steps as f32 * big).round() as u32,
         _ => steps,
     };
@@ -868,6 +881,12 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             index += 1;
             continue;
         }
+        // A rider's horse goes down, and it gets up on foot.
+        if zombie.kind == Kind::Rider {
+            crate::rider::unhorse(world, index, events);
+            index += 1;
+            continue;
+        }
         let (by, id, feet, kind) = (zombie.last_by, zombie.id, zombie.feet(), zombie.kind);
         let fall = match kind {
             Kind::Lich => crate::lich::FALL,
@@ -934,6 +953,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     crate::king::step(world, events);
     crate::regent::step(world, events);
     crate::jailer::step(world, events);
+    crate::rider::step(world, events);
     walk(world);
     spit(world, events);
     fly_bile(world, events);
@@ -1105,6 +1125,7 @@ fn walk(world: &mut World) {
             .or_else(|| crate::king::moving(zombie))
             .or_else(|| crate::regent::moving(zombie, &tuning.regency))
             .or_else(|| crate::jailer::moving(zombie))
+            .or_else(|| crate::rider::moving(zombie, &tuning.riding))
         {
             zombie.vel = vel;
         }

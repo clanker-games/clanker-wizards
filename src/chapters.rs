@@ -85,6 +85,7 @@ pub const CHAPTERS: [Chapter; 10] = [
 /// The chapters by their place in the run.
 pub const FARM: u32 = 0;
 pub const TOWN: u32 = 1;
+pub const KEEP: u32 = 2;
 pub const CRYPT: u32 = 3;
 pub const FEN: u32 = 4;
 pub const ABBEY: u32 = 5;

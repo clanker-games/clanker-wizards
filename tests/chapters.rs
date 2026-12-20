@@ -238,7 +238,7 @@ fn the_town_holds_four_waves_then_the_way_to_the_keep_opens() {
 }
 
 #[test]
-fn the_keep_has_two_ways_in_and_a_way_down_to_the_crypt() {
+fn the_keep_has_three_ways_in_and_a_way_down_to_the_crypt() {
     let mut world = World::new(1, Tuning::default().chapter_one());
     world.chapter = 2;
     chapters::load(&mut world);
@@ -246,17 +246,20 @@ fn the_keep_has_two_ways_in_and_a_way_down_to_the_crypt() {
     assert!(world.map.spawns_of("torch").count() >= 4, "the keep is lit");
     assert_eq!(world.tuning.chapters.keep, 4);
     assert!(!chapters::way_cells(&world).is_empty(), "the tower's door");
-    // The gates fall in two groups, on opposite sides of the keep.
+    // The gates fall in three groups, in the west, east and north walls
+    // (2026-12-19: the sally port behind the tower).
     let gates: Vec<Cell> = world.map.spawns_of("gate").collect();
     let west = gates.iter().filter(|g| g.col == 0).count();
     let east = gates
         .iter()
         .filter(|g| g.col + 1 == world.map.width())
         .count();
+    let north = gates.iter().filter(|g| g.row == 0).count();
     assert!(
-        west > 0 && east > 0 && west + east == gates.len(),
+        west > 0 && east > 0 && north > 0 && west + east + north == gates.len(),
         "{gates:?}"
     );
+    assert_eq!(wizards::waves::gate_runs(&world.map).len(), 3);
     // Every start reaches both ways in.
     let open = world.map.open_kinds();
     for start in world.map.spawns_of("start") {

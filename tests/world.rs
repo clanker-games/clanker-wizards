@@ -1096,6 +1096,13 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         Event::Hooked { on: 0 },
         Event::Flooded,
         Event::JailerDown,
+        Event::Horn { gate: 0 },
+        Event::GatesTurned { gate: 1, shut: 2 },
+        Event::Lowered { on: 0 },
+        Event::Galloped { on: 0 },
+        Event::Stumbled,
+        Event::Unhorsed { by: 0 },
+        Event::RidersDown,
         Event::Picked {
             by: 0,
             choice: Choice::Boon {

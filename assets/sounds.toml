@@ -2231,3 +2231,179 @@ q = 1.2
 rise = 0.3
 decay = 1.0
 seconds = 2.2
+
+# The keep's gates take turns (2026-12-19). A horn on the walls, two notes,
+# the second held: a gate opens soon. Everyone hears it.
+[horn]
+energy = -22.0
+seed = 71
+echo = [[0.22, 0.3, 700], [0.45, 0.15, 500]]
+
+[[horn.layer]]              # the brass
+kind = "modes"
+hz = 175
+modes = [[1.0, 1.0, 0.9], [2.0, 0.7, 0.7], [3.0, 0.45, 0.5], [4.0, 0.25, 0.35], [5.0, 0.12, 0.25]]
+attack = 0.07
+seconds = 1.5
+notes = [[0.0, 175], [0.35, 233]]
+
+[[horn.layer]]              # the breath in it
+kind = "noise"
+filter = "band"
+hz = 700
+q = 2.0
+attack = 0.05
+decay = 0.4
+seconds = 1.2
+level = 0.08
+
+# The gates turn: one swung to and barred, one heaved open. Timber on stone
+# and iron.
+[gate_turn]
+energy = -24.0
+seed = 72
+echo = [[0.16, 0.2, 900]]
+
+[[gate_turn.layer]]         # the hinges
+kind = "grains"
+over = 0.5
+pace = [30, 12]
+hz = [460, 340]
+q = 6.0
+decay = 0.006
+each = [0.5, 1.0]
+level = 8.0
+
+[[gate_turn.layer]]         # the gate shut against the stone
+preset = "thud"
+at = 0.45
+pitch = 0.7
+
+# A Hollow Rider lowers its lance at this seat's wizard as it wheels round:
+# steel drawn along steel, and a horse's hoof struck on the stones.
+[lower_lance]
+energy = -27.0
+seed = 73
+vary = 1.0
+
+[[lower_lance.layer]]             # the steel
+kind = "noise"
+filter = "band"
+hz = [2600, 4200]
+sweep = 0.35
+glide = "line"
+q = 8.0
+attack = 0.04
+decay = 0.12
+seconds = 0.45
+level = 12.0
+
+[[lower_lance.layer]]             # the hoof
+kind = "thump"
+at = 0.3
+hz = [140, 70]
+decay = 0.05
+seconds = 0.2
+
+# It sets off at a gallop at this seat's wizard: four hooves, quick, falling
+# in a rough three-beat.
+[hooves]
+energy = -25.0
+seed = 74
+vary = 1.0
+
+[[hooves.layer]]
+kind = "thump"
+hz = [150, 70]
+decay = 0.04
+seconds = 0.15
+
+[[hooves.layer]]
+kind = "thump"
+at = 0.09
+hz = [140, 65]
+decay = 0.04
+seconds = 0.15
+
+[[hooves.layer]]
+kind = "thump"
+at = 0.16
+hz = [160, 75]
+decay = 0.04
+seconds = 0.15
+level = 0.9
+
+[[hooves.layer]]
+kind = "thump"
+at = 0.34
+hz = [150, 70]
+decay = 0.04
+seconds = 0.15
+
+[[hooves.layer]]
+kind = "thump"
+at = 0.43
+hz = [140, 65]
+decay = 0.04
+seconds = 0.15
+
+[[hooves.layer]]
+kind = "thump"
+at = 0.5
+hz = [160, 75]
+decay = 0.04
+seconds = 0.15
+level = 0.9
+
+# A rider rode into a wall: hooves skidding on stone, and the weight of it.
+[stumble]
+energy = -24.0
+seed = 75
+
+[[stumble.layer]]           # the skid
+kind = "noise"
+filter = "band"
+hz = [1200, 500]
+sweep = 0.3
+glide = "line"
+q = 1.5
+decay = 0.1
+seconds = 0.35
+
+[[stumble.layer]]
+preset = "thud"
+at = 0.12
+
+# A rider's horse is brought down: bones and plate on the ground, and the
+# rattle after.
+[unhorsed]
+energy = -22.0
+seed = 76
+
+[[unhorsed.layer]]
+preset = "body_hit"
+pitch = 0.6
+
+[[unhorsed.layer]]          # the plate and the bones
+kind = "grains"
+at = 0.1
+count = 18
+over = 0.5
+hz = [900, 3200]
+q = 5.0
+decay = 0.01
+each = [0.3, 0.8]
+
+# The riders' wave: the last of them is unhorsed. The horn, low and once.
+[riders_down]
+energy = -22.0
+seed = 77
+echo = [[0.25, 0.3, 600]]
+
+[[riders_down.layer]]
+kind = "modes"
+hz = 131
+modes = [[1.0, 1.0, 1.2], [2.0, 0.6, 0.9], [3.0, 0.35, 0.6], [4.0, 0.15, 0.4]]
+attack = 0.1
+seconds = 2.0
+notes = [[0.0, 175], [0.4, 131]]

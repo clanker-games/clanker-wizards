@@ -3,11 +3,15 @@
 # gate, which shuts behind it, into the outer ward. The keep's tower stands
 # in the north, a flagged yard before it with braziers and a well, and two
 # inner walls close the yard off from the ward to the west and east. The
-# zombies come in two ways: the front gate in the west wall (z), straight at
-# the gap in the west inner wall, and the postern in the east wall (Z), which
-# leads down the east ward to its gap or round the tower's north side. The
-# team holds the yard between them, or splits. The tower's door (W) is the
-# way down to the crypt, opened when the keep's last wave is held.
+# zombies come in three ways: the front gate in the west wall (z), straight
+# at the gap in the west inner wall; the postern in the east wall (Z), which
+# leads down the east ward to its gap or round the tower's north side; and
+# from 2026-12-19 the sally port in the north wall behind the tower (N),
+# whose dead split round both sides of the tower into the yard's north
+# corners. Only two of the three are open at once, by turns
+# (`[waves.turns]`), so the team cannot hold two gaps for good. The tower's
+# door (W) is the way down to the crypt, opened when the keep's last wave is
+# held.
 
 # It is a castle under the sky, where the crypt is a vault: its walls and
 # its tower are battlements seen from above, the tower's front and each
@@ -47,13 +51,14 @@ legend c = cobble + torch
 legend T = paving + torch
 legend z = paving + gate
 legend Z = dirt + gate
+legend N = grass + gate
 legend G = rampart + shut_gate
 legend B = paving + brazier
 legend b = cobble + brazier
 legend W = paving + way
-############################################
+#####################NN#####################
 #,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
-#,,,,,,,,,,,,,,##############,,,,,,,,,,,,,,#
+#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
 #,,,,,##,,,,,,,##############,,,,,,,##,,,,,#
 #,,t,,##,,,,,,,##############,,,,,,,##,,t,,#
 #,,,,,##,,,,,,,##############,,,,,,,##,;;;;Z

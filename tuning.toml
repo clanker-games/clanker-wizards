@@ -61,6 +61,10 @@ cursor = 150.0
 # bursting: a fan of Twin fired down a lane two cells wide would otherwise
 # burst on both sides of it.
 graze = 0.25
+# How high over its ground a bolt meets a wall: where it is drawn, at the
+# hand, 9 pixels up. At 0 it met a wall with its ground, so it burst in the
+# air above a wall's top edge and flew through the foot of a wall's art.
+wall_height = 9.0
 
 [spells.firebolt]
 # Damage is in the points of a zombie's health.
@@ -438,14 +442,15 @@ reach = 18.0
 life = 200
 every = 50
 
-# The bone archer, from the keep's last wave: it walks in till a wizard it can
+# The bone archer, from the keep's third wave (its last but the riders', from
+# 2026-12-19): it walks in till a wizard it can
 # see is within `[zombie.bow] range`, stands, draws for `draw` steps
 # following them, and looses an arrow straight at where they stand then, at
 # `speed` pixels a second for `life` steps; it draws again after `wait`.
 [zombie.archer]
 health = 0.7
 speed = 17.0
-from = 11
+from = 10
 share = 0.08
 grow = 0.01
 most = 0.10
@@ -710,6 +715,59 @@ slam_throw = 170.0
 slam_wait = 180
 stun_share = 0.5
 
+# The Hollow Rider, the keep's own (2026-12-19): a dead knight on a dead
+# horse. Its health is a walker's of its wave times `health`, not grown for
+# the wizards: their number grows how many come (`[zombie.riding]`). Out of
+# sight of a wizard it trots the field at `speed`. Spells do throw it, and
+# chains hold it.
+[zombie.rider]
+health = 6.0
+speed = 26.0
+from = 0
+share = 0.0
+grow = 0.0
+most = 0.0
+knock = 90.0
+
+# Its riding: `before_last` riders come in the keep's wave before its last,
+# at the first gate that opens in it, and in its last `last` for one, two,
+# three and four wizards: `first` as it starts, at the gates open then, and
+# `per_turn` at each gate that opens after; that wave comes in surges
+# (`[waves.surge]`), with a push of `wave_share` of a wave as it starts,
+# till every rider has come and been unhorsed, and is held as any other once
+# the map is clear.
+#
+# A rider that sees a wizard within `reach`, its `wait` out, wheels round at
+# them: `wheel` steps at the least, at `wheel_speed` pixels a second, turning
+# `wheel_turn` degrees a second, its lance lowered at them, till it faces
+# them within `aim` degrees (or `wheel` thrice over). Then it gallops for
+# `gallop` steps at `gallop_speed`, turning `turn` degrees a second at them
+# till it has passed them, then straight on; a wizard it rides into it
+# throws at `throw`, once a pass. A wall ahead stumbles it for `stumble`
+# steps. Its horse down, it fights on foot as a bone knight of
+# `foot_health` times a knight's health in its wave. A stun stops it for
+# `stun_share` of the steps, as a brute's.
+[zombie.riding]
+on = true
+before_last = 1
+last = [3, 4, 5, 6]
+first = 2
+per_turn = 2
+wave_share = 0.4
+reach = 140.0
+wheel = 36
+wheel_speed = 34.0
+wheel_turn = 220.0
+aim = 25.0
+gallop = 84
+gallop_speed = 118.0
+turn = 75.0
+throw = 210.0
+stumble = 70
+wait = 30
+foot_health = 1.5
+stun_share = 0.6
+
 # What the lich casts: it stands once a wizard is within `range` and casts
 # when one is within half as far again, every `wait` steps, a ring of `ring`
 # hexes and a fan of `fan` across `fan_wide` degrees at the nearest by turns.
@@ -768,6 +826,17 @@ walkers_least = 0.1
 share = 0.12
 every = 600
 most = 0.35
+
+# The keep's gates take turns (2026-12-19): on each map named in `maps`, of
+# its gates only `open` are open at once, and every `every` steps of a wave
+# the oldest open one shuts and the next opens, a horn `warn` steps before.
+# A wave begins at the turn of its number, so the waves start at each gate by
+# turns too. A map with no more gates than `open` is not turned.
+[waves.turns]
+maps = ["keep"]
+open = 2
+every = 420
+warn = 120
 
 [picks]
 # The most steps a breather lasts while a wizard in play still owes a pick:

@@ -28,6 +28,7 @@ pub mod king;
 pub mod lich;
 pub mod picks;
 pub mod regent;
+pub mod rider;
 pub mod saving;
 pub mod scenarios;
 pub mod undead;
@@ -142,6 +143,12 @@ pub struct SpellsTuning {
     /// down a lane goes down it. 0, no sliding, in a replay made before it.
     #[serde(default)]
     pub graze: f32,
+    /// How high over its ground a bolt meets a wall, in pixels: where it is
+    /// drawn, at the wizard's hand, so it bursts on a wall's art and not on
+    /// the air above a wall's top edge (playtest, 2026-12-19). 0, its
+    /// ground, in a replay made before it.
+    #[serde(default)]
+    pub wall_height: f32,
     pub firebolt: FireboltTuning,
     pub frost: FrostTuning,
     pub nova: NovaTuning,
@@ -510,6 +517,12 @@ pub struct ZombieTuning {
     pub butcher: zombies::KindTuning,
     #[serde(default)]
     pub charge: butcher::ChargeTuning,
+    /// The keep's Hollow Rider (2026-12-19), and its riding. None in a
+    /// tuning from before it, which has no riders.
+    #[serde(default)]
+    pub rider: zombies::KindTuning,
+    #[serde(default)]
+    pub riding: rider::RidingTuning,
     /// The bloater, the bone archer and the wraith, and the bloater's gas,
     /// the archer's bow and the wraith's fading. None in a tuning from
     /// before them: none of them comes.
@@ -583,6 +596,7 @@ impl ZombieTuning {
             Kind::King => Some(&self.king),
             Kind::Regent => Some(&self.regent),
             Kind::Jailer => Some(&self.jailer),
+            Kind::Rider => Some(&self.rider),
         }
     }
 }
@@ -618,6 +632,10 @@ pub struct WavesTuning {
     /// None in a tuning from before it, whose boss's wave came all at once.
     #[serde(default)]
     pub surge: waves::SurgeTuning,
+    /// The gates that take turns (2026-12-19), the keep's. None in a tuning
+    /// from before them, whose gates are all open at once.
+    #[serde(default)]
+    pub turns: waves::TurnsTuning,
 }
 
 impl Tuning {
@@ -839,6 +857,37 @@ pub enum Event {
     },
     Flooded,
     JailerDown,
+    /// The keep's gates (2026-12-19): a horn, gate `gate` opens soon; the
+    /// gates turned, `gate` opened and `shut` shut.
+    Horn {
+        gate: u32,
+    },
+    GatesTurned {
+        gate: u32,
+        shut: u32,
+    },
+    /// The Hollow Rider (2026-12-19): `riders` came in at a gate; one
+    /// lowered its lance at seat `on`'s wizard as it wheeled round; one set
+    /// off at a gallop at seat `on`'s; rode one down; stumbled at a wall;
+    /// and was thrown from its horse, to fight on foot. Its wave: the last
+    /// rider is unhorsed.
+    RidersCame {
+        riders: u32,
+    },
+    Lowered {
+        on: u32,
+    },
+    Galloped {
+        on: u32,
+    },
+    Trampled {
+        on: u32,
+    },
+    Stumbled,
+    Unhorsed {
+        by: u32,
+    },
+    RidersDown,
     /// A surge of `zombies` more is coming in at the gates in a boss's wave.
     Surge {
         zombies: u32,
@@ -1262,6 +1311,15 @@ impl Game for World {
             Event::HookThrown => Some("chains_throw"),
             Event::Hooked { .. } => Some("chains_burst"),
             Event::Flooded => Some("flood"),
+            Event::Horn { .. } => Some("horn"),
+            Event::GatesTurned { .. } => Some("gate_turn"),
+            // Only the one a rider wheels at hears its lance come down, and
+            // the hooves of its gallop.
+            Event::Lowered { on } if on == seat => Some("lower_lance"),
+            Event::Galloped { on } if on == seat => Some("hooves"),
+            Event::Stumbled => Some("stumble"),
+            Event::Unhorsed { .. } => Some("unhorsed"),
+            Event::RidersDown => Some("riders_down"),
             Event::JailerDown => Some("dawn"),
             Event::KingRose => Some("king_rose"),
             Event::SweepRaised { on } if on == seat => Some("sweep_raised"),

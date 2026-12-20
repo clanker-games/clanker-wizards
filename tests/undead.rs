@@ -192,7 +192,7 @@ fn a_wraith_drifts_through_a_wall_and_faded_is_neither_hurt_nor_bites() {
 #[test]
 fn the_three_come_in_from_their_waves() {
     let tuning = Tuning::default().chapter_one();
-    for (kind, from) in [(Kind::Bloater, 4), (Kind::Archer, 11), (Kind::Wraith, 12)] {
+    for (kind, from) in [(Kind::Bloater, 4), (Kind::Archer, 10), (Kind::Wraith, 12)] {
         let own = tuning.zombie.of(kind).expect("its numbers");
         assert_eq!(own.from, from, "{kind:?}");
         assert_eq!(own.share_in(from - 1), 0.0);

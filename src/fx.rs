@@ -296,6 +296,16 @@ pub fn lights(d: &mut DrawList, world: &World) {
             .shadows(&world.map)
             .tag("regent_light", regent.id);
     }
+    // Each Hollow Rider's visor burns a cold green: a light at its helm, so
+    // one coming out of the dark is seen.
+    for rider in world.zombies.iter().filter(|zombie| zombie.kind == crate::Kind::Rider) {
+        let helm = rider.feet() - vec2(0.0, rider.kind.height() as f32 - 4.0);
+        d.light(helm, 26.0, RIDER_EYES)
+            .bands(3)
+            .dither()
+            .shadows(&world.map)
+            .tag("rider_light", rider.id);
+    }
     for gold in world.golds.iter().filter(|gold| gold.landed()) {
         d.light(gold.to, 18.0, crate::view::REGENT)
             .bands(3)
@@ -471,6 +481,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
     }
 
     butcher_marks(world, d);
+    rider_marks(world, d);
     undead_marks(world, d);
     act_two_marks(world, d);
     chapter_two_marks(world, d);
@@ -1703,6 +1714,67 @@ fn butcher_marks(world: &World, d: &mut DrawList) {
         .tag("slam_mark", butcher.id);
     }
 }
+
+/// Each Hollow Rider's warning: wheeling round, its lance lowered, the way it
+/// will set off, two lines and chevrons that brighten as it comes to face its
+/// wizard; galloping, a trail of dust behind it.
+fn rider_marks(world: &World, d: &mut DrawList) {
+    let tuning = &world.tuning.zombie.riding;
+    for rider in &world.zombies {
+        let Some(pass) = rider.pass() else {
+            continue;
+        };
+        let from = rider.body.center();
+        let way = rider.charge_way;
+        match pass {
+            crate::rider::Pass::Wheel => {
+                let t = (rider.charge as f32 / tuning.wheel.max(1) as f32).min(1.0);
+                let most = 72.0;
+                let mut length = 0.0;
+                while length < most {
+                    let ahead = from + way * (length + 4.0);
+                    if world.map.cell_at(ahead).is_none_or(|cell| world.map.is_solid(cell)) {
+                        break;
+                    }
+                    length += 4.0;
+                }
+                let side = vec2(-way.y, way.x) * (crate::rider::RIDE_INTO * (1.2 - 0.4 * t));
+                let alpha = (50.0 + 170.0 * t) as u8;
+                let color = BUTCHER_WARN.with_alpha(alpha);
+                let to = from + way * length;
+                for edge in [side, side * -1.0] {
+                    d.line(from + edge, to + edge, color)
+                        .blend(Blend::Add)
+                        .tag("ride_lane", rider.id);
+                }
+                for chevron in 0..(length / 14.0) as u32 {
+                    let at = from + way * (chevron as f32 * 14.0 + 10.0 + 4.0 * t);
+                    let back = at - way * 3.0;
+                    for edge in [side * 0.5, side * -0.5] {
+                        d.line(back + edge, at, color)
+                            .blend(Blend::Add)
+                            .tag("ride_lane", rider.id);
+                    }
+                }
+            }
+            crate::rider::Pass::Gallop => {
+                let feet = rider.feet();
+                for back in 1..4 {
+                    let at = feet - way * (5.0 * back as f32);
+                    let size = 1.0 + ((rider.charge + back) % 2) as f32;
+                    d.rect(Rect::new(at.x.round(), at.y.round() - 1.0, size, 1.0), DUST.with_alpha(160 - 40 * back as u8))
+                        .tag("ride_dust", rider.id);
+                }
+            }
+        }
+    }
+}
+
+/// The cold green of a Hollow Rider's visor and its light.
+pub const RIDER_EYES: Color = Color::hex(0x9ef07a);
+
+/// The dust a galloping rider's hooves throw up.
+const DUST: Color = Color::hex(0x9294a8);
 
 /// On the ground: each cloud of a bloater's gas, a ring at its reach and
 /// puffs that roll inside it, thinning as it goes; and each bone archer

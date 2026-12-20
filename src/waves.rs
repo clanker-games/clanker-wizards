@@ -5,7 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, butcher, chapters, lich, picks, wizards};
+use crate::{Event, Kind, SEATS, WavesTuning, World, Zombie, butcher, chapters, lich, picks, rider, wizards};
 
 /// Where the run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,6 +101,22 @@ pub struct Waves {
     /// Chapter II.
     #[serde(default)]
     pub votes: [Option<u8>; SEATS],
+    /// The keep's Hollow Riders still to come in this wave (2026-12-19).
+    #[serde(default)]
+    pub riders: u32,
+}
+
+/// The gates that take turns (AGENTS.md, 2026-12-19): on the maps named,
+/// `open` of the gates are open at once, and every `every` steps of a wave
+/// the oldest open one shuts and the next opens, with a horn `warn` steps
+/// before. `every` 0, or no map: every gate is open.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TurnsTuning {
+    pub maps: Vec<String>,
+    pub open: u32,
+    pub every: u32,
+    pub warn: u32,
 }
 
 /// A boss's wave after the push that comes as it rises (AGENTS.md,
@@ -147,6 +163,7 @@ impl Waves {
             witch_down: false,
             chosen: false,
             votes: [None; SEATS],
+            riders: 0,
         }
     }
 
@@ -208,6 +225,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     butcher::start(world, events);
                 } else if world.waves.phase == Phase::Breather && crate::witch::due(world) {
                     crate::witch::start(world, events);
+                } else if world.waves.phase == Phase::Breather && rider::due(world) {
+                    rider::start(world, events);
                 } else {
                     start_wave(world, 1.0, events);
                 }
@@ -278,7 +297,15 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 stand_everyone_up(world, events);
                 return;
             }
-            if world.waves.boss && !world.waves.last && butcher::boss_down(world) {
+            if world.waves.boss && rider::riders_wave(world) {
+                // The keep's riders: once the last has come and is unhorsed
+                // the surges stop, and the wave is held as any other once
+                // the map is clear.
+                if rider::done(world) {
+                    world.waves.boss = false;
+                    events.push(Event::RidersDown);
+                }
+            } else if world.waves.boss && !world.waves.last && butcher::boss_down(world) {
                 // The butcher or the witch doctor is down: the rest go with
                 // it, and the wave is held as any other.
                 if world.chapter == chapters::FEN {
@@ -294,6 +321,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             if world.waves.boss {
                 surge(world, events);
             }
+            turn(world, events);
             world.waves.next_in = world.waves.next_in.saturating_sub(1);
             if world.waves.to_come > 0
                 && world.waves.next_in == 0
@@ -404,7 +432,9 @@ fn surge(world: &mut World, events: &mut Vec<Event>) {
     let wizards = world.in_play().count() as u32;
     let whole = size_of(&world.tuning.waves, world.waves.wave, wizards) as f32;
     let most = (whole * tuning.most).round() as u32;
-    let bosses = world.zombies.iter().filter(|zombie| zombie.kind.boss()).count() as u32;
+    let bosses = (world.zombies.iter())
+        .filter(|zombie| zombie.kind.boss() || zombie.kind == Kind::Rider)
+        .count() as u32;
     let on = world.zombies.len() as u32 - bosses + world.waves.to_come;
     // The witch doctor's wave is more of the dead it raises than of those
     // at the gates.
@@ -445,12 +475,13 @@ pub fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
         zombies: waves.size,
         wizards,
     });
+    rider::arm(world, events);
 }
 
 /// One zombie comes in at the next gate, nudged a pixel or two so a line of
 /// them does not stack.
 fn come_in(world: &mut World) {
-    let gates: Vec<Cell> = world.map.spawns_of("gate").collect();
+    let gates = open_cells(world);
     let gate = gates[world.waves.came as usize % gates.len()];
     world.waves.came += 1;
     let nudge = world.rng.index(5) as i32 - 2;
@@ -469,6 +500,114 @@ fn come_in(world: &mut World) {
     }
     let zombie = Zombie::of(kind, &world.map, gate, id, health, nudge);
     world.zombies.push(zombie);
+}
+
+/// The map's gates, each a run of gate cells side by side, in the order of
+/// their first cells on the map.
+pub fn gate_runs(map: &Map) -> Vec<Vec<Cell>> {
+    let mut runs: Vec<Vec<Cell>> = Vec::new();
+    for cell in map.spawns_of("gate") {
+        let beside =
+            |other: &Cell| cell.col.abs_diff(other.col) <= 1 && cell.row.abs_diff(other.row) <= 1;
+        match runs.iter_mut().find(|run| run.iter().any(beside)) {
+            Some(run) => run.push(cell),
+            None => runs.push(vec![cell]),
+        }
+    }
+    runs
+}
+
+/// Whether the gates of the map the team is on take turns: it is named in
+/// `[waves.turns] maps` and has more gates than are open at once.
+pub fn turning(world: &World) -> bool {
+    let turns = &world.tuning.waves.turns;
+    let map = chapters::chapter(world).map;
+    turns.every > 0
+        && turns.open > 0
+        && turns.maps.iter().any(|name| name == map)
+        && gate_runs(&world.map).len() > turns.open as usize
+}
+
+/// The turn the gates are at: in a wave, its number and the turns since it
+/// began; else the next wave's first. Each wave so begins at a gate of its
+/// own.
+fn turn_now(world: &World) -> u32 {
+    let waves = &world.waves;
+    let every = world.tuning.waves.turns.every.max(1);
+    match waves.phase {
+        Phase::Wave => waves.wave + waves.in_phase / every,
+        _ => waves.wave + 1,
+    }
+}
+
+/// Which of [`gate_runs`] are open now: every one unless the gates turn.
+pub fn open_runs(world: &World) -> Vec<usize> {
+    let runs = gate_runs(&world.map).len();
+    if !turning(world) {
+        return (0..runs).collect();
+    }
+    let base = turn_now(world) as usize;
+    let open = world.tuning.waves.turns.open as usize;
+    (0..open).map(|at| (base + at) % runs).collect()
+}
+
+/// The gate that opens next and the one that shuts then, while the horn for
+/// them has sounded: the last `warn` steps before a turn of a wave.
+pub fn opening(world: &World) -> Option<(usize, usize)> {
+    if !turning(world) || world.waves.phase != Phase::Wave {
+        return None;
+    }
+    let turns = &world.tuning.waves.turns;
+    let every = turns.every.max(1);
+    let left = every - world.waves.in_phase % every;
+    if left > turns.warn {
+        return None;
+    }
+    let runs = gate_runs(&world.map).len();
+    let base = turn_now(world) as usize;
+    Some(((base + turns.open as usize) % runs, base % runs))
+}
+
+/// The gate cells open now, in their order on the map, as every map's were
+/// before its gates took turns: a wave comes in at them by turns.
+pub fn open_cells(world: &World) -> Vec<Cell> {
+    if !turning(world) {
+        return world.map.spawns_of("gate").collect();
+    }
+    let runs = gate_runs(&world.map);
+    let open: Vec<Cell> = (open_runs(world).into_iter())
+        .flat_map(|run| runs[run].clone())
+        .collect();
+    world.map.spawns_of("gate").filter(|cell| open.contains(cell)).collect()
+}
+
+/// A step of a wave on a map whose gates turn: the horn `warn` steps before
+/// a turn, and at the turn the gate that opens lets in the riders due.
+fn turn(world: &mut World, events: &mut Vec<Event>) {
+    if !turning(world) {
+        return;
+    }
+    let turns = world.tuning.waves.turns.clone();
+    let every = turns.every.max(1);
+    let at = world.waves.in_phase % every;
+    if turns.warn > 0
+        && turns.warn < every
+        && at == every - turns.warn
+        && let Some((gate, _)) = opening(world)
+    {
+        events.push(Event::Horn { gate: gate as u32 });
+    }
+    if at == 0 {
+        let runs = gate_runs(&world.map).len();
+        let base = turn_now(world) as usize;
+        let gate = (base + turns.open as usize - 1) % runs;
+        let shut = (base + runs - 1) % runs;
+        events.push(Event::GatesTurned {
+            gate: gate as u32,
+            shut: shut as u32,
+        });
+        rider::at_turn(world, gate, events);
+    }
 }
 
 /// The kind of the next zombie to come in: a roll of the world's `Rng`
@@ -585,6 +724,7 @@ fn start_over(world: &mut World) {
     waves.chosen = false;
     waves.votes = [None; SEATS];
     waves.to_come = 0;
+    waves.riders = 0;
     waves.size = 0;
     waves.enter(Phase::Lead, first);
 }

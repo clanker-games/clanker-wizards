@@ -431,12 +431,13 @@ them with it when it goes down, and the run ends in the dawn:
 | Bone archer | from 3 | keeps off, draws with a line that shows, and looses straight and fast |
 | Wraith | chapter 4 | drifts through walls at a wizard; fades out by turns, and faded is neither hit nor bites |
 | The butcher | the town's last wave | its boss: charges and slams |
+| Hollow Rider | the keep's last two waves | gallops through in passes; unhorsed, a bone knight |
 | Lich | chapter 4 | the last wave: raises the fallen and casts back |
 
 The bloater, the bone archer and the wraith (2026-12-16, chosen by the
 owner from four). Each is a share of a wave from its wave, as the others:
 the bloater from 4 (the town's first), the archer from 11 (the keep's
-last), the wraith from 12 (the crypt's first), their shares kept small and
+last; from 10, its third, since 2026-12-19), the wraith from 12 (the crypt's first), their shares kept small and
 the runners' most cut from 35% to 25% so the crypt still has walkers in
 it. A bloater's gas lasts a little over three seconds, a heart every
 five-sixths of one to a wizard in it; so it is struck from afar, or its
@@ -504,6 +505,52 @@ before the tower and inside the south gate, and the flagged yard has a
 well. A brazier burns either side of the door, and a brazier's light soaks
 far up a wall (`view::KEEP_SOAK`), so the battlements by a fire show. The
 solid cells are as they were: nothing about the fight changes.
+
+## The keep's three gates and the Hollow Rider (2026-12-19, built)
+
+Asked by the owner 2026-12-19: the keep was too easy to camp. A team stood
+at the top right, where the postern's dead come down the east ward, and at
+the middle left, the front gate's gap, and everything walked into them.
+The owner asked for a third way in and a mini boss of the keep's own, and
+chose this from the agent's proposal.
+
+- **The sally port.** A third gate in the north wall behind the tower.
+  The tower is a row shorter, so the strip behind it is two cells wide:
+  the sally port's dead split round both sides of the tower into the
+  yard's north corners, behind a team holding the west gap and onto the
+  top-right corner.
+- **The gates take turns.** Three gates held at once would only be three
+  places to camp, so only two of them are open. Every seven seconds of a
+  wave (`[waves.turns] every`) the gate open longest is barred and the shut
+  one opens. A horn sounds two seconds before (`warn`), and the gate about
+  to open is marked as a wave's gates are before it starts. A wave begins
+  at the turn of its own number, so each wave starts at a different pair.
+  A barred gate is drawn shut. Only the maps named in `maps` turn, the keep
+  alone for now.
+- **The Hollow Rider.** A dead knight of the keep's garrison on a dead
+  horse. One comes in the keep's third wave, at the first gate that opens
+  in it. The keep's last wave is the riders': three, four, five or six for
+  one to four wizards (`[zombie.riding] last`), two as it starts at the
+  gates open, then two at each gate as it opens. Its health is a walker's
+  times six, not grown for the wizards, since their number grows how
+  many come. It trots the field till it sees a wizard within its reach.
+  Then it wheels round at them, slowly, its lance lowered and its lane
+  shown on the ground, and gallops at twice a wizard's walk. Its gallop
+  bends after its wizard till it has passed them, then runs straight on.
+  It throws whoever it rides into, once a pass, then wheels round again.
+  The answer is the dash across its way as it comes. A wall ahead
+  stumbles it for a second, so it can be led into the tower or a wall. A
+  stun or chains stop it (it is no boss). Its horse brought down, the
+  knight gets up on foot, a bone knight of one and a half times a knight's
+  health. Its visor burns a cold green, with a light of its own, so one
+  is seen coming out of the dark.
+- **The riders' wave** opens with a push of 0.4 of a wave, then comes in
+  surges as a boss's wave does, till the last rider has come and been
+  unhorsed. Then the surges stop, and the wave is held as any other once
+  the map is clear: the knights on foot fight on, and nothing falls with
+  the last horse. Its title counts the riders left to bring down.
+- The bone archer comes a wave sooner, from the keep's third, so it does
+  not first come in the riders' wave.
 
 ## The second act (2026-12-16, built)
 

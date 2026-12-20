@@ -32,6 +32,8 @@ pub const STARTS: &[&str] = &[
     "keep_in",
     "crypt_in",
     "butcher",
+    "keep_gates",
+    "riders",
     "new_undead",
     "lich",
     "dawn",
@@ -245,6 +247,15 @@ pub fn build(world: &mut World, name: &str) {
         // Two wizards in the town with its waves held but the last, holding
         // the meteor and the blizzard, and the butcher just come.
         "butcher" => butcher_wave(world),
+        // Two wizards in the keep's first wave, just begun: for its gates
+        // taking turns.
+        "keep_gates" => {
+            just_in(world, crate::chapters::KEEP);
+            world.waves.enter(Phase::Lead, 1);
+        }
+        // Two wizards in the keep, its waves held but the last, every pick
+        // taken and an ultimate each, and the Hollow Riders' wave begun.
+        "riders" => riders_wave(world),
         // Two wizards in the keep's yard in wave 12, among four each of the
         // bloater, the bone archer and the wraith.
         "new_undead" => {
@@ -482,6 +493,23 @@ fn butcher_wave(world: &mut World) {
     world.seats[0].ultimate = Some(crate::Spell::Meteor);
     world.seats[1].ultimate = Some(crate::Spell::Blizzard);
     crate::butcher::start(world, &mut Vec::new());
+}
+
+/// Two wizards in the keep, its waves held but the last, every pick taken
+/// and an ultimate each, and the riders' wave begun.
+fn riders_wave(world: &mut World) {
+    just_in(world, crate::chapters::KEEP);
+    let held = world.waves.chapter_from + world.tuning.chapters.keep.max(1) - 1;
+    world.waves.wave = held;
+    world.waves.held = held;
+    world.waves.level = held;
+    for seat in 0..crate::SEATS {
+        world.seats[seat].picked = held;
+    }
+    world.waves.butcher_down = true;
+    world.seats[0].ultimate = Some(crate::Spell::Meteor);
+    world.seats[1].ultimate = Some(crate::Spell::Blizzard);
+    crate::rider::start(world, &mut Vec::new());
 }
 
 /// The farm's waves held, every seat with the picks they brought.

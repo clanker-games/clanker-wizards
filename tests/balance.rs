@@ -324,6 +324,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     let dash_ready = wizard.dash_wait == 0 && wizard.dash == 0 && !prev.shift;
     let dodge = lunge_dodge(world, seat, me, away)
         .or_else(|| charge_dodge(world, seat, me, away))
+        .or_else(|| ride_dodge(world, seat, me, away))
         .or_else(|| chain_dodge(world, seat, me, away));
     if let Some(side) = dodge.filter(|_| dodging() && dash_ready) {
         input.shift = true;
@@ -421,6 +422,19 @@ fn charge_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2
     }
     let line = (me - butcher.body.center()).normalized();
     let square = line.perpendicular();
+    Some(if square.dot(away) < 0.0 { -square } else { square })
+}
+
+/// The way square to a Hollow Rider's gallop, the side `away` leans to, if
+/// one galloping at seat `seat` is close and has not passed it.
+fn ride_dodge(world: &World, seat: usize, me: Vec2, away: Vec2) -> Option<Vec2> {
+    let rider = world.zombies.iter().find(|zombie| {
+        zombie.charge_on == seat as u32
+            && zombie.pass() == Some(wizards::rider::Pass::Gallop)
+            && !zombie.charge_done
+            && zombie.body.center().distance(me) < 24.0
+    })?;
+    let square = rider.charge_way.perpendicular();
     Some(if square.dot(away) < 0.0 { -square } else { square })
 }
 
