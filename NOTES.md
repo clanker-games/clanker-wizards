@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.8 · 2026-12-20
+
+## Gameplay
+
 - Chapter II: a new run can play a whole new set of places instead of the farm road: a city square round a great fountain, the palace, and the dungeon under it. Same undead, new maps, and two new bosses.
 - The Mad Regent holds the palace's throne room. It marks a band across the floor and sends its guard marching down it, so get out of the band; it throws gold that draws the dead to it; and up close it swings its sceptre. It leaves the throne when hurt, or when it tires of waiting. Its fall deals the masteries, as the butcher's does.
 - The Jailer waits at the bottom of the dungeon. Its keys let the dead out of the cells, its hook drags in whoever it catches (step off the line or dash), and when hurt it floods the corridor.
@@ -23,8 +31,6 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - A new run opens with a card of the two chapters: everyone votes with a click, and the most votes win. With no votes in thirty seconds it is Chapter I.
-
-## Fixes
 
 # v0.7 · 2026-12-17
 
