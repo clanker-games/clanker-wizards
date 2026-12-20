@@ -22,6 +22,7 @@ pub mod chapters;
 pub mod codex;
 pub mod controls;
 pub mod fields;
+pub mod heights;
 pub mod fx;
 pub mod jailer;
 pub mod king;
@@ -1128,6 +1129,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/dungeon.map"),
         },
         AssetFile {
+            name: "crossing.map",
+            bytes: include_bytes!("../assets/crossing.map"),
+        },
+        AssetFile {
             name: "stage.map",
             bytes: include_bytes!("../assets/stage.map"),
         },
@@ -1178,6 +1183,7 @@ impl Game for World {
         chapters::choose_step(self, &held, events);
         picks::take(self, &held, events);
         picks::swap(self, &held, events);
+        waves::ready_step(self, &held);
         wizards::step(self, &held, events);
         spells::cast(self, &held, events);
         spells::cast_ultimates(self, &held, events);

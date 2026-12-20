@@ -3318,3 +3318,22 @@ part legs_b
 
 pose legs_a 0 17 torso 0 6 head 4 1
 pose legs_b 0 17 torso 0 7 head 4 2
+
+# The crossing's cliff (Chapter III, 2026-12-20): the face of the hill's
+# edge, drawn along the south side of its cliff cells by its ground line. A
+# grass lip, a face of grey rock cracked with earth, a dark foot.
+sprite cliff_face
+nnMnnnnMnnnnnMnnnnMnnnnn
+MMeMMnMMeMMMMeMMnMMMeMMM
+E3323E33233E3E332E3323E3
+33213332133321333213332E
+3221332223322133221E3322
+22213222213222132221E222
+3221E2222132221322221322
+22122221E2212222122E2122
+2E1222212222E12222122212
+21222E21222212E222122E21
+1221222122E2212221222122
+2121E2212121E21212212E12
+1e11211e11121e1121e11211
+e1e11e1e1e11e1e1e11e1e1e

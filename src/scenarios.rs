@@ -48,6 +48,10 @@ pub const STARTS: &[&str] = &[
     "palace_boss",
     "dungeon_in",
     "warden",
+    "chapter_three",
+    "crossing_in",
+    "high_ground",
+    "crossing_lich",
     "king",
     "king_risen",
     "codex",
@@ -386,6 +390,31 @@ pub fn build(world: &mut World, name: &str) {
                 waves::start_last(world, &mut Vec::new());
             }
         }
+        // Chapter III (2026-12-20). A new run at the crossing, as the card
+        // sends it when the team votes for Chapter III.
+        "chapter_three" => {
+            crate::chapters::go_to(world, crate::chapters::CROSSING);
+        }
+        // Two wizards just come to the crossing with an ultimate each.
+        "crossing_in" => {
+            just_in(world, crate::chapters::CROSSING);
+            city_kit(world, false);
+        }
+        // The crossing in its second wave: seat 0 up on the hill and seat 1
+        // below its cliff, walkers on the ground and on the hill, and a
+        // spitter on the bridge.
+        "high_ground" => {
+            just_in(world, crate::chapters::CROSSING);
+            city_kit(world, false);
+            high_ground(world);
+        }
+        // The crossing's waves held and the lich just risen on the bridge.
+        "crossing_lich" => {
+            just_in(world, crate::chapters::CROSSING);
+            city_kit(world, false);
+            held_but_last(world, world.tuning.chapters.crossing + 1);
+            waves::start_last(world, &mut Vec::new());
+        }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
 }
@@ -595,4 +624,48 @@ fn crowd(world: &mut World, here: u32, to_come: u32) {
         world.zombies.push(zombie);
     }
     let _ = waves::size_of;
+}
+
+/// The middle of cell (`col`, `row`), at a body's feet there.
+fn cell_feet(world: &World, col: u32, row: u32) -> Vec2 {
+    let rect = world.map.cell_rect(engine::Cell::new(col, row));
+    vec2(rect.x + rect.w / 2.0, rect.y + rect.h - 1.0)
+}
+
+/// Seat `seat`'s wizard with its feet at `feet`.
+pub fn stand_at(world: &mut World, seat: usize, feet: Vec2) {
+    let body = &mut world.seats[seat].wizard.body;
+    body.x = feet.x as i32 - body.w / 2;
+    body.y = feet.y as i32 + 1 - body.h;
+}
+
+/// A zombie of `kind` with its feet at `feet`, of the wave on now.
+pub fn zombie_at(world: &mut World, kind: Kind, feet: Vec2) -> usize {
+    let health = waves::health_of(&world.tuning, world.waves.wave.max(1), kind);
+    let id = world.ids.next_id();
+    let cell = world.map.cell_at(feet).expect("on the map");
+    let mut zombie = crate::zombies::Zombie::of(kind, &world.map, cell, id, health, 0);
+    let (w, h) = kind.size();
+    zombie.body.x = feet.x as i32 - w / 2;
+    zombie.body.y = feet.y as i32 - h;
+    world.zombies.push(zombie);
+    world.zombies.len() - 1
+}
+
+/// The crossing's second wave with seat 0 on the hill's top, seat 1 on the
+/// ground below its cliff, walkers on both, and a spitter on the bridge.
+fn high_ground(world: &mut World) {
+    world.waves.wave = world.waves.chapter_from + 1;
+    world.waves.enter(Phase::Wave, 0);
+    world.waves.to_come = 0;
+    let hill = cell_feet(world, 38, 23);
+    let below = cell_feet(world, 38, 29);
+    stand_at(world, 0, hill);
+    stand_at(world, 1, below);
+    for (col, row) in [(40, 21), (37, 20), (36, 30), (41, 30), (32, 28)] {
+        let feet = cell_feet(world, col, row);
+        zombie_at(world, Kind::Walker, feet);
+    }
+    let deck = cell_feet(world, 28, 17);
+    zombie_at(world, Kind::Spitter, deck);
 }

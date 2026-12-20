@@ -1,0 +1,101 @@
+# The crossing, Chapter III's one map (2026-12-20), at dusk: 56 by 36 cells
+# of 8, 448 by 288 pixels. A river too deep to wade runs east to west across
+# the middle, under a stone bridge four cells wide whose deck stands a level
+# above the banks, its parapets either side and a ramp down at each end. In
+# the west the river runs shallow over a ford that can be waded, slowly. On
+# the south bank, east of the bridge, a small hill stands a level up, its
+# cliff all round but on the river side, and one slope up on its west, toward
+# the bridge. High ground is the deck and the hill: a spell cast up there
+# reaches the ground below, and one cast from below reaches nothing up there
+# (`heights.rs`). The team starts on the road south of the bridge. The dead
+# come down from the woods to the north (z) and by a lane from the south-west
+# (Z); the lich, last, rises in the middle of the bridge (L).
+
+# Grass, dirt and the dead trees are the farm's and the fen's kinds, drawn
+# as there. The river is solid, as a wall, but no spell nor anything thrown
+# stops at it; the shallows of the ford slow who wades them, as water does.
+# The deck and the hill are high ground, the ramps and the slope the ways
+# up; the parapet and the cliff are their edges.
+kind river solid
+kind shallows
+kind ramp
+kind slope
+kind deck
+kind cliff solid
+kind hill
+kind parapet solid
+kind wood solid
+
+ground river m1112 streaks 30 2 0 even warp 3 18
+ground shallows 2233 streaks 18 2 0 even warp 2 14
+ground slope eEEf streaks 6 1 0 even warp 1 8
+ground ramp 12233 streaks 10 1 0 even
+ground deck 12233 cells 6 shadow 3 topleft
+ground cliff 2333 noise 3 even warp 1 6 rim topleft face cliff_face shadow 4 topleft
+ground hill Mnnn noise 7 even warp 2 12 shadow 2 topleft
+
+autotile parapet stone
+autotile wood thicket_parts versions 2
+
+scatter hill tuft 40 spacing 6 clump 14
+scatter river reeds 40 spacing 6 clump 14 near grass 6
+scatter river pad 10 spacing 14 clump 30
+scatter shallows reeds 20 spacing 6 clump 12
+
+map crossing
+cell 8 8
+at 0 0
+legend # = wood
+legend . = grass
+legend , = dirt
+legend ~ = river
+legend w = shallows
+legend = = deck
+legend / = ramp
+legend | = parapet
+legend ^ = hill
+legend C = cliff
+legend s = slope
+legend Y = snag
+legend L = deck + lich
+legend @ = dirt + start
+legend z = grass + gate
+legend Z = dirt + gate
+legend B = dirt + brazier
+legend T = hill + torch
+#####zz####################zz###################zz######
+#..........................,,..........................#
+#..........................,,..........................#
+#...................Y......,,..........................#
+#.....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.....#
+#.....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.....#
+#..........................,,..........................#
+#..............Y...........,,..........................#
+#.......................B..,,..B..................Y....#
+#........................|////|.........Y..............#
+#..Y.....................|////|........................#
+#.....,,,,,..............|////|........................#
+#.....,,,,,..............|====|........................#
+~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~wwwww~~~~~~~~~~~~~~|=L==|~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
+#.....,,,,,..............|====|..CC^^^^^^^^^C..........#
+#.....,,,,,..............|////|..CC^^^^T^^^^C..........#
+#........................|////|..ss^^^^^^^^^C..........#
+#........................|////|..ss^^^^^^^^^C.....Y....#
+#.......................B..,,..B.ss^^^^^^^^^C..........#
+#..........................,,....CC^^^^^^^^^C..........#
+#.......Y..................,,....CC^^^^^^^^^C..........#
+#..........................,,....CCCCCCCCCCCC..........#
+#...................Y......,,....CCCCCCCCCCCC..........#
+#..........................,,..........................#
+Z,,,,,,,,,,,,,,,,,,,,,,,,,,,,..........................#
+Z,,,,,,,,,,,,,,,,,,,,,,,,,,,,..........................#
+#...........Y..............,,..........................#
+#........................@@,,@@..............Y.........#
+#..........................,,.........Y................#
+#......................................................#
+#......................................................#
+########################################################

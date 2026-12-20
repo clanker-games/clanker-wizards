@@ -2,6 +2,31 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-20, asked by the owner, who
+  found solo play waiting out every breather): ready up. In a lead-in or a
+  breather a wizard that owes no pick presses `ready` (R, a pad's B; an
+  action of `controls.rs`, rebindable), and once every wizard in play has,
+  the next wave comes at once. Alone, that is one press; with friends the
+  wait holds for each player still to ready or to pick, and runs out as
+  before if someone never does. The corner names the button, then who it
+  waits on. Not on the campaigns' card, whose vote already ends when all
+  have voted, nor the way on, which goes when all stand in it. Tests in
+  `tests/ready.rs`. Engine untouched.
+- Built, not yet played in a window (2026-12-20, asked by the owner,
+  design.md "High ground and Chapter III"): a second level, high ground,
+  on any map that has its kinds (`heights.rs`). What a wizard casts
+  reaches its own level and below, never a level up; bile, arrows and
+  hexes the same, and a bite only its own level. Chapter III, one map so
+  far, the crossing: a bridge a level up over a deep river, a ford, and a
+  small hill a level up with one slope; third on the new run's card; five
+  waves, then the lich on the bridge as a stand-in, and its dawn ends the
+  run. New map, cliff face sprite and kinds (river, shallows, ramp, slope,
+  deck, cliff, hill, parapet, wood). Tests in `tests/chapter_three.rs`;
+  the starts `chapter_three`, `crossing_in`, `high_ground` and
+  `crossing_lich`; pictures by its ignored `pictures_of_chapter_three`.
+  Bots (`chapter_three_by_bots`, 8 seeds a row): dawns 4, 8, 8, 6 of 8
+  for one to four, none stuck. Engine untouched. Not checked: play in a
+  window, and whether the heights read at a glance in motion.
 - Built, not yet played in a window (2026-12-19, asked by the owner,
   design.md "The keep's three gates and the Hollow Rider"): the keep's
   sally port in the north wall, its gates taking turns two at a time

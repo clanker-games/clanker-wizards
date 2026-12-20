@@ -1189,6 +1189,21 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             corner_word(d, buttons::SHIFT, "DASH", 145.0, "dash_word");
         }
     }
+    // Ready up between waves: the button till the seat has, then who it
+    // waits on.
+    let me = seat.min(SEATS - 1);
+    if !own.codex.open && waves::may_ready(world, me) {
+        if !waves.ready[me] {
+            corner_word(d, crate::controls::READY_MARK, "READY", 133.0, "ready_word");
+        } else {
+            let waiting = waves::not_ready(world);
+            if waiting > 0 {
+                corner_text(d, &format!("WAITING ON {waiting}"), 133.0, "ready_word");
+            } else if picks::anyone_owes(world) {
+                corner_text(d, "WAITING ON PICKS", 133.0, "ready_word");
+            }
+        }
+    }
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
     boss_arrows(world, seat, d);
@@ -1255,6 +1270,16 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 52.0, "HELD".to_string(), 2, BONE);
             }
             Phase::Lead if chapters::choosing(world) => {}
+            // Chapter III begins at the crossing: no gate shut behind.
+            Phase::Lead
+                if world.chapter == chapters::CROSSING
+                    && waves.wave == 0
+                    && waves.in_phase < 150 =>
+            {
+                centered(d, 40.0, chapters::CAMPAIGNS[2].0.to_string(), 1, DAWN);
+                centered(d, 52.0, chapters::chapter(world).name.to_string(), 2, BONE);
+                centered(d, 76.0, "TAKE THE HIGH GROUND".to_string(), 1, BONE);
+            }
             // Chapter II begins on the square: no gate shut behind.
             Phase::Lead
                 if world.chapter == chapters::SQUARE
@@ -1296,6 +1321,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 }
                 let on = waves.timer.div_ceil(60);
                 centered(d, 100.0, format!("ON TO THE FEN IN {on}"), 1, BONE);
+                tallies(world, 120.0, d);
+            }
+            // Chapter III's end, for now: the lich down on the bridge.
+            Phase::Dawn if world.chapter == chapters::CROSSING => {
+                centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
+                centered(d, 76.0, format!("CHAPTER III DONE  {} WAVES HELD", waves.wave), 1, BONE);
+                let again = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
                 tallies(world, 120.0, d);
             }
             // Chapter II's end: the dungeon's last boss down.
@@ -1469,6 +1503,16 @@ fn corner_word(d: &mut DrawList, key: &'static str, word: &str, top: f32, tag: &
         .tag(tag, 0);
 }
 
+/// A line of text in the corner over the bar of keys, as `corner_word` has
+/// its band.
+fn corner_text(d: &mut DrawList, text: &str, top: f32, tag: &'static str) {
+    let width = 8.0 * text.len() as f32;
+    let x = CANVAS_W - 4.0 - width;
+    d.rect(Rect::new(x - 3.0, top, width + 6.0, 11.0), INK.with_alpha(170))
+        .tag(tag, 1);
+    d.text(vec2(x, top + 2.0), text.to_string(), DIM).tag(tag, 0);
+}
+
 /// The ranks a slot holds, as pips over its square: six to a row of pips,
 /// each six more lighting the row again in a brighter color, so a slot's
 /// growth shows at a glance through a run.
@@ -1555,9 +1599,9 @@ fn panel_line(d: &mut DrawList, panel: Rect, y: f32, text: &str, color: Color, i
         .tag("card_text", index);
 }
 
-/// A new run's card of the two campaigns: a panel each, its name, what it
-/// is called and its chapters, and a pip in each voter's robe; over it, who
-/// is still to vote.
+/// A new run's card of the campaigns: a panel each, its name, what it is
+/// called and its chapters, and a pip in each voter's robe; over it, who is
+/// still to vote. A campaign the tuning does not offer is not drawn.
 fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
     let waves = &world.waves;
     let voted = waves.votes[seat].is_some();
@@ -1578,9 +1622,16 @@ fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
         .zip(chapters::CARD)
         .enumerate()
     {
+        if !chapters::offers(world, index) {
+            continue;
+        }
         let index = index as u32;
         let mine = waves.votes[seat] == Some(index as u8);
-        let glow = if index == 0 { EARTH } else { ARCANE };
+        let glow = match index {
+            0 => EARTH,
+            1 => ARCANE,
+            _ => FROST,
+        };
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);
         d.rect_outline(panel, if mine { glow[2] } else { glow[0] })
             .tag("panel", index);
@@ -1768,7 +1819,7 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
             d.rect_outline(under, BONE).tag("codex_lit", 0);
         }
     } else if chapters::choosing(world) && picks::card_ready(world) {
-        if let Some(index) = chapters::panel_at(pointer) {
+        if let Some(index) = chapters::panel_at(pointer).filter(|&index| chapters::offers(world, index)) {
             let panel = chapters::CARD[index];
             d.rect_outline(panel, BONE).tag("panel_lit", index as u32);
             let inner = Rect::new(panel.x + 1.0, panel.y + 1.0, panel.w - 2.0, panel.h - 2.0);

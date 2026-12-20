@@ -1036,6 +1036,13 @@ dungeon = 4
 square_ambient = "#3a3a5c"
 palace_ambient = "#4a3e5e"
 dungeon_ambient = "#221e32"
+# Chapter III (2026-12-20): one map for now, the crossing, to try high
+# ground on: its bridge and its hill stand a level up. It holds 5 waves, then
+# the lich's on the bridge, and its dawn ends the run, as the dungeon's does.
+# Its rules are the crypt's: the ultimates from its first breather and two
+# hearts more. `crossing = 0`: no Chapter III on the card.
+crossing = 5
+crossing_ambient = "#4e4660"
 # A new run opens with a card of the two chapters over the farm, holding its
 # lead-in this many steps at most for the votes (0: no card, Chapter I).
 choose = 1800

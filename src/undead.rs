@@ -57,6 +57,9 @@ pub struct Arrow {
     pub pos: Vec2,
     pub vel: Vec2,
     pub age: u32,
+    /// The highest level it reaches: the archer's (`heights`).
+    #[serde(default)]
+    pub up: u8,
 }
 
 /// The most clouds of gas on the map and arrows in the air: past them the
@@ -184,10 +187,13 @@ pub fn bow_of(zombie: &Zombie) -> Vec2 {
 /// with nothing solid between.
 pub fn in_range(world: &World, zombie: &Zombie) -> bool {
     let range = world.tuning.zombie.bow.range;
-    let from = zombie.body.center();
+    let (from, feet) = (zombie.body.center(), zombie.feet());
+    let high = crate::heights::under(&world.map, feet).high > 0;
     world.up().any(|(_, wizard)| {
         let at = wizard.center();
-        at.distance(from) <= range && zombies::open_between(&world.map, from, at)
+        at.distance(from) <= range
+            && (high || zombies::open_between(&world.map, from, at))
+            && crate::heights::shot_between(&world.map, feet, from, at, wizard.feet())
     })
 }
 
@@ -234,11 +240,13 @@ fn draw_bows(world: &mut World, events: &mut Vec<Event>) {
                 continue;
             }
             let id = world.ids.next_id();
+            let up = crate::heights::under(&world.map, zombie.feet()).high;
             world.arrows.push(Arrow {
                 id,
                 pos: bow,
                 vel: way * tuning.speed,
                 age: 0,
+                up,
             });
             events.push(Event::Loosed);
             continue;
@@ -248,12 +256,19 @@ fn draw_bows(world: &mut World, events: &mut Vec<Event>) {
             zombie.spit -= 1;
             continue;
         }
+        let feet = world.zombies[index].feet();
+        let high = crate::heights::under(&world.map, feet).high > 0;
         let nearest = world
             .up()
-            .map(|(seat, wizard)| (seat, wizard.center()))
-            .filter(|(_, at)| {
-                at.distance(from) <= tuning.range && zombies::open_between(&world.map, from, *at)
+            .map(|(seat, wizard)| (seat, wizard.center(), wizard.feet()))
+            .filter(|(_, at, target)| {
+                // From high ground it looses down over the edge; from below
+                // it draws on no wizard a level up (`heights`).
+                at.distance(from) <= tuning.range
+                    && (high || zombies::open_between(&world.map, from, *at))
+                    && crate::heights::shot_between(&world.map, feet, from, *at, *target)
             })
+            .map(|(seat, at, _)| (seat, at))
             .min_by(|a, b| a.1.distance(from).total_cmp(&b.1.distance(from)));
         let Some((seat, _)) = nearest else {
             continue;
@@ -277,16 +292,15 @@ fn fly_arrows(world: &mut World, events: &mut Vec<Event>) {
         if arrow.age >= life {
             return false;
         }
-        let wall = match world.map.cell_at(arrow.pos) {
-            Some(cell) => world.map.is_solid(cell),
-            None => true,
-        };
-        if wall {
+        if crate::heights::thrown_stops(&world.map, arrow.pos, arrow.up) {
             return false;
         }
         let struck = world
             .up()
             .filter(|(_, wizard)| !wizard.guarded())
+            .filter(|(_, wizard)| {
+                crate::heights::reaches(arrow.up, crate::heights::under(&world.map, wizard.feet()))
+            })
             .find(|(_, wizard)| wizard.center().distance(arrow.pos) < ARROW_REACH)
             .map(|(seat, _)| seat);
         match struck {

@@ -126,7 +126,8 @@ fn a_new_run_opens_with_the_card_and_holds_the_farm_s_lead_in() {
     assert_eq!(world.chapter, chapters::FARM);
     let mut list = DrawList::new();
     world.draw(&mut list);
-    assert_eq!(list.tagged("panel").count(), 4, "two panels, each filled and outlined");
+    // Three since Chapter III (2026-12-20).
+    assert_eq!(list.tagged("panel").count(), 6, "three panels, each filled and outlined");
     // With no vote by its end, the run is Chapter I, and wave 1 comes.
     let left = world.tuning.chapters.choose;
     let events = run(&mut world, left + first + 2, inputs(1, Input::NONE));
@@ -191,8 +192,10 @@ fn a_tuning_without_chapter_two_or_with_choose_0_has_no_card() {
     let mut world = World::new(1, Tuning::default().chapter_one());
     run(&mut world, 2, inputs(1, Input::NONE));
     assert!(!chapters::choosing(&world));
+    // With neither Chapter II nor Chapter III (2026-12-20) to offer.
     let mut tuning = Tuning::default();
     tuning.chapters.square = 0;
+    tuning.chapters.crossing = 0;
     let mut world = World::new(1, tuning);
     run(&mut world, 2, inputs(1, Input::NONE));
     assert!(!chapters::choosing(&world));

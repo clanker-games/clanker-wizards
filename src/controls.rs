@@ -47,6 +47,9 @@ pub const ACTIONS: &[Action] = &[
         .pad(Bind::PadNorth)
         .menu(),
     Action::new("reticle", "Reticle").menu(),
+    Action::new("ready", "Ready up")
+        .key(Bind::R)
+        .pad(Bind::PadEast),
 ];
 
 /// The ultimate: Q or the middle mouse button, a pad's right shoulder.
@@ -64,12 +67,19 @@ pub const CODEX: Act = Act::of(ACTIONS, "codex");
 /// The next of the three reticles: from the menu Esc opens.
 pub const RETICLE: Act = Act::of(ACTIONS, "reticle");
 
+/// Ready up between waves (playtest, 2026-12-20): R, a pad's B. Once every
+/// wizard in play has, the next wave comes at once.
+pub const READY: Act = Act::of(ACTIONS, "ready");
+
 /// Each slot's button as a mark, which the window names for the device in
 /// hand: `LMB` or `RT`, and so on.
 pub const MARKS: [&str; crate::SLOTS] = ["{slot_1}", "{slot_2}", buttons::A, "{slot_4}"];
 
 /// The ultimate's button as a mark.
 pub const ULT_MARK: &str = "{ult}";
+
+/// The ready button as a mark.
+pub const READY_MARK: &str = "{ready}";
 
 /// The codex's button as a mark.
 pub const CODEX_MARK: &str = "{codex}";

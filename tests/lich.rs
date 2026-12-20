@@ -128,12 +128,14 @@ fn a_hex_fades_at_a_wall_and_at_the_end_of_its_flight() {
         pos: at,
         vel: vec2(0.0, 200.0),
         age: 0,
+        up: 0,
     });
     world.hexes.push(Hex {
         id: 90_001,
         pos: at,
         vel: Vec2::ZERO,
         age: world.tuning.zombie.cast.hex_life - 2,
+        up: 0,
     });
     let index = lich_index(&world);
     world.zombies[index].spit = 10_000;
@@ -298,6 +300,7 @@ fn a_hex_s_core_is_drawn_over_the_glow_with_a_dark_rim() {
         pos: at,
         vel: vec2(0.0, 60.0),
         age: 0,
+        up: 0,
     });
     let mut list = DrawList::new();
     world.draw(&mut list);

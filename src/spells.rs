@@ -367,6 +367,9 @@ pub struct Bolt {
     /// from a hand over a wall's art. Set as it leaves the hand.
     #[serde(default)]
     pub low: bool,
+    /// The highest level it reaches: the one it was cast from (`heights`).
+    #[serde(default)]
+    pub up: u8,
 }
 
 /// A lobbed spell, a frost orb or a fire pot, thrown from a wizard's hand to land on `to`; `from` is the
@@ -391,6 +394,9 @@ pub struct Orb {
     pub burn: u32,
     /// What it leaves where it lands, put there when it does.
     pub leaves: Option<Patch>,
+    /// The highest level it reaches: the one it was thrown from.
+    #[serde(default)]
+    pub up: u8,
 }
 
 impl Orb {
@@ -516,6 +522,10 @@ pub struct Patch {
     pub big: f32,
     #[serde(default)]
     pub struck: Vec<u32>,
+    /// The highest level it reaches: no higher than where it was cast from,
+    /// nor than the ground it lies on (`heights::up_on`).
+    #[serde(default)]
+    pub up: u8,
 }
 
 impl Patch {
@@ -544,6 +554,7 @@ impl Patch {
             stun: 0,
             big: 1.0,
             struck: Vec::new(),
+            up: 0,
         }
     }
 
@@ -583,6 +594,9 @@ pub struct Spikes {
     pub big: f32,
     /// The zombies it has struck.
     pub struck: Vec<u32>,
+    /// The highest level it reaches: the one it was cast from.
+    #[serde(default)]
+    pub up: u8,
 }
 
 impl Spikes {
@@ -621,11 +635,13 @@ pub fn in_breath(center: Vec2, way: Vec2, range: f32, cos: f32, at: Vec2) -> boo
 }
 
 /// Whether nothing solid stands between `from` and `to`, looked at every few
-/// pixels: a breath does not go through a wall.
+/// pixels: a breath does not go through a wall, nor up onto high ground from
+/// below it.
 pub fn clear(world: &World, from: Vec2, to: Vec2) -> bool {
+    let up = crate::heights::up_from(&world.map, from);
     let way = to - from;
     let looks = (way.length() / 3.0).ceil().max(1.0) as u32;
-    (1..looks).all(|look| !in_wall(world, from + way * (look as f32 / looks as f32)))
+    (1..looks).all(|look| !in_wall(world, from + way * (look as f32 / looks as f32), up))
 }
 
 /// The dust where a spike breaks out of the ground, drawn on it.
@@ -867,6 +883,8 @@ struct Lobbed {
 /// is now and the slot's ranks.
 fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
     let by = seat as u32;
+    // The highest level what this cast reaches: where its wizard stands.
+    let up = crate::heights::up_of(world, seat);
     let tuned = &world.tuning;
     let spells = &tuned.spells;
     let count = 1 + slot.more(tuned, Upgrade::Twin);
@@ -1049,6 +1067,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                     push,
                     pull: tuning.pull,
                     pull_reach: reach * (1.0 + pull),
+                    up,
                     ..Patch::new(Spell::Nova, by, reach)
                 };
                 let tick = world.tick;
@@ -1062,7 +1081,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 wizard.dodge = wizard.dodge.max(tuning.pull_guard);
                 return true;
             }
-            nova_throw(world, center, reach, damage, push, by);
+            nova_throw(world, center, reach, damage, push, by, up);
             true
         }
         Spell::Blink => {
@@ -1098,9 +1117,11 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 ..Blast::at(BlastKind::Blink, from, 0.0)
             });
             world.blasts.push(Blast::at(BlastKind::Arcane, to, reach));
+            // Its burst reaches from where it lands.
+            let up = crate::heights::up_of(world, seat);
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - to;
-                if away.length() > reach {
+                if away.length() > reach || !crate::heights::reaches_zombie(world, up, index) {
                     continue;
                 }
                 world.zombies[index].knock = outward(away) * push;
@@ -1207,7 +1228,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             let from = wizard.center();
             // From the wizard's feet as far as its reach or the first wall.
             let mut length = 0.0;
-            while length < reach && !in_wall(world, from + way * (length + SPIKE_STEP)) {
+            let up = crate::heights::up_of(world, seat);
+            while length < reach && !in_wall(world, from + way * (length + SPIKE_STEP), up) {
                 length += SPIKE_STEP;
             }
             let spikes = Spikes {
@@ -1224,6 +1246,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 stun,
                 big,
                 struck: Vec::new(),
+                up,
             };
             world.spikes.push(spikes);
             true
@@ -1243,7 +1266,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             }
             for index in 0..world.zombies.len() {
                 let at = world.zombies[index].body.center();
-                if world.zombies[index].health == 0 || !in_breath(center, way, range, cos, at) {
+                if world.zombies[index].health == 0
+                    || !in_breath(center, way, range, cos, at)
+                    || !crate::heights::reaches_zombie(world, up, index)
+                {
                     continue;
                 }
                 if !clear(world, center, at) {
@@ -1304,7 +1330,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 .push(Blast::at(BlastKind::Frost, center, tuning.reach));
             for index in 0..world.zombies.len() {
                 let zombie = &world.zombies[index];
-                if zombie.health == 0 || zombie.body.center().distance(center) > tuning.reach {
+                if zombie.health == 0
+                    || zombie.body.center().distance(center) > tuning.reach
+                    || !crate::heights::reaches_zombie(world, up, index)
+                {
                     continue;
                 }
                 zombies::freeze(world, index, tuning.freeze, tuning.big);
@@ -1319,6 +1348,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                     damage: hail.0,
                     slow_steps: tuning.slow_steps.max(hail.1),
                     slow: tuning.slow,
+                    up,
                     ..Patch::new(Spell::Blizzard, by, tuning.reach)
                 };
                 world.patches.push(snow);
@@ -1341,6 +1371,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 damage: tuning.damage,
                 every: tuning.every.max(1),
                 strikes,
+                up: crate::heights::up_on(&world.map, up, at),
                 ..Patch::new(Spell::Tempest, by, tuning.reach)
             };
             world.patches.push(storm);
@@ -1369,6 +1400,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 push: tuning.push * push,
                 pull: tuning.pull * deep,
                 pull_reach: tuning.pull_reach * deep,
+                up: crate::heights::up_on(&world.map, up, at),
                 ..Patch::new(Spell::Rift, by, tuning.reach)
             };
             let tick = world.tick;
@@ -1394,6 +1426,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 damage: (tuning.damage as f32 * upheaval).round() as u32,
                 stun: (tuning.stun as f32 * upheaval).round() as u32,
                 big: tuning.big,
+                up,
                 ..Patch::new(Spell::Quake, by, tuning.reach * far)
             };
             world.patches.push(quake);
@@ -1421,6 +1454,7 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
                 push: slot.grown(tuned, Upgrade::Force, tuning.push),
                 strikes: 0,
                 struck_at: 0,
+                up,
                 ..Patch::new(Spell::Pot, by, 0.0)
             };
             let tick = world.tick;
@@ -1436,7 +1470,8 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
 
 /// A nova's throw from `center`: every zombie in `reach` is hurt by `damage`
 /// and thrown outward at `push`.
-fn nova_throw(world: &mut World, center: Vec2, reach: f32, damage: u32, push: f32, by: u32) {
+/// Only what it reaches from level `up` (`heights`).
+fn nova_throw(world: &mut World, center: Vec2, reach: f32, damage: u32, push: f32, by: u32, up: u8) {
     let tick = world.tick;
     world.bursts.push(Burst::new(NOVA_SPARKS, center, tick, by));
     world
@@ -1444,7 +1479,7 @@ fn nova_throw(world: &mut World, center: Vec2, reach: f32, damage: u32, push: f3
         .push(Blast::at(BlastKind::Arcane, center, reach));
     for index in 0..world.zombies.len() {
         let away = world.zombies[index].body.center() - center;
-        if away.length() > reach {
+        if away.length() > reach || !crate::heights::reaches_zombie(world, up, index) {
             continue;
         }
         world.zombies[index].knock = outward(away) * push;
@@ -1484,6 +1519,7 @@ fn fire(world: &mut World, seat: usize, fired: Fired, count: u32) -> bool {
     if world.bolts.len() >= MOST_BOLTS {
         return false;
     }
+    let up = crate::heights::up_of(world, seat);
     let wizard = &world.seats[seat].wizard;
     let (aim, center) = (wizard.aim(), wizard.center());
     for index in 0..count {
@@ -1511,6 +1547,7 @@ fn fire(world: &mut World, seat: usize, fired: Fired, count: u32) -> bool {
             splash: fired.splash,
             splash_reach: fired.splash_reach,
             low: false,
+            up,
         });
     }
     true
@@ -1523,6 +1560,7 @@ fn lob(world: &mut World, seat: usize, lobbed: Lobbed, count: u32) -> bool {
     if world.orbs.len() >= MOST_ORBS {
         return false;
     }
+    let up = crate::heights::up_of(world, seat);
     let wizard = &world.seats[seat].wizard;
     let from = wizard.center();
     let at = wizard.aim_ground();
@@ -1558,6 +1596,7 @@ fn lob(world: &mut World, seat: usize, lobbed: Lobbed, count: u32) -> bool {
             slow: lobbed.slow,
             burn: lobbed.burn,
             leaves: lobbed.leaves.clone(),
+            up,
         });
     }
     true
@@ -1616,7 +1655,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             if patch.age % patch.every == 1 % patch.every {
                 for index in 0..world.zombies.len() {
                     let away = world.zombies[index].body.center() - patch.pos;
-                    if world.zombies[index].health > 0 && away.length() <= patch.reach {
+                    if world.zombies[index].health > 0
+                        && away.length() <= patch.reach
+                        && crate::heights::reaches_zombie(world, patch.up, index)
+                    {
                         let left = patch.life.saturating_sub(patch.age);
                         zombies::hold(world, index, (patch.every + 1).min(left + 1));
                     }
@@ -1629,24 +1671,30 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             // A nova draws in toward the edge of its throw, not onto the
             // wizard; a rift into its middle.
             let inner = if rift { RIFT_EYE } else { patch.reach * 0.5 };
-            for zombie in &mut world.zombies {
-                let away = zombie.body.center() - patch.pos;
+            for index in 0..world.zombies.len() {
+                let away = world.zombies[index].body.center() - patch.pos;
                 let distance = away.length();
-                if distance <= patch.pull_reach && distance > inner {
-                    zombie.knock = outward(away) * -patch.pull;
+                if distance <= patch.pull_reach
+                    && distance > inner
+                    && crate::heights::reaches_zombie(world, patch.up, index)
+                {
+                    world.zombies[index].knock = outward(away) * -patch.pull;
                 }
             }
             if rift && patch.tick > 0 && patch.age % patch.every == 0 {
                 for index in 0..world.zombies.len() {
                     let distance = world.zombies[index].body.center().distance(patch.pos);
-                    if world.zombies[index].health > 0 && distance <= patch.pull_reach {
+                    if world.zombies[index].health > 0
+                        && distance <= patch.pull_reach
+                        && crate::heights::reaches_zombie(world, patch.up, index)
+                    {
                         zombies::hurt(world, index, patch.tick, patch.by);
                     }
                 }
             }
             if patch.age >= patch.life {
                 let (pos, reach, damage, push) = (patch.pos, patch.reach, patch.damage, patch.push);
-                nova_throw(world, pos, reach, damage, push, patch.by);
+                nova_throw(world, pos, reach, damage, push, patch.by, patch.up);
                 if rift {
                     shake_near(world, pos, reach * 3.0);
                 }
@@ -1665,7 +1713,9 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             }
             for index in 0..world.zombies.len() {
                 let away = world.zombies[index].body.center() - patch.pos;
-                if away.length() > patch.reach {
+                if away.length() > patch.reach
+                    || !crate::heights::reaches_zombie(world, patch.up, index)
+                {
                     continue;
                 }
                 if patch.burn > 0 {
@@ -1707,15 +1757,16 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
     let lift = wall_lift(world, bolt);
     bolt.pos += bolt.vel * DT;
     bolt.age += 1;
-    let mut wall = in_wall(world, bolt.pos + lift);
-    if wall && let Some(along) = graze(world, before + lift, bolt.vel) {
+    let mut wall = in_wall(world, bolt.pos + lift, bolt.up);
+    if wall && let Some(along) = graze(world, before + lift, bolt.vel, bolt.up) {
         bolt.vel = along;
         bolt.pos = before + along * DT;
-        wall = in_wall(world, bolt.pos + lift);
+        wall = in_wall(world, bolt.pos + lift, bolt.up);
     }
     let struck = (0..world.zombies.len()).find(|&index| {
         let zombie = &world.zombies[index];
         zombie.health > 0
+            && crate::heights::reaches_zombie(world, bolt.up, index)
             && zombie.struck_at(bolt.pos)
             && !bolt.struck.contains(&zombie.id)
             && !crate::undead::faded(zombie, world.tick, &world.tuning.zombie.fade)
@@ -1759,7 +1810,7 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
         let here = world.zombies[index].body.center();
         for other in 0..world.zombies.len() {
             let near = world.zombies[other].body.center().distance(here) <= bolt.splash_reach;
-            if other != index && near {
+            if other != index && near && crate::heights::reaches_zombie(world, bolt.up, other) {
                 zombies::hurt(world, other, bolt.splash, bolt.by);
             }
         }
@@ -1776,7 +1827,13 @@ fn step_bolt(world: &mut World, bolt: &mut Bolt) -> bool {
         let next = world
             .zombies
             .iter()
-            .filter(|zombie| zombie.health > 0 && !bolt.struck.contains(&zombie.id))
+            .enumerate()
+            .filter(|(other, zombie)| {
+                zombie.health > 0
+                    && !bolt.struck.contains(&zombie.id)
+                    && crate::heights::reaches_zombie(world, bolt.up, *other)
+            })
+            .map(|(_, zombie)| zombie)
             .map(|zombie| (zombie.body.center(), zombie.body.center().distance(here)))
             .filter(|(_, distance)| *distance <= bolt.jump_reach)
             .min_by(|a, b| a.1.total_cmp(&b.1));
@@ -1824,7 +1881,10 @@ fn step_spikes(world: &mut World, spikes: &mut Spikes) {
     }
     for index in 0..world.zombies.len() {
         let zombie = &world.zombies[index];
-        if zombie.health == 0 || spikes.struck.contains(&zombie.id) {
+        if zombie.health == 0
+            || spikes.struck.contains(&zombie.id)
+            || !crate::heights::reaches_zombie(world, spikes.up, index)
+        {
             continue;
         }
         let to = zombie.body.center() - spikes.from;
@@ -1845,14 +1905,17 @@ fn step_spikes(world: &mut World, spikes: &mut Spikes) {
 /// rail and a post in its cell, so a bolt drawn over one read as bursting on
 /// nothing when it stopped there (playtest, 2026-12-15). A well too: one
 /// that met a well's top edge burst in the air above it (the same day).
-pub const LOW: [&str; 5] = ["fence", "trough", "well", "basin", "bars"];
+pub const LOW: [&str; 6] = ["fence", "trough", "well", "basin", "bars", "river"];
 
-/// Whether a spell at `pos` is in a wall, or off the map: a solid cell that
-/// is not one of the `LOW` things it goes over.
-fn in_wall(world: &World, pos: Vec2) -> bool {
+/// Whether a spell at `pos` that reaches level `up` is in a wall, or off the
+/// map: a solid cell that is not one of the `LOW` things it goes over, nor
+/// an edge of high ground it was cast over from above; or high ground it
+/// came at from below (`heights`).
+fn in_wall(world: &World, pos: Vec2, up: u8) -> bool {
     world.map.cell_at(pos).is_none_or(|cell| {
-        world.map.is_solid(cell)
-            && !world.map.kind(cell).is_some_and(|kind| LOW.contains(&kind))
+        let (kind, solid) = (world.map.kind(cell), world.map.is_solid(cell));
+        !(solid && kind.is_some_and(|kind| LOW.contains(&kind)))
+            && crate::heights::stops_spell(kind, solid, up)
     })
 }
 
@@ -1864,7 +1927,7 @@ fn in_wall(world: &World, pos: Vec2) -> bool {
 fn wall_lift(world: &World, bolt: &mut Bolt) -> Vec2 {
     let lift = vec2(0.0, -world.tuning.spells.wall_height);
     if bolt.age == 0 {
-        bolt.low = in_wall(world, bolt.pos + lift);
+        bolt.low = in_wall(world, bolt.pos + lift, bolt.up);
     }
     if bolt.low { vec2(0.0, 0.0) } else { lift }
 }
@@ -1872,11 +1935,11 @@ fn wall_lift(world: &World, bolt: &mut Bolt) -> Vec2 {
 /// The way a bolt at `from` flying `vel` goes on when its step runs it into
 /// a wall's face no steeper than `graze`: along the face, as fast. None
 /// when it meets the wall steeper than that, or at a corner, and bursts.
-fn graze(world: &World, from: Vec2, vel: Vec2) -> Option<Vec2> {
+fn graze(world: &World, from: Vec2, vel: Vec2, up: u8) -> Option<Vec2> {
     let (speed, slope) = (vel.length(), world.tuning.spells.graze);
     let step = vel * DT;
-    let across_x = in_wall(world, from + vec2(step.x, 0.0));
-    let across_y = in_wall(world, from + vec2(0.0, step.y));
+    let across_x = in_wall(world, from + vec2(step.x, 0.0), up);
+    let across_y = in_wall(world, from + vec2(0.0, step.y), up);
     match (across_x, across_y) {
         // A face along x, met flying into it along y; or one along y.
         (false, true) if vel.y.abs() <= vel.x.abs() * slope => {
@@ -1913,8 +1976,11 @@ pub fn ward_takes(world: &mut World, seat: usize, events: &mut Vec<Event>) -> bo
     world
         .blasts
         .push(Blast::at(BlastKind::Frost, center, ward.reach));
+    let up = crate::heights::up_of(world, seat);
     for index in 0..world.zombies.len() {
-        if world.zombies[index].body.center().distance(center) > ward.reach {
+        if world.zombies[index].body.center().distance(center) > ward.reach
+            || !crate::heights::reaches_zombie(world, up, index)
+        {
             continue;
         }
         if ward.slow_steps > 0 {
@@ -1941,7 +2007,9 @@ fn strike(world: &mut World, cloud: &mut Patch, events: &mut Vec<Event>) {
         .zombies
         .iter()
         .enumerate()
-        .filter(|(_, zombie)| zombie.health > 0)
+        .filter(|(index, zombie)| {
+            zombie.health > 0 && crate::heights::reaches_zombie(world, cloud.up, *index)
+        })
         .map(|(index, zombie)| (zombie.body.center().distance(cloud.pos), index))
         .filter(|(distance, _)| *distance <= cloud.reach)
         .collect();
@@ -1983,8 +2051,11 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
     };
     world.bursts.push(Burst::new(sparks, at, tick, orb.id));
     world.blasts.push(Blast::at(kind, at, orb.reach));
+    let up = crate::heights::up_on(&world.map, orb.up, at);
     for index in 0..world.zombies.len() {
-        if world.zombies[index].body.center().distance(at) <= orb.reach {
+        if world.zombies[index].body.center().distance(at) <= orb.reach
+            && crate::heights::reaches_zombie(world, up, index)
+        {
             if orb.slow_steps > 0 {
                 world.zombies[index].slow = orb.slow_steps;
                 world.zombies[index].slow_share = orb.slow;
@@ -2002,6 +2073,7 @@ fn land(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
         world.patches.push(Patch {
             id: world.ids.next_id(),
             pos: at,
+            up,
             ..patch.clone()
         });
     }
@@ -2023,9 +2095,13 @@ fn meteor_lands(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
     world.blasts.push(Blast::at(BlastKind::Pot, at, orb.reach));
     world.blasts.push(Blast::at(BlastKind::Fire, at, orb.reach * 1.5));
     let push = world.tuning.spells.meteor.push;
+    let up = crate::heights::up_on(&world.map, orb.up, at);
     for index in 0..world.zombies.len() {
         let away = world.zombies[index].body.center() - at;
-        if world.zombies[index].health == 0 || away.length() > orb.reach {
+        if world.zombies[index].health == 0
+            || away.length() > orb.reach
+            || !crate::heights::reaches_zombie(world, up, index)
+        {
             continue;
         }
         world.zombies[index].knock = outward(away) * push;
@@ -2038,6 +2114,7 @@ fn meteor_lands(world: &mut World, orb: &Orb, events: &mut Vec<Event>) {
         world.patches.push(Patch {
             id: world.ids.next_id(),
             pos: at,
+            up,
             ..patch.clone()
         });
     }
@@ -2093,7 +2170,9 @@ fn storm_strike(world: &mut World, storm: &mut Patch, events: &mut Vec<Event>) {
     let mut under: Vec<usize> = (0..world.zombies.len())
         .filter(|&index| {
             let zombie = &world.zombies[index];
-            zombie.health > 0 && zombie.body.center().distance(storm.pos) <= storm.reach
+            zombie.health > 0
+                && zombie.body.center().distance(storm.pos) <= storm.reach
+                && crate::heights::reaches_zombie(world, storm.up, index)
         })
         .collect();
     for _ in 0..storm.strikes.max(1) {
@@ -2141,7 +2220,7 @@ fn quake_ring(world: &mut World, quake: &mut Patch) {
         for point in 0..QUAKE_DUST {
             let turn = point as f32 * std::f32::consts::TAU / QUAKE_DUST as f32;
             let at = quake.pos + turned(vec2(front, 0.0), turn);
-            if !in_wall(world, at) {
+            if !in_wall(world, at, quake.up) {
                 let seed = quake.id.wrapping_add(quake.age * 16 + point);
                 world.bursts.push(Burst::new(SPIKE_DUST, at, tick, seed));
             }
@@ -2152,6 +2231,7 @@ fn quake_ring(world: &mut World, quake: &mut Patch) {
         if zombie.health == 0
             || quake.struck.contains(&zombie.id)
             || zombie.body.center().distance(quake.pos) > front
+            || !crate::heights::reaches_zombie(world, quake.up, index)
         {
             continue;
         }
