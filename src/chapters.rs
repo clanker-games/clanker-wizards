@@ -12,7 +12,12 @@
 //! with the same undead. A new run opens on the farm with a card of the two;
 //! the team's vote decides, and Chapter II loads the square in the farm's
 //! place (`choose_step`). "Chapter" in the code is one section's map, as it
-//! was; the owner's two chapters are "campaigns" here.
+//! was; the owner's chapters are "campaigns" here.
+//!
+//! Chapter III (2026-12-20, asked by the owner) is one map for now, the
+//! crossing: a bridge over a river and a small hill, to try high ground on
+//! (`heights`). It plays by the crypt's rules: its waves, then the lich's
+//! wave on the bridge, and its dawn ends the run.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -28,7 +33,7 @@ pub struct Chapter {
 }
 
 /// The chapters, in the order a run plays them.
-pub const CHAPTERS: [Chapter; 10] = [
+pub const CHAPTERS: [Chapter; 11] = [
     Chapter {
         name: "THE FARM",
         map: "farm",
@@ -80,6 +85,12 @@ pub const CHAPTERS: [Chapter; 10] = [
         map: "dungeon",
         way: "THE DAWN",
     },
+    // Chapter III (2026-12-20).
+    Chapter {
+        name: "THE CROSSING",
+        map: "crossing",
+        way: "THE DAWN",
+    },
 ];
 
 /// The chapters by their place in the run.
@@ -94,14 +105,21 @@ pub const BARROW: u32 = 6;
 pub const SQUARE: u32 = 7;
 pub const PALACE: u32 = 8;
 pub const DUNGEON: u32 = 9;
+/// Chapter III: the crossing, its one map so far.
+pub const CROSSING: u32 = 10;
 
-/// The first chapter of each campaign: Chapter I opens on the farm and
-/// Chapter II on the square.
-pub const FIRSTS: [u32; 2] = [FARM, SQUARE];
+/// The first chapter of each campaign: Chapter I opens on the farm,
+/// Chapter II on the square and Chapter III at the crossing.
+pub const FIRSTS: [u32; 3] = [FARM, SQUARE, CROSSING];
 
-/// The campaign `chapter` is in: 0 for Chapter I, 1 for Chapter II.
+/// The campaign `chapter` is in: 0 for Chapter I, 1 for Chapter II, 2 for
+/// Chapter III.
 pub fn campaign_of(chapter: u32) -> u32 {
-    u32::from(chapter >= SQUARE)
+    if chapter >= CROSSING {
+        2
+    } else {
+        u32::from(chapter >= SQUARE)
+    }
 }
 
 /// The first chapter of the campaign `chapter` is in.
@@ -113,12 +131,14 @@ pub fn first_of(chapter: u32) -> u32 {
 /// the farm (its last wave held, the card of ultimates), the palace the town
 /// (its last wave the butcher's, which deals the masteries) and the dungeon
 /// the crypt (the two hearts more, the lich's wave and the dawn). Every
-/// chapter of Chapter I is its own.
+/// chapter of Chapter I is its own. Chapter III's crossing, its first and
+/// last map at once, is the crypt too: the ultimates from its first
+/// breather, the two hearts more, and the lich's wave and the dawn.
 pub fn role(chapter: u32) -> u32 {
     match chapter {
         SQUARE => FARM,
         PALACE => TOWN,
-        DUNGEON => CRYPT,
+        DUNGEON | CROSSING => CRYPT,
         other => other,
     }
 }
@@ -136,7 +156,7 @@ pub fn in_act_two(world: &World) -> bool {
 /// Whether `chapter` ends in a boss whose fall is the end of an act, so its
 /// way on never opens of itself: the crypt's lich and the barrow's king.
 pub fn ends_an_act(chapter: u32) -> bool {
-    chapter == CRYPT || chapter == BARROW || chapter == DUNGEON
+    chapter == CRYPT || chapter == BARROW || chapter == DUNGEON || chapter == CROSSING
 }
 
 /// How many waves each chapter holds before the way on opens (0: it never
@@ -193,6 +213,13 @@ pub struct ChaptersTuning {
     pub palace_ambient: Color,
     #[serde(default = "dark")]
     pub dungeon_ambient: Color,
+    /// Chapter III (2026-12-20): the waves the crossing holds before the
+    /// lich's, and its dusk. None in a tuning from before it, and the card
+    /// offers no Chapter III.
+    #[serde(default)]
+    pub crossing: u32,
+    #[serde(default = "dusk")]
+    pub crossing_ambient: Color,
     /// The steps the card of the two campaigns waits for a new run's votes
     /// before the farm's lead-in goes on with the votes there are (0: no
     /// card, and every run is Chapter I).
@@ -233,6 +260,7 @@ impl ChaptersTuning {
             7 => self.square,
             8 => self.palace,
             9 => self.dungeon,
+            10 => self.crossing,
             _ => 0,
         }
     }
@@ -253,6 +281,7 @@ pub fn ambient(world: &World) -> Color {
         6 => world.tuning.chapters.barrow_ambient,
         SQUARE => world.tuning.chapters.square_ambient,
         PALACE => world.tuning.chapters.palace_ambient,
+        CROSSING => world.tuning.chapters.crossing_ambient,
         _ => world.tuning.chapters.dungeon_ambient,
     };
     // The barrow king at bay brings the barrow's dark down.
@@ -395,18 +424,20 @@ pub fn load(world: &mut World) {
     world.blasts.clear();
 }
 
-/// The two campaigns on a new run's card: their names, what they are called
+/// The campaigns on a new run's card: their names, what they are called
 /// and the chapters they hold.
-pub const CAMPAIGNS: [(&str, &str, [&str; 2]); 2] = [
-    ("CHAPTER I", "THE COUNTRY", ["FARM, TOWN, KEEP,", "CRYPT AND ON"]),
-    ("CHAPTER II", "THE CITY", ["SQUARE, PALACE,", "DUNGEON"]),
+pub const CAMPAIGNS: [(&str, &str, [&str; 2]); 3] = [
+    ("CHAPTER I", "THE COUNTRY", ["FARM TO", "CRYPT AND ON"]),
+    ("CHAPTER II", "THE CITY", ["SQUARE TO", "DUNGEON"]),
+    ("CHAPTER III", "THE CROSSING", ["ONE MAP:", "HIGH GROUND"]),
 ];
 
-/// The card's two panels, side by side in the middle of the screen, each
-/// wide enough for a line of seventeen letters.
-pub const CARD: [Rect; 2] = [
-    Rect::new(20.0, 42.0, 138.0, 76.0),
-    Rect::new(162.0, 42.0, 138.0, 76.0),
+/// The card's three panels, side by side in the middle of the screen, each
+/// wide enough for a line of twelve letters.
+pub const CARD: [Rect; 3] = [
+    Rect::new(8.0, 42.0, 100.0, 76.0),
+    Rect::new(110.0, 42.0, 100.0, 76.0),
+    Rect::new(212.0, 42.0, 100.0, 76.0),
 ];
 
 /// Whether the tuning has Chapter II to offer.
@@ -414,12 +445,28 @@ pub fn offers_two(world: &World) -> bool {
     world.tuning.chapters.square > 0
 }
 
+/// Whether the tuning has Chapter III to offer.
+pub fn offers_three(world: &World) -> bool {
+    world.tuning.chapters.crossing > 0
+}
+
+/// Whether the card offers campaign `campaign`: Chapter I always, the
+/// others when the tuning has them.
+pub fn offers(world: &World, campaign: usize) -> bool {
+    match campaign {
+        0 => true,
+        1 => offers_two(world),
+        2 => offers_three(world),
+        _ => false,
+    }
+}
+
 /// Whether a new run's card of the two campaigns is up: the farm's first
 /// lead-in, before anyone has voted it through, with Chapter II in the
 /// tuning and `[chapters] choose` more than 0.
 pub fn choosing(world: &World) -> bool {
     world.tuning.chapters.choose > 0
-        && offers_two(world)
+        && (offers_two(world) || offers_three(world))
         && !world.waves.chosen
         && world.waves.phase == Phase::Lead
         && world.chapter == FARM
@@ -449,7 +496,10 @@ pub fn choose_step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Ev
             }
             let prev = world.prev[seat];
             let click = crate::controls::clicks(input) && !crate::controls::clicks(&prev);
-            if let Some(panel) = panel_at(input.pointer).filter(|_| click) {
+            if let Some(panel) = panel_at(input.pointer)
+                .filter(|_| click)
+                .filter(|&panel| offers(world, panel))
+            {
                 world.waves.votes[seat] = Some(panel as u8);
                 // The press that voted casts nothing, even once the card is
                 // gone: its buttons are not read till they are let go.
@@ -471,21 +521,23 @@ pub fn choose_step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Ev
 }
 
 /// The campaign the votes of `seats` choose: the most votes, a tie the
-/// lowest voter's, none Chapter I.
+/// lowest voter's among the tied, none Chapter I.
 pub fn tally(world: &World, seats: &[usize]) -> u32 {
-    let mut count = [0u32; 2];
-    let mut first = None;
+    let last = CAMPAIGNS.len() - 1;
+    let mut count = [0u32; CAMPAIGNS.len()];
+    let mut order = Vec::new();
     for &seat in seats {
         if let Some(vote) = world.waves.votes[seat] {
-            count[usize::from(vote.min(1))] += 1;
-            first.get_or_insert(u32::from(vote.min(1)));
+            let vote = usize::from(vote).min(last);
+            count[vote] += 1;
+            order.push(vote);
         }
     }
-    match count[1].cmp(&count[0]) {
-        std::cmp::Ordering::Greater => 1,
-        std::cmp::Ordering::Less => 0,
-        std::cmp::Ordering::Equal => first.unwrap_or(0),
-    }
+    let most = count.iter().copied().max().unwrap_or(0);
+    order
+        .into_iter()
+        .find(|&vote| count[vote] == most)
+        .map_or(0, |vote| vote as u32)
 }
 
 /// The card goes: the run plays `campaign`, from its first chapter's

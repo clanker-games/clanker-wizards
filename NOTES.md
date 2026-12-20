@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- High ground: some maps now have a second level, a hill or a bridge. From up there your spells reach the ground below; from below they can't reach anything up there, and burst on the cliff or the bridge's wall. The dead play by the same rule: bile and arrows don't reach up, and nothing bites you from another level. Ramps and slopes are the ways up, for you and for them.
+- Chapter III: a third choice on the new run's card, one map for now, the crossing. A river too deep to wade, a stone bridge over it, a shallow ford, and a small hill to hold. Five waves, then the lich rises on the bridge.
+
 ## Interface
 
 ## Fixes

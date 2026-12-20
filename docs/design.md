@@ -746,6 +746,71 @@ first: one bot reaches the dawn 2 of 12, two 4, three 8 and four 11.
 With the stand-ins it was 0, 1, 5 and 7 of 8. The engine needed nothing
 new.
 
+## High ground and Chapter III (2026-12-20, built)
+
+Asked by the owner 2026-12-20: "add a second layer of elevation to some
+maps. You can shoot at enemies at lower or same elevation, but not those
+one elevation up." And a Chapter III of one map for now, "maybe like a
+bridge over water and a small hill", to try it out.
+
+**Levels.** A map's cells are ground (level 0) or high ground (level 1),
+read from their kind (`heights.rs`): `hill` and `deck` are high, `slope`
+and `ramp` are the ways between and count as both, and `cliff` and
+`parapet` are the edges, solid, so a body comes up and down only by a
+ramp. Nothing about levels is kept in the state; a map with none of these
+kinds plays as it did. A body's level is the cell its feet stand in.
+
+**The rule.** What a wizard casts reaches what stands on its level or
+below, never a level up: from the hill or the bridge every spell reaches
+the ground below, and from the ground none reaches up. It holds for every
+spell and ultimate, by the level the caster stood on as it cast:
+- A bolt from below bursts on a cliff or a parapet, and on high ground it
+  flies up a ramp onto; one from above flies down over them, as over a
+  fence.
+- What lands or lies on the ground (an orb, a pot's fire, chains, ice, a
+  meteor, a tempest, a rift) reaches no higher than where it was thrown
+  from, and no higher than the ground it lands on: thrown up onto the hill
+  from below it lands and hurts nothing there; thrown down from the hill it
+  hurts what stands where it lands, and not the hill's edge round it.
+- A blast round the wizard (the nova, the blizzard, the quake, holy
+  ground, a ward's shatter, blink's burst where it lands) reaches what
+  stands on its level and below.
+- Spells that help wizards (haste, ward) reach teammates on any level.
+
+The undead are held to it too, the agent's defaults: a spitter's bile, a
+bone archer's arrow and the lich's hexes reach no wizard a level up, and a
+spitter or an archer does not aim at one; from high ground they reach down
+over the edge. A bite, and a lunge's bite, reach only a wizard on the
+biter's own level (a ramp meets both). The undead climb by the ramps, as
+the wizards do, by the same paths they find round walls.
+
+**How heights read.** The hill's top is a lighter grass, its edge a rim of
+grey rock lit along the top-left, and its south side a cliff face of rock
+over a dark foot; it casts a shadow onto the ground below. The bridge's
+deck is dressed stone between two parapets, with its ramps at each end,
+and casts its shadow onto the river.
+
+**Chapter III, the crossing.** The card at a new run's start has a third
+panel, CHAPTER III, THE CROSSING. One map, at dusk: a river too deep to
+wade (solid to bodies, open to spells and anything thrown) runs across the
+middle under a stone bridge, four cells wide, a level up; a ford of
+shallows in the west can be waded slowly, as the fen's water. On the south
+bank east of the bridge stands a small hill, a level up, one slope up its
+west side toward the bridge. The team starts on the road south of the
+bridge; the dead come from the woods to the north (three gates) and by a
+lane from the south-west. It plays by the crypt's rules (`chapters::role`):
+its first breather deals the ultimates, every wizard has two hearts more,
+it holds 5 waves (`[chapters] crossing`), then the lich rises in the middle
+of the bridge and its fall is the dawn and the end of the run, as the
+dungeon's is. The lich is the agent's stand-in: on the bridge it reaches
+everything, and only a wizard on the bridge or the hill reaches it.
+
+Bots (8 seeds a row): one wizard reaches the dawn 4 of 8, two 8, three 8,
+four 6; none stuck; a wizard stands on high ground about 80 to 145 seconds
+of a run. The bots were taught to aim past what they cannot reach, not to
+shy from undead on another level, and to go up after the nearest out of
+reach when nothing else is near; they hold the bridge's south end.
+
 ## The second playtest (2026-12-16, built)
 
 What the owner asked after playing through the second act, and what was
@@ -864,3 +929,12 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Are Chapter II's bosses' numbers right | as built and seen only by bots: two reach the dawn 4 of 12, four 11 of 12; not yet played by a person |
 | How a run picks Chapter II | a card at a new run's start, voted on; ties to the lowest seat that voted; 30 s and no votes is Chapter I |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |
+| Do the undead keep to the high-ground rule | yes (the agent's default, 2026-12-20): bile, arrows and hexes reach no wizard a level up and are not aimed at one; from up high they reach down; a bite reaches only its own level |
+| Do blasts round a wizard (the nova, the blizzard, the quake) keep to it | yes, by the caster's level: they reach down off the hill's edge, not up it |
+| What lies on the ground (fire, ice, chains, a rift) thrown down from the hill | reaches only the ground it lies on, not the hill's edge in its reach |
+| Does a ramp count as high ground | as both: from a ramp a wizard reaches up, and from below it is reached |
+| Does the bridge count as high ground over the river | yes, its deck is a level up; the river is deep and stops bodies but no spell |
+| Can the undead climb | yes, by the ramps and the slope only; the cliff and the parapets stop them |
+| Chapter III's end | five waves, then the lich on the bridge as a stand-in boss; its dawn ends the run |
+| Is Chapter III's crossing too easy | bots reach its dawn 4, 8, 8 and 6 of 8 for one to four; its waves are the run's first five, with no picks banked |
+| Should a spell thrown up at the hill burst on the cliff's face rather than land on top | it lands and hurts nothing up there, as built |

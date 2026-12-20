@@ -134,6 +134,7 @@ fn an_arrow_falls_at_a_wall_and_an_archer_draws_on_none_it_cannot_see() {
         pos: from,
         vel: vec2(bow.speed, 0.0),
         age: 0,
+        up: 0,
     });
     let events = run(&mut world, 30, inputs(1, Input::NONE));
     assert_eq!(hurts(&events), 0);

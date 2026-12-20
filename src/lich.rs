@@ -48,6 +48,9 @@ pub struct Hex {
     pub pos: Vec2,
     pub vel: Vec2,
     pub age: u32,
+    /// The highest level it reaches: the lich's (`heights`).
+    #[serde(default)]
+    pub up: u8,
 }
 
 /// The most hexes in the air: casts past it are lost.
@@ -169,6 +172,7 @@ fn cast(world: &mut World, index: usize, events: &mut Vec<Event>) {
         return;
     }
     let from = staff_tip(zombie);
+    let up = crate::heights::under(&world.map, zombie.feet()).high;
     let nearest = world
         .up()
         .map(|(_, wizard)| wizard.center())
@@ -214,6 +218,7 @@ fn cast(world: &mut World, index: usize, events: &mut Vec<Event>) {
             pos: from,
             vel: way * tuning.hex_speed,
             age: 0,
+            up,
         });
     }
     events.push(Event::Hexed);
@@ -272,16 +277,15 @@ fn fly(world: &mut World, events: &mut Vec<Event>) {
         if hex.age >= life {
             return false;
         }
-        let wall = match world.map.cell_at(hex.pos) {
-            Some(cell) => world.map.is_solid(cell),
-            None => true,
-        };
-        if wall {
+        if crate::heights::thrown_stops(&world.map, hex.pos, hex.up) {
             return false;
         }
         let struck = world
             .up()
             .filter(|(_, wizard)| !wizard.guarded())
+            .filter(|(_, wizard)| {
+                crate::heights::reaches(hex.up, crate::heights::under(&world.map, wizard.feet()))
+            })
             .find(|(_, wizard)| wizard.center().distance(hex.pos) < HEX_REACH)
             .map(|(seat, _)| seat);
         match struck {
@@ -339,6 +343,7 @@ pub fn due(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     waves > 0
         && (world.chapter == crate::chapters::CRYPT
+            || world.chapter == crate::chapters::CROSSING
             || (world.chapter == crate::chapters::DUNGEON && !world.tuning.zombie.jail.on))
         && !world.waves.last
         && world.waves.wave.saturating_sub(world.waves.chapter_from) >= waves

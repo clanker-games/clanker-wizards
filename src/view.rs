@@ -1255,6 +1255,16 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 centered(d, 52.0, "HELD".to_string(), 2, BONE);
             }
             Phase::Lead if chapters::choosing(world) => {}
+            // Chapter III begins at the crossing: no gate shut behind.
+            Phase::Lead
+                if world.chapter == chapters::CROSSING
+                    && waves.wave == 0
+                    && waves.in_phase < 150 =>
+            {
+                centered(d, 40.0, chapters::CAMPAIGNS[2].0.to_string(), 1, DAWN);
+                centered(d, 52.0, chapters::chapter(world).name.to_string(), 2, BONE);
+                centered(d, 76.0, "TAKE THE HIGH GROUND".to_string(), 1, BONE);
+            }
             // Chapter II begins on the square: no gate shut behind.
             Phase::Lead
                 if world.chapter == chapters::SQUARE
@@ -1296,6 +1306,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 }
                 let on = waves.timer.div_ceil(60);
                 centered(d, 100.0, format!("ON TO THE FEN IN {on}"), 1, BONE);
+                tallies(world, 120.0, d);
+            }
+            // Chapter III's end, for now: the lich down on the bridge.
+            Phase::Dawn if world.chapter == chapters::CROSSING => {
+                centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
+                centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
+                centered(d, 76.0, format!("CHAPTER III DONE  {} WAVES HELD", waves.wave), 1, BONE);
+                let again = waves.timer.div_ceil(60);
+                centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);
                 tallies(world, 120.0, d);
             }
             // Chapter II's end: the dungeon's last boss down.
@@ -1555,9 +1574,9 @@ fn panel_line(d: &mut DrawList, panel: Rect, y: f32, text: &str, color: Color, i
         .tag("card_text", index);
 }
 
-/// A new run's card of the two campaigns: a panel each, its name, what it
-/// is called and its chapters, and a pip in each voter's robe; over it, who
-/// is still to vote.
+/// A new run's card of the campaigns: a panel each, its name, what it is
+/// called and its chapters, and a pip in each voter's robe; over it, who is
+/// still to vote. A campaign the tuning does not offer is not drawn.
 fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
     let waves = &world.waves;
     let voted = waves.votes[seat].is_some();
@@ -1578,9 +1597,16 @@ fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
         .zip(chapters::CARD)
         .enumerate()
     {
+        if !chapters::offers(world, index) {
+            continue;
+        }
         let index = index as u32;
         let mine = waves.votes[seat] == Some(index as u8);
-        let glow = if index == 0 { EARTH } else { ARCANE };
+        let glow = match index {
+            0 => EARTH,
+            1 => ARCANE,
+            _ => FROST,
+        };
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);
         d.rect_outline(panel, if mine { glow[2] } else { glow[0] })
             .tag("panel", index);
@@ -1768,7 +1794,7 @@ pub fn cursor(world: &World, seat: usize, pointer: Option<(i32, i32)>, d: &mut D
             d.rect_outline(under, BONE).tag("codex_lit", 0);
         }
     } else if chapters::choosing(world) && picks::card_ready(world) {
-        if let Some(index) = chapters::panel_at(pointer) {
+        if let Some(index) = chapters::panel_at(pointer).filter(|&index| chapters::offers(world, index)) {
             let panel = chapters::CARD[index];
             d.rect_outline(panel, BONE).tag("panel_lit", index as u32);
             let inner = Rect::new(panel.x + 1.0, panel.y + 1.0, panel.w - 2.0, panel.h - 2.0);

@@ -154,10 +154,24 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     let mut nearest: Option<(f32, Vec2)> = None;
     let mut target: Option<(f32, f32, Vec2)> = None;
     let mut away = Vec2::ZERO;
+    // High ground (Chapter III): what stands a level up it cannot hurt, and
+    // what stands on another level cannot bite it, so it aims past the one
+    // and does not shy from the other. The nearest it cannot reach it may
+    // go up to.
+    let up = wizards::heights::up_of(world, seat);
+    let mut out_of_reach: Option<(f32, Vec2)> = None;
     for zombie in &world.zombies {
         let at = vec2(zombie.body.x as f32 + 3.0, zombie.body.y as f32 + 2.0);
         let off = me - at;
         let far = off.length();
+        let level = wizards::heights::under(&world.map, zombie.feet());
+        if !wizards::heights::reaches(up, level) {
+            if out_of_reach.is_none_or(|(best, _)| far < best) {
+                out_of_reach = Some((far, zombie.feet()));
+            }
+            continue;
+        }
+        let biting = wizards::heights::level_with(&world.map, zombie.feet(), wizard.feet());
         if nearest.is_none_or(|(best, _)| far < best) {
             nearest = Some((far, at));
         }
@@ -179,7 +193,7 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         if target.is_none_or(|(best, _, _)| score < best) {
             target = Some((score, far, at));
         }
-        if far < 60.0 && far > 0.01 {
+        if far < 60.0 && far > 0.01 && biting {
             away += off / far * (60.0 - far) / 60.0;
         }
     }
@@ -277,6 +291,17 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         want = friend - me;
     } else if away.length() > 0.05 {
         want = away;
+    } else if let Some(goal) = out_of_reach
+        .filter(|_| target.is_none_or(|(_, far, _)| far > 110.0))
+        .and_then(|(_, at)| world.map.cell_at(at - vec2(0.0, 1.0)))
+    {
+        // Nothing in reach but what stands a level up: up the nearest way
+        // after it, as a player who sees the arrows go nowhere would.
+        let open = world.map.open_kinds();
+        let field = world.map.distance_field(&[goal], &open, Neighbors::Eight);
+        if let Some(next) = world.map.cell_at(me).and_then(|cell| field.step_from(cell)) {
+            want = world.map.cell_rect(next).center() + vec2(0.0, 2.0) - me;
+        }
     } else if count > 0.0 {
         let middle = friends / count;
         if me.distance(middle) > 40.0 {
@@ -467,6 +492,7 @@ fn hex_dodge(world: &World, me: Vec2) -> Option<Vec2> {
             pos,
             vel,
             age: 0,
+            up: 0,
         };
         let speed = hex.vel.length();
         if speed < 1.0 {
@@ -1277,4 +1303,96 @@ fn a_whole_chapter_two_of_four_bots_reaches_the_dawn_with_every_step_checked() {
     let run = engine::prelude::Run::<World>::new(1, tuning, script);
     let frame = goal_frame(&run, "the_dawn").expect("every step passes its check");
     assert!(frame.is_some(), "four bots did not reach Chapter II's dawn");
+}
+
+/// How a run of `seats` bots through Chapter III's crossing, seed `seed`,
+/// ended: the wave, whether the lich's dawn came, how many steps a wizard
+/// stood on high ground, and why it stuck if it did. With `shots`, a picture
+/// of seat 0's screen as the first wave comes, as the lich rises, and every
+/// `every` steps.
+fn through_chapter_three(seed: u64, seats: usize, shots: Option<&str>, every: u32) -> (u32, bool, u32, Option<String>) {
+    let mut world = World::new(seed, Tuning { start: "chapter_three".into(), ..tuned() });
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let (mut quiet, mut high) = (0, 0);
+    for step in 0..MOST_STEPS {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| if seat < seats { think(&world, seat, &mut bots[seat], true) } else { Input::AWAY })
+            .collect();
+        world.step_players(&inputs, &mut events);
+        if step == 0 {
+            hand_out_kit(&mut world, seats);
+        }
+        if let Err(problem) = world.check_invariants() {
+            return (world.waves.wave, false, high, Some(problem));
+        }
+        let moving = events.iter().any(|event| {
+            matches!(event, Event::ZombieDown { .. } | Event::Hurt { .. } | Event::Raised { .. })
+        }) || world.waves.came > 0 && world.waves.to_come > 0;
+        quiet = if moving { 0 } else { quiet + 1 };
+        let risen = events.iter().any(|event| matches!(event, Event::LichRose));
+        events.clear();
+        high += u32::from(world.up().any(|(seat, _)| wizards::heights::up_of(&world, seat) > 0));
+        if let Some(folder) = shots {
+            let first = world.waves.phase == Phase::Wave && world.waves.in_phase == 240 && world.waves.wave == 1;
+            if first || risen || every > 0 && step % every == every - 1 {
+                picture(&world, folder, &format!("chapter-three-bots-{seats}-seed-{seed}-step-{step:06}"));
+            }
+        }
+        if let Some(why) = stuck(&world, quiet) {
+            return (world.waves.wave, false, high, Some(why));
+        }
+        if world.waves.phase == Phase::Fallen {
+            return (world.waves.wave, false, high, None);
+        }
+        if world.waves.phase == Phase::Dawn {
+            if let Some(folder) = shots {
+                picture(&world, folder, &format!("chapter-three-bots-{seats}-seed-{seed}-dawn"));
+            }
+            return (world.waves.wave, true, high, None);
+        }
+    }
+    (world.waves.wave, false, high, Some("out of time".into()))
+}
+
+/// Bots of one to four, `RUNS` seeds from `SEEDS` (8 from 100), through
+/// Chapter III's crossing to the lich's dawn, printing how far each got and
+/// how long a wizard held high ground, and failing on one that sticks;
+/// `SHOTS`, `EVERY` and `WIZARDS` as for Chapter II. `cargo test --release
+/// --test balance chapter_three_by_bots -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn chapter_three_by_bots() {
+    let runs: u64 = std::env::var("RUNS").map_or(8, |runs| runs.parse().unwrap());
+    let from: u64 = std::env::var("SEEDS").map_or(100, |seeds| seeds.parse().unwrap());
+    let shots = std::env::var("SHOTS").ok();
+    let every: u32 = std::env::var("EVERY").map_or(0, |every| every.parse::<u32>().unwrap() * 60);
+    let rows: Vec<usize> = std::env::var("WIZARDS").map_or((1..=SEATS).collect(), |rows| {
+        rows.split(',').map(|row| row.parse().unwrap()).collect()
+    });
+    let mut stuck_runs = 0;
+    for seats in rows {
+        let (mut dawns, mut waves, mut high) = (0, 0, 0);
+        for seed in from..from + runs {
+            let (wave, dawn, up, stuck) = through_chapter_three(seed, seats, shots.as_deref(), every);
+            dawns += u32::from(dawn);
+            waves += wave;
+            high += up;
+            if let Some(why) = stuck {
+                stuck_runs += 1;
+                println!("STUCK {seats} wizards seed {seed}: {why}");
+            }
+        }
+        println!(
+            "{seats} wizards: dawns {dawns} of {runs}; wave {:.1} on average; a wizard on high ground {:.0} s a run",
+            waves as f32 / runs as f32,
+            high as f32 / runs as f32 / 60.0
+        );
+    }
+    assert_eq!(stuck_runs, 0, "{stuck_runs} runs stuck");
 }

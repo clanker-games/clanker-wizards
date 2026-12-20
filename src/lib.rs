@@ -22,6 +22,7 @@ pub mod chapters;
 pub mod codex;
 pub mod controls;
 pub mod fields;
+pub mod heights;
 pub mod fx;
 pub mod jailer;
 pub mod king;
@@ -1126,6 +1127,10 @@ impl Game for World {
         AssetFile {
             name: "dungeon.map",
             bytes: include_bytes!("../assets/dungeon.map"),
+        },
+        AssetFile {
+            name: "crossing.map",
+            bytes: include_bytes!("../assets/crossing.map"),
         },
         AssetFile {
             name: "stage.map",

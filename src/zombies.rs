@@ -374,6 +374,9 @@ pub struct Bile {
     pub to: Vec2,
     pub age: u32,
     pub flight: u32,
+    /// The highest level it reaches: the spitter's (`heights`).
+    #[serde(default)]
+    pub up: u8,
 }
 
 /// How high a lob of bile arcs at its middle, for show.
@@ -1164,11 +1167,12 @@ fn walk(world: &mut World) {
     }
 }
 
-/// Whether `feet` stand in water.
+/// Whether `feet` stand in water: the fen's and the fountain's, or the
+/// crossing's shallows.
 pub fn in_water(map: &Map, feet: Vec2) -> bool {
     let feet = feet - vec2(0.0, 1.0);
     map.cell_at(feet)
-        .is_some_and(|cell| map.kind(cell) == Some("water"))
+        .is_some_and(|cell| matches!(map.kind(cell), Some("water" | "shallows")))
 }
 
 /// Pixels a second a zombie of `kind` walks.
@@ -1318,11 +1322,14 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
             continue;
         }
         let center = world.zombies[index].body.center();
+        let feet = world.zombies[index].feet();
         let kind = world.zombies[index].kind;
         let reach = kind.bite_reach();
         let target = world
             .up()
             .filter(|(_, wizard)| !wizard.guarded())
+            // A bite reaches only a wizard on its own level (`heights`).
+            .filter(|(_, wizard)| crate::heights::level_with(&world.map, feet, wizard.feet()))
             .find(|(_, wizard)| wizard.center().distance(center) < reach)
             .map(|(seat, _)| seat);
         let Some(seat) = target else {
@@ -1391,10 +1398,15 @@ fn spit(world: &mut World, events: &mut Vec<Event>) {
             continue;
         }
         let from = zombie.body.center();
+        let up = crate::heights::under(&world.map, zombie.feet()).high;
         let mut target = None;
         let mut nearest = tuning.range;
         for (seat, wizard) in world.up() {
             if world.biles.iter().any(|bile| bile.at_seat == seat as u32) {
+                continue;
+            }
+            // Bile reaches no wizard a level up (`heights`).
+            if !crate::heights::reaches(up, crate::heights::under(&world.map, wizard.feet())) {
                 continue;
             }
             let distance = wizard.center().distance(from);
@@ -1417,6 +1429,7 @@ fn spit(world: &mut World, events: &mut Vec<Event>) {
             to,
             age: 0,
             flight: tuning.flight,
+            up,
         });
         events.push(Event::Spat);
     }
@@ -1433,15 +1446,20 @@ fn fly_bile(world: &mut World, events: &mut Vec<Event>) {
         if bile.age < bile.flight {
             return true;
         }
-        landed.push((bile.id, bile.to));
+        landed.push((bile.id, bile.to, bile.up));
         false
     });
-    for (id, at) in landed {
+    for (id, at, up) in landed {
+        let up = crate::heights::up_on(&world.map, up, at);
         world.bursts.push(Burst::new(SPLASH, at, tick, id));
         events.push(Event::Splat);
         let hit: Vec<usize> = world
             .up()
-            .filter(|(_, wizard)| !wizard.guarded() && wizard.center().distance(at) <= splash)
+            .filter(|(_, wizard)| {
+                !wizard.guarded()
+                    && wizard.center().distance(at) <= splash
+                    && crate::heights::reaches(up, crate::heights::under(&world.map, wizard.feet()))
+            })
             .map(|(seat, _)| seat)
             .collect();
         for seat in hit {
