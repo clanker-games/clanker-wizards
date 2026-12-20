@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The well, on the farm, in the town, the keep, the abbey, the palace and the square, is redrawn with a little roof, posts, a rope and water you can see, so it looks like a well.
+
 ## Fixes
 
 # v0.8 · 2026-12-20

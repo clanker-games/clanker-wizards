@@ -1546,52 +1546,55 @@ sprite chimney
 ..k211k.
 ..kkkkk.
 
-# The well in the square: a ring of stone round dark water, a beam across it for the rope, as a block two cells by two takes its pieces.
+# The well in the square: a little roof of shingles on two posts over a ring of
+# stone, a rope down to the dark water and a curved front of stone courses, as a
+# block two cells by two takes its pieces (drawn whole, 16 by 16, then cut into
+# the five, 2026-12-19: a ring seen from straight above read as a button).
 sprite well_parts
-bbb31eeb
-bBb31bbb
-bbb31bbb
-33333333
-11111111
-bbb31bbb
-bbb31bBB
-FFFFFFFF
+F1111111
+Fbbbbbbb
+wbbBbBbb
+kkkkkkkk
+EEEEEEEE
+eEEEEEEE
+eeeeeeee
+Fkkkkkkk
 
-........
 ..kkkk..
-.k4432k.
-.k4322k.
-.k3321k.
-.k3211k.
-..kkkk..
-........
+.kFFFFk.
+.kffFfk.
+kFFFFFFk
+.k4433k.
+.k3322k.
+..k21k..
+...kk...
 
 kkkkkkkk
-44434444
-33334333
-33333333
-22222222
-22222222
-11111111
+FFFFFFFF
+FfffFfff
+FFFFFFFF
+44444444
+32332333
+22122122
 kkkkkkkk
 
-k333322k
-k333322k
-k333322k
-k332221k
-k433322k
-k433322k
-k433322k
-kEFFFFEk
+.kFfFfk.
+.kFfFfk.
+.kFfFfk.
+.k4332k.
+kEEEEEEk
+kEEeEeEk
+keeeeeek
+.kFfFfk.
 
-bbb31eeb
-bBb31bbb
-bbb31bbb
-33333333
-11111111
-bbb31bbb
-bbb31bBB
-FFFFFFFF
+F1111111
+Fbbbbbbb
+wbbBbBbb
+kkkkkkkk
+EEEEEEEE
+eEEEEEEE
+eeeeeeee
+Fkkkkkkk
 
 # The horse trough: planks round water, as a block two cells by two takes its pieces.
 sprite trough_parts
