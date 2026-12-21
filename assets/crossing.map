@@ -1,22 +1,23 @@
 # The crossing, Chapter III's one map (2026-12-20), at dusk: 56 by 36 cells
-# of 8, 448 by 288 pixels. A river too deep to wade runs east to west across
-# the middle, under a stone bridge four cells wide whose deck stands a level
-# above the banks, its parapets either side and a ramp down at each end. In
-# the west the river runs shallow over a ford that can be waded, slowly. On
-# the south bank, east of the bridge, a small hill stands a level up, its
-# cliff all round but on the river side, and one slope up on its west, toward
-# the bridge. High ground is the deck and the hill: a spell cast up there
+# of 8, 448 by 288 pixels. A river runs east to west across the middle,
+# under a stone bridge four cells wide whose deck stands a level above the
+# banks, its parapets either side and a ramp down at each end. The river is
+# deep and waded very slowly (2026-12-21: it was solid, and did not look it);
+# in the west it runs shallow over a ford, waded faster. On the south bank,
+# east of the bridge, a small hill stands a level up, its cliff all round,
+# and one slope up on its west, toward the bridge. High ground is the deck and the hill: a spell cast up there
 # reaches the ground below, and one cast from below reaches nothing up there
 # (`heights.rs`). The team starts on the road south of the bridge. The dead
 # come down from the woods to the north (z) and by a lane from the south-west
 # (Z); the lich, last, rises in the middle of the bridge (L).
 
 # Grass, dirt and the dead trees are the farm's and the fen's kinds, drawn
-# as there. The river is solid, as a wall, but no spell nor anything thrown
-# stops at it; the shallows of the ford slow who wades them, as water does.
+# as there. The river slows who wades it to `[chapters] deep` of their walk,
+# and the shallows of the ford to `[chapters] water`, as the fen's water.
 # The deck and the hill are high ground, the ramps and the slope the ways
-# up; the parapet and the cliff are their edges.
-kind river solid
+# up; the parapet and the cliff are their edges, which a wizard's dash and
+# the lighter dead go down over, and a ghoul climbs (`heights.rs`).
+kind river
 kind shallows
 kind ramp
 kind slope
@@ -81,7 +82,7 @@ legend T = hill + torch
 ~~~~~~wwwww~~~~~~~~~~~~~~|=L==|~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~wwwww~~~~~~~~~~~~~~|====|~~~~~~~~~~~~~~~~~~~~~~~~~
-#.....,,,,,..............|====|..CC^^^^^^^^^C..........#
+#.....,,,,,..............|====|..CCCCCCCCCCCC..........#
 #.....,,,,,..............|////|..CC^^^^T^^^^C..........#
 #........................|////|..ss^^^^^^^^^C..........#
 #........................|////|..ss^^^^^^^^^C.....Y....#

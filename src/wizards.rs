@@ -36,6 +36,11 @@ pub struct DashTuning {
     /// Steps from its start when the wizard cannot be hurt: it dodges.
     #[serde(default)]
     pub guard: u32,
+    /// The farthest, in pixels, a dash that runs into the edge of high
+    /// ground carries the wizard over it to the ground below (2026-12-21).
+    /// 0, as in a tuning from before it: a dash stops at an edge.
+    #[serde(default)]
+    pub drop: f32,
 }
 
 /// One seat of the match.
@@ -235,6 +240,10 @@ pub struct Wizard {
     pub dash_way: Vec2,
     #[serde(default)]
     pub dash_wait: u32,
+    /// Its way down over the edge of high ground, while a dash carries it
+    /// (`heights`): it lands on the ground below, guarded till it does.
+    #[serde(default)]
+    pub hop: Option<crate::heights::Hop>,
     /// Steps left when a dash keeps it from being hurt, apart from `guard`
     /// so that it does not blink.
     #[serde(default)]
@@ -287,6 +296,7 @@ impl Wizard {
             dash: 0,
             dash_way: Vec2::ZERO,
             dash_wait: 0,
+            hop: None,
             dodge: 0,
             haste: 0,
             pinned: 0,
@@ -468,6 +478,20 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
             wizard.aim_at = camera + vec2(x as f32, y as f32);
         }
         let before = wizard.body;
+        // Over an edge it goes straight to where it lands, whatever else:
+        // nothing throws it on the way, and nothing hurts it.
+        if let Some(mut hop) = wizard.hop {
+            let landed = hop.advance(&mut wizard.body);
+            wizard.knock = Vec2::ZERO;
+            wizard.dodge = wizard.dodge.max(1);
+            wizard.walk = wizard.walk.saturating_add(1);
+            wizard.hop = (!landed).then_some(hop);
+            if landed {
+                wizard.dash = 0;
+                wizard.dash_wait = tuning.dash.wait;
+            }
+            continue;
+        }
         if wizard.knock != Vec2::ZERO {
             world.map.move_body(&mut wizard.body, wizard.knock * DT);
             keep_inside(&mut wizard.body, bounds);
@@ -510,10 +534,29 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         }
         if wizard.dash > 0 {
             let each = tuning.dash.pixels / tuning.dash.steps.max(1) as f32;
-            world.map.move_body(&mut wizard.body, wizard.dash_way * each);
+            let moved = world.map.move_body(&mut wizard.body, wizard.dash_way * each);
             keep_inside(&mut wizard.body, bounds);
             if shut.iter().any(|cell| cell.overlaps(wizard.body.rect())) {
                 wizard.body = before;
+            }
+            // Stopped by the edge of the high ground it stands on, it goes
+            // on over it and down, never up.
+            if moved.hit()
+                && let Some(to) = crate::heights::drop_from(
+                    &world.map,
+                    &wizard.body,
+                    wizard.dash_way,
+                    tuning.dash.drop,
+                    bounds,
+                )
+            {
+                let land = Rect::new(to.x, to.y, wizard.body.w as f32, wizard.body.h as f32);
+                if !shut.iter().any(|cell| cell.overlaps(land)) {
+                    wizard.hop = Some(crate::heights::Hop::down(&wizard.body, to, each));
+                    wizard.dodge = wizard.dodge.max(1);
+                    wizard.walk = wizard.walk.saturating_add(1);
+                    continue;
+                }
             }
             wizard.dash -= 1;
             wizard.walk = wizard.walk.saturating_add(1);
@@ -537,8 +580,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
         };
         let diagonal = x != 0.0 && y != 0.0;
         let was_diagonal = prev.axis_x() != 0.0 && prev.axis_y() != 0.0 && !prev.away;
-        let wading = zombies::in_water(&world.map, wizard.feet());
-        let water = if wading { world.tuning.chapters.water } else { 1.0 };
+        let water = zombies::wade_share(&world.map, wizard.feet(), &world.tuning.chapters);
         let speed = walk_share
             * water
             * if diagonal {

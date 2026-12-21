@@ -171,7 +171,7 @@ impl Reticle {
 
 /// The undead in the order the codex lists them: those of the gates as they
 /// first come in, then the bosses as they come.
-pub const KINDS: [Kind; 17] = [
+pub const KINDS: [Kind; 18] = [
     Kind::Walker,
     Kind::Runner,
     Kind::Brute,
@@ -182,6 +182,7 @@ pub const KINDS: [Kind; 17] = [
     Kind::Wraith,
     Kind::Bog,
     Kind::Grave,
+    Kind::Ghoul,
     Kind::Butcher,
     Kind::Rider,
     Kind::Lich,
@@ -266,7 +267,10 @@ pub fn tab_rect(page: Page) -> Rect {
 /// Row `row` of the list.
 pub fn row_rect(page: Page, row: usize) -> Rect {
     let high = list_h(page);
-    Rect::new(2.0, LIST_Y + high * row as f32, 104.0, high)
+    // A list too long for the panel even drawn closer, the undead's since
+    // the ghoul (2026-12-21), starts as much higher, close under the tabs.
+    let over = (LIST_Y + high * page.rows() as f32 - PANEL.bottom()).max(0.0);
+    Rect::new(2.0, LIST_Y - over + high * row as f32, 104.0, high)
 }
 
 /// The most rows a list holds a line apart; a longer one, the undead's since
@@ -845,6 +849,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::Regent => "THE REGENT",
         Kind::Jailer => "THE JAILER",
         Kind::Rider => "HOLLOW RIDER",
+        Kind::Ghoul => "GHOUL",
     }
 }
 
@@ -904,6 +909,10 @@ fn kind_says(kind: Kind) -> [&'static str; 2] {
         Kind::Rider => [
             "GALLOPS THROUGH YOU",
             "DASH ACROSS ITS WAY AS IT COMES, OR LEAD IT INTO A WALL",
+        ],
+        Kind::Ghoul => [
+            "CLIMBS UP TO YOU",
+            "A HIT KNOCKS IT OFF ITS CLIMB",
         ],
     }
 }

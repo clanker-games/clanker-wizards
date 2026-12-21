@@ -692,13 +692,20 @@ pub fn kind_for(world: &mut World) -> Kind {
     let wave = world.waves.wave;
     let roll = world.rng.f32();
     let room = 1.0 - world.tuning.waves.walkers_least;
+    // A ghoul comes only where there is an edge to climb.
+    let edged = crate::heights::has_edges(&world.map);
+    let comes = |kind: &Kind| *kind != Kind::Ghoul || edged;
     let total: f32 = (ROLLED.iter())
+        .filter(|kind| comes(kind))
         .filter_map(|kind| world.tuning.zombie.of(*kind))
         .map(|tuning| tuning.share_in(wave))
         .sum();
     let cut = if total > room { room / total } else { 1.0 };
     let mut under = 0.0;
     for kind in ROLLED {
+        if !comes(&kind) {
+            continue;
+        }
         if let Some(tuning) = world.tuning.zombie.of(kind) {
             under += tuning.share_in(wave) * cut;
             if roll < under {
@@ -711,7 +718,7 @@ pub fn kind_for(world: &mut World) -> Kind {
 
 /// The kinds a zombie coming in is rolled for, in order: a new kind goes at
 /// the end, so the waves before it comes in roll as they did.
-const ROLLED: [Kind; 9] = [
+const ROLLED: [Kind; 10] = [
     Kind::Brute,
     Kind::Runner,
     Kind::Spitter,
@@ -721,6 +728,7 @@ const ROLLED: [Kind; 9] = [
     Kind::Wraith,
     Kind::Bog,
     Kind::Grave,
+    Kind::Ghoul,
 ];
 
 /// The health of a zombie of `kind` in wave `wave`: a walker's, times the

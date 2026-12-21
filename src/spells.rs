@@ -1104,6 +1104,10 @@ fn cast_one(world: &mut World, seat: usize, slot: Slot) -> bool {
             let wizard = &mut world.seats[seat].wizard;
             wizard.body = body;
             wizard.knock = Vec2::ZERO;
+            // A blink out of a drop ends the drop.
+            if wizard.hop.take().is_some() {
+                wizard.dash = 0;
+            }
             // Guarded as a dash guards, from the cast: nothing hurts it, and
             // it does not flicker as a wizard just hurt does, which read as a
             // hurt on landing (playtest, 2026-12-16).
@@ -2319,6 +2323,8 @@ fn blink_landing(world: &World, seat: usize, way: Vec2, length: f32) -> Body {
             .map(|cell| world.map.cell_rect(cell))
             .collect()
     };
+    // It lands on its own level or below, never a level up (`heights`).
+    let up = crate::heights::up_of(world, seat);
     let mut far = length.floor();
     while far >= 1.0 {
         let center = from + way * far;
@@ -2330,7 +2336,11 @@ fn blink_landing(world: &World, seat: usize, way: Vec2, length: f32) -> Body {
         let clear = bounds.contains(vec2(rect.x, rect.y))
             && bounds.contains(vec2(rect.right() - 0.5, rect.bottom() - 0.5))
             && !world.map.blocks(rect)
-            && !shut.iter().any(|cell| cell.overlaps(rect));
+            && !shut.iter().any(|cell| cell.overlaps(rect))
+            && crate::heights::reaches(
+                up,
+                crate::heights::under(&world.map, crate::heights::feet_of(&body)),
+            );
         let reached = world
             .map
             .cell_at(body.center())

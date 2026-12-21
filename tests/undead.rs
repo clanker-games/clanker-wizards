@@ -201,7 +201,9 @@ fn the_three_come_in_from_their_waves() {
     }
     // Every share of the last wave together leaves walkers in it.
     let wave = 15;
+    // The ghoul comes only on a map with an edge to climb: none of these.
     let all: f32 = (wizards::Kind::ALL.iter())
+        .filter(|kind| **kind != wizards::Kind::Ghoul)
         .filter_map(|kind| tuning.zombie.of(*kind))
         .map(|kind| kind.share_in(wave))
         .sum();

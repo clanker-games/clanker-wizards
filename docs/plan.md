@@ -2,6 +2,32 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-21, asked by the owner on the
+  way to a Chapter III of objectives: "start with edge movement", and "we
+  should allow moving in the water, but it should be slow"): going over the
+  edges of high ground, on the crossing. The river is waded at `[chapters]
+  deep` (0.4 of a walk; the ford 0.6), and the hill's cliff goes all round
+  it. A dash into the edge of the high ground a wizard stands on carries
+  over it to the ground below, never up (`[wizard.dash] drop`), and blink
+  lands no level up. Walkers, runners and ghouls drop down after a wizard
+  and stand half a second where they land; the rest go round. The ghoul, an
+  eleventh kind (`Kind::Ghoul`, `[zombie.ghoul]`, `[zombie.climb]`), climbs
+  an edge and is knocked off by a hit; it comes only on a map with edges,
+  from its wave 2, and has its page in the codex. On a map with edges the
+  dead find their ways by `heights::ways`, where water costs as it slows
+  and the edges are ways for the kinds that take them. `docs/design.md`
+  "Over the edges" has it. Tests in `tests/edges.rs` (its ignored
+  `pictures_of_the_edges` with `SHOTS=dir`, and `what_the_ways_cost`).
+  Bots through Chapter III, sixteen seeds a size: dawns 13, 15, 15 and 16
+  of 16 for one to four, where they were 13, 16, 16 and 16; none stuck. Two
+  Chapter I bot runs are the same to the line as before it. A field of
+  ways costs 85 microseconds on the crossing where the engine's cost 60,
+  and there are up to three a step. Engine untouched. Not checked: play in
+  a window; how the hop, the drop and the climb look in motion (seen only
+  in stills); a frame's cost with three fields under rollback over a link;
+  whether a person finds the ghoul fair. The bots neither dash down nor
+  knock ghouls off on purpose. Next: the objectives (a cart escorted over
+  the bridge, a gate shut and held, the hill held).
 - Built, not yet played in a window (2026-12-21, asked by the owner: "Start
   on the lich"): a smaller team meets less of the lich. `[zombie.cast] team`
   is the share a team of one, two, three and four meets of its health, of

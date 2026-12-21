@@ -292,6 +292,46 @@ part legs_b
 pose legs_a 0 8 torso 0 5 head 2 2
 pose legs_b 0 8 torso 0 6 head 2 3
 
+# A ghoul (2026-12-21): thin and bare, down on all fours, quick. Two frames
+# of its scuttle, and one from behind, hand over hand on a cliff or a
+# parapet, as it climbs and as it drops.
+sprite ghoul
+origin 3 8
+shade topleft
+outline ramp k
+part head
+.ZZ.
+ZZQZ
+.ZZ.
+
+part torso
+.qZZZ.
+qZZZe.
+ZZeeZ.
+
+part legs_a
+Z.e.Z.
+Z.e..Z
+z.z..z
+
+part legs_b
+.Ze.Z.
+.Ze.Z.
+.zz.z.
+
+part climb
+Z.ZZ.Z
+Z.ZZ.Z
+ZqZZqZ
+.qZZq.
+.ZeeZ.
+.Z..Z.
+.z..z.
+
+pose legs_a 0 5 torso 0 2 head 3 0
+pose legs_b 0 5 torso 0 3 head 3 1
+pose climb 0 1
+
 # A brute: broad and slow in a stone-gray smock with a belt, long arms
 # hanging, a heavy two-frame plod.
 sprite brute

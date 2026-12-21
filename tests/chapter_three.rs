@@ -197,10 +197,12 @@ fn a_frost_orb_lobbed_from_below_onto_the_hill_hurts_nothing_up_there() {
 #[test]
 fn bodies_come_up_only_by_the_ramps() {
     let world = crossing_with(Spell::Nova);
-    // The cliff and the parapets are solid; the river too.
-    for (col, row) in [(33, 18), (44, 22), (38, 25), (38, 26), (25, 15), (30, 10), (20, 15)] {
+    // The cliff and the parapets are solid, and the hill's cliff goes all
+    // round it, on the river's side too; the river is waded.
+    for (col, row) in [(33, 18), (44, 22), (38, 25), (38, 26), (25, 15), (30, 10), (38, 18)] {
         assert!(world.map.is_solid(Cell::new(col, row)), "({col}, {row})");
     }
+    assert!(!world.map.is_solid(Cell::new(20, 15)));
     // Every cell of high ground that a body can step from onto another
     // level steps onto a ramp: high ground never meets the ground.
     let map = &world.map;

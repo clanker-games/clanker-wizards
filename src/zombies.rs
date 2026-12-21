@@ -44,6 +44,19 @@ pub const DUST: Emitter = Emitter {
     fade: false,
 };
 
+/// Dust where one of the dead lands that came down over an edge.
+pub const LANDING: Emitter = Emitter {
+    count: 6,
+    life: 16,
+    speed: 22.0,
+    angle: -std::f32::consts::FRAC_PI_2,
+    spread: 2.8,
+    gravity: 70.0,
+    size: 1.0,
+    color: Color::hex(0x80553a),
+    fade: false,
+};
+
 /// What kind of zombie: each walks, bites and is drawn its own way, and comes
 /// in from its own wave, as `[zombie.runner]` and `[zombie.brute]` say.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,12 +106,16 @@ pub enum Kind {
     /// the gates in the keep's last two waves, never by a roll; unhorsed, it
     /// is a bone knight.
     Rider,
+    /// Thin and quick on all fours (2026-12-21): it climbs the edges of high
+    /// ground, cliff and parapet, where the rest go round by the ramps. A
+    /// hit knocks it off its climb. It comes only on a map with edges.
+    Ghoul,
 }
 
 impl Kind {
     /// The kinds that come in at the gates: not the lich, which rises at its
     /// slab.
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Walker,
         Kind::Runner,
         Kind::Brute,
@@ -109,6 +126,7 @@ impl Kind {
         Kind::Wraith,
         Kind::Bog,
         Kind::Grave,
+        Kind::Ghoul,
     ];
 
     /// Whether it is a boss, whose wave comes in surges till it falls.
@@ -127,6 +145,16 @@ impl Kind {
     /// Whether it wades water as dry ground.
     pub fn wades(self) -> bool {
         matches!(self, Kind::Bog | Kind::Wraith | Kind::King | Kind::Totem)
+    }
+
+    /// How it takes the edge of high ground (`heights`): the light dead drop
+    /// down over it, a ghoul climbs it too, and the rest go round.
+    pub fn goes(self) -> crate::heights::Goes {
+        match self {
+            Kind::Ghoul => crate::heights::Goes::Up,
+            Kind::Walker | Kind::Runner => crate::heights::Goes::Down,
+            _ => crate::heights::Goes::Round,
+        }
     }
 
     /// Its sprite in `figures.sprites`.
@@ -150,6 +178,7 @@ impl Kind {
             Kind::Regent => "regent",
             Kind::Jailer => "jailer",
             Kind::Rider => "rider",
+            Kind::Ghoul => "ghoul",
         }
     }
 
@@ -175,7 +204,7 @@ impl Kind {
             | Kind::Regent
             | Kind::Jailer
             | Kind::Rider => (ZOMBIE_W, ZOMBIE_H),
-            Kind::Runner => (5, 4),
+            Kind::Runner | Kind::Ghoul => (5, 4),
         }
     }
 
@@ -184,6 +213,7 @@ impl Kind {
         match self {
             Kind::Walker | Kind::Spitter | Kind::Archer => 6,
             Kind::Runner => 5,
+            Kind::Ghoul => 7,
             Kind::Bloater => 10,
             Kind::Wraith => 7,
             Kind::Brute | Kind::Lich => 10,
@@ -203,7 +233,7 @@ impl Kind {
     pub fn room(self) -> f32 {
         match self {
             Kind::Walker | Kind::Spitter | Kind::Archer => APART / 2.0,
-            Kind::Runner | Kind::Wraith => 3.0,
+            Kind::Runner | Kind::Wraith | Kind::Ghoul => 3.0,
             Kind::Bloater => 4.0,
             Kind::Brute | Kind::Knight | Kind::Lich => 4.0,
             Kind::Butcher => 5.0,
@@ -223,6 +253,7 @@ impl Kind {
             Kind::Bloater => 13,
             Kind::Wraith => 11,
             Kind::Runner => 9,
+            Kind::Ghoul => 8,
             Kind::Brute => 15,
             Kind::Knight => 14,
             Kind::Lich => 19,
@@ -254,6 +285,7 @@ impl Kind {
         match self {
             Kind::Walker | Kind::Knight => 14,
             Kind::Runner => 5,
+            Kind::Ghoul => 6,
             Kind::Brute => 16,
             Kind::Spitter | Kind::Archer => 12,
             Kind::Lich | Kind::Butcher => 18,
@@ -567,6 +599,13 @@ pub struct Zombie {
     pub chain_wait: u32,
     #[serde(default)]
     pub flooded: bool,
+    /// Its way over an edge of high ground while it goes (`heights`): a
+    /// drop down after a wizard, or a ghoul's climb; and the steps left it
+    /// stands where it landed, biting nothing.
+    #[serde(default)]
+    pub hop: Option<crate::heights::Hop>,
+    #[serde(default)]
+    pub land: u32,
 }
 
 impl Zombie {
@@ -642,6 +681,8 @@ impl Zombie {
             chain_way: Vec2::ZERO,
             chain_wait: 0,
             flooded: false,
+            hop: None,
+            land: 0,
         }
     }
 
@@ -714,6 +755,13 @@ pub fn hurt(world: &mut World, index: usize, damage: u32, by: u32) {
     zombie.health = zombie.health.saturating_sub(damage);
     zombie.flash = FLASH;
     zombie.last_by = by;
+    // A hit knocks a ghoul off its climb: back where it started, stunned.
+    if let Some(hop) = zombie.hop.filter(|hop| hop.up && damage > 0) {
+        hop.back(&mut zombie.body);
+        zombie.hop = None;
+        zombie.vel = Vec2::ZERO;
+        zombie.stun = zombie.stun.max(world.tuning.zombie.climb.fall_stun);
+    }
 }
 
 /// Seat `by` hits zombie `index` by `damage` with a spell that comes from
@@ -919,6 +967,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.flash = zombie.flash.saturating_sub(1);
         zombie.stun = zombie.stun.saturating_sub(1);
         zombie.held = zombie.held.saturating_sub(1);
+        zombie.land = zombie.land.saturating_sub(1);
         zombie.frozen = zombie.frozen.saturating_sub(1).min(zombie.stun);
     }
 
@@ -979,13 +1028,30 @@ fn walk(world: &mut World) {
         .collect();
     let tuning = world.tuning.zombie.clone();
     let centers: Vec<Vec2> = world.zombies.iter().map(|z| z.body.center()).collect();
-    let field = if goals.is_empty() {
+    let cells: Vec<Cell> = goals.iter().map(|(cell, _)| *cell).collect();
+    // A map with edges of high ground has ways of its own, one field for
+    // each way the dead on it take an edge (`heights::ways`).
+    let edged = crate::heights::has_edges(&world.map);
+    let field = if goals.is_empty() || edged {
         None
     } else {
-        let cells: Vec<Cell> = goals.iter().map(|(cell, _)| *cell).collect();
         let open = world.map.open_kinds();
         Some(world.map.distance_field(&cells, &open, Neighbors::Eight))
     };
+    let mut ways: [Option<crate::heights::Ways>; 3] = [None, None, None];
+    if edged && !goals.is_empty() {
+        let links = crate::heights::links(&world.map);
+        for zombie in &world.zombies {
+            let goes = goes_now(zombie.kind, &tuning.climb);
+            if ways[goes as usize].is_none() {
+                let found = crate::heights::ways(&world.map, &cells, goes, &links, &world.tuning.chapters);
+                ways[goes as usize] = Some(found);
+            }
+        }
+    }
+    // The hop each zombie's way takes from the cell it stands in, if any:
+    // the cell it leaves and the cell it lands in.
+    let mut hops: Vec<Option<(Cell, Cell)>> = vec![None; centers.len()];
     let grid = Grid::new(world.bounds(), &centers);
     // The Mad Regent's gold on the floor, where the dead near it go.
     let golds = crate::regent::lures(world);
@@ -1015,7 +1081,17 @@ fn walk(world: &mut World) {
                 .filter(|at| at.distance(*center) <= pull)
                 .min_by(|a, b| a.distance(*center).total_cmp(&b.distance(*center)))
         };
-        let chase = match (&field, world.map.cell_at(*center)) {
+        // The next cell on its way and how far it has to go, by the field.
+        let here = world.map.cell_at(*center);
+        let found = here.and_then(|cell| {
+            let goes = goes_now(zombie.kind, &tuning.climb);
+            if let Some(ways) = &ways[goes as usize] {
+                Some((cell, ways.step_from(cell), ways.distance(cell)))
+            } else {
+                field.as_ref().map(|field| (cell, field.step_from(cell), field.distance(cell)))
+            }
+        });
+        let chase = match found {
             _ if lure.is_some() => {
                 let at = lure.unwrap_or(*center);
                 if at.distance(*center) < crate::regent::GATHER {
@@ -1061,22 +1137,25 @@ fn walk(world: &mut World) {
                     Vec2::ZERO
                 }
             }
-            (Some(field), Some(cell)) => match field.step_from(cell) {
-                Some(next) => (world.map.cell_rect(next).center() - *center).normalized(),
-                // On a wizard's own cell: straight at the nearest there.
-                None if field.distance(cell) == Some(0) => {
-                    let mut goal = *center;
-                    let mut nearest = f32::INFINITY;
-                    for (_, at) in &goals {
-                        let distance = at.distance(*center);
-                        if distance < nearest {
-                            (goal, nearest) = (*at, distance);
-                        }
-                    }
-                    (goal - *center).normalized()
+            Some((cell, Some(next), _)) => {
+                // A next cell not beside this one is over an edge.
+                if cell.col.abs_diff(next.col) > 1 || cell.row.abs_diff(next.row) > 1 {
+                    hops[index] = Some((cell, next));
                 }
-                None => Vec2::ZERO,
-            },
+                (world.map.cell_rect(next).center() - *center).normalized()
+            }
+            // On a wizard's own cell: straight at the nearest there.
+            Some((_, None, Some(0))) => {
+                let mut goal = *center;
+                let mut nearest = f32::INFINITY;
+                for (_, at) in &goals {
+                    let distance = at.distance(*center);
+                    if distance < nearest {
+                        (goal, nearest) = (*at, distance);
+                    }
+                }
+                (goal - *center).normalized()
+            }
             _ => Vec2::ZERO,
         };
         let mut push = Vec2::ZERO;
@@ -1111,8 +1190,23 @@ fn walk(world: &mut World) {
     let map = &world.map;
     let bounds = world.bounds();
     let lunge = &tuning.lunge;
-    let water = world.tuning.chapters.water;
-    for (zombie, want) in world.zombies.iter_mut().zip(wants) {
+    let chapters = &world.tuning.chapters;
+    let climb = &tuning.climb;
+    let (bursts, tick) = (&mut world.bursts, world.tick);
+    for (index, (zombie, want)) in world.zombies.iter_mut().zip(wants).enumerate() {
+        // Over an edge it goes straight to where it lands, and stands there.
+        if let Some(mut hop) = zombie.hop {
+            let landed = hop.advance(&mut zombie.body);
+            zombie.vel = Vec2::ZERO;
+            zombie.knock = Vec2::ZERO;
+            zombie.walk = zombie.walk.saturating_add(1);
+            zombie.hop = (!landed).then_some(hop);
+            if landed && !hop.up {
+                zombie.land = climb.land;
+                bursts.push(Burst::new(LANDING, zombie.feet(), tick, zombie.id));
+            }
+            continue;
+        }
         zombie.vel += (want - zombie.vel) * TURN;
         // A lunging walker crouches and stands still, and leaps straight.
         match zombie.lunging(lunge) {
@@ -1132,17 +1226,41 @@ fn walk(world: &mut World) {
         {
             zombie.vel = vel;
         }
-        // A stunned zombie stands where it is, and so does one in chains.
-        if zombie.stun > 0 || zombie.held > 0 {
+        // A stunned zombie stands where it is, and so does one in chains,
+        // and one that has just landed.
+        if zombie.stun > 0 || zombie.held > 0 || zombie.land > 0 {
             zombie.vel = Vec2::ZERO;
+        }
+        // At an edge its way goes over, it goes: down in an arc, or a ghoul
+        // up hand over hand.
+        if let Some((top, foot)) = hops[index]
+            && zombie.stun == 0
+            && zombie.held == 0
+            && zombie.land == 0
+            && zombie.lunge == 0
+            && zombie.rise == 0
+        {
+            zombie.hop = crate::heights::hop_between(map, &zombie.body, top, foot, climb);
+            if zombie.hop.is_some() {
+                zombie.vel = Vec2::ZERO;
+                zombie.facing_left = match foot.col.cmp(&top.col) {
+                    std::cmp::Ordering::Less => true,
+                    std::cmp::Ordering::Greater => false,
+                    std::cmp::Ordering::Equal => zombie.facing_left,
+                };
+                continue;
+            }
         }
         // Spells do not throw a boss, nor a totem.
         if zombie.kind.planted() {
             zombie.knock = Vec2::ZERO;
         }
         // Water slows what wades it, as it does a wizard.
-        let wading = !zombie.kind.wades() && in_water(map, zombie.feet());
-        let slowed = if wading { water } else { 1.0 };
+        let slowed = if zombie.kind.wades() {
+            1.0
+        } else {
+            wade_share(map, zombie.feet(), chapters)
+        };
         let moved = zombie.vel * slowed + zombie.knock;
         zombie.knock *= KNOCK_KEEP;
         if zombie.knock.length() < 1.0 {
@@ -1168,11 +1286,34 @@ fn walk(world: &mut World) {
 }
 
 /// Whether `feet` stand in water: the fen's and the fountain's, or the
-/// crossing's shallows.
+/// crossing's shallows and its river.
 pub fn in_water(map: &Map, feet: Vec2) -> bool {
     let feet = feet - vec2(0.0, 1.0);
     map.cell_at(feet)
-        .is_some_and(|cell| matches!(map.kind(cell), Some("water" | "shallows")))
+        .is_some_and(|cell| matches!(map.kind(cell), Some("water" | "shallows" | "river")))
+}
+
+/// The share of its walk what stands at `feet` keeps: all of it on dry
+/// ground, `[chapters] water` in water, and `[chapters] deep` in deep water,
+/// the crossing's river.
+pub fn wade_share(map: &Map, feet: Vec2, chapters: &crate::ChaptersTuning) -> f32 {
+    let feet = feet - vec2(0.0, 1.0);
+    match map.cell_at(feet).and_then(|cell| map.kind(cell)) {
+        Some(kind) if crate::heights::DEEP.contains(&kind) => chapters.deep,
+        Some("water" | "shallows") => chapters.water,
+        _ => 1.0,
+    }
+}
+
+/// How a zombie of `kind` takes an edge under `climb`: with no drop or no
+/// climb in the tuning, as the kinds that do without.
+fn goes_now(kind: Kind, climb: &crate::heights::ClimbTuning) -> crate::heights::Goes {
+    use crate::heights::Goes;
+    match kind.goes() {
+        Goes::Up if climb.steps > 0 && climb.drop_speed > 0.0 => Goes::Up,
+        Goes::Up | Goes::Down if climb.drop_speed > 0.0 => Goes::Down,
+        _ => Goes::Round,
+    }
 }
 
 /// Pixels a second a zombie of `kind` walks.
@@ -1252,6 +1393,8 @@ fn lunge(world: &mut World, events: &mut Vec<Event>) {
             || zombie.stun > 0
             || zombie.held > 0
             || zombie.health == 0
+            || zombie.hop.is_some()
+            || zombie.land > 0
         {
             continue;
         }
@@ -1315,6 +1458,8 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
         if butcher.charge > 0
             || butcher.slam > 0
             || butcher.rise > 0
+            || butcher.hop.is_some()
+            || butcher.land > 0
             || butcher.kind == Kind::Totem
             || butcher.sweep > 0
             || crate::undead::faded(butcher, world.tick, &world.tuning.zombie.fade)

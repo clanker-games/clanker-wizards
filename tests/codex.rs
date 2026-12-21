@@ -562,19 +562,19 @@ fn the_pages_read_the_tuning_as_it_is() {
         runner.contains(&"HEALTH 30 IN WAVE 5".to_string()),
         "{runner:?}"
     );
-    let lich = lines(&world, 0, Page::Undead, 12);
+    let lich = lines(&world, 0, Page::Undead, 13);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 15")),
         "{lich:?}"
     );
     // The Hollow Rider comes in the keep's last wave but one, and its
     // gallop is the tuning's.
-    let rider = lines(&world, 0, Page::Undead, 11);
+    let rider = lines(&world, 0, Page::Undead, 12);
     assert_eq!(rider[0], "HOLLOW RIDER");
     assert!(rider.iter().any(|line| line.ends_with("IN WAVE 10")), "{rider:?}");
     assert!(rider.contains(&"GALLOPS 118, WITHIN 140".to_string()), "{rider:?}");
     // The butcher comes in the town's last wave.
-    let butcher = lines(&world, 0, Page::Undead, 10);
+    let butcher = lines(&world, 0, Page::Undead, 11);
     assert_eq!(butcher[0], "THE BUTCHER");
     assert!(
         butcher.iter().any(|line| line.ends_with("IN WAVE 7")),
@@ -603,7 +603,7 @@ fn the_pages_read_the_tuning_as_it_is() {
     assert!(power.contains(&"UP TO 2 RANKS A SPELL".to_string()));
     let runner = lines(&world, 0, Page::Undead, 1);
     assert!(runner.contains(&"FROM WAVE 7".to_string()), "{runner:?}");
-    let lich = lines(&world, 0, Page::Undead, 12);
+    let lich = lines(&world, 0, Page::Undead, 13);
     assert!(
         lich.iter().any(|line| line.ends_with("IN WAVE 17")),
         "{lich:?}"

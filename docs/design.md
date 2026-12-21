@@ -790,7 +790,8 @@ bone archer's arrow and the lich's hexes reach no wizard a level up, and a
 spitter or an archer does not aim at one; from high ground they reach down
 over the edge. A bite, and a lunge's bite, reach only a wizard on the
 biter's own level (a ramp meets both). The undead climb by the ramps, as
-the wizards do, by the same paths they find round walls.
+the wizards do, by the same paths they find round walls (from 2026-12-21
+some go over the edges too: "Over the edges").
 
 **How heights read.** The hill's top is a lighter grass, its edge a rim of
 grey rock lit along the top-left, and its south side a cliff face of rock
@@ -799,8 +800,8 @@ deck is dressed stone between two parapets, with its ramps at each end,
 and casts its shadow onto the river.
 
 **Chapter III, the crossing.** The card at a new run's start has a third
-panel, CHAPTER III, THE CROSSING. One map, at dusk: a river too deep to
-wade (solid to bodies, open to spells and anything thrown) runs across the
+panel, CHAPTER III, THE CROSSING. One map, at dusk: a river (too deep to
+wade as first built; waded slowly from 2026-12-21) runs across the
 middle under a stone bridge, four cells wide, a level up; a ford of
 shallows in the west can be waded slowly, as the fen's water. On the south
 bank east of the bridge stands a small hill, a level up, one slope up its
@@ -818,6 +819,69 @@ four 6; none stuck; a wizard stands on high ground about 80 to 145 seconds
 of a run. The bots were taught to aim past what they cannot reach, not to
 shy from undead on another level, and to go up after the nearest out of
 reach when nothing else is near; they hold the bridge's south end.
+
+## Over the edges (2026-12-21, built)
+
+Asked by the owner 2026-12-21, on the way to a Chapter III of objectives
+(close a gate and hold it, escort a cart): "an enemy who can climb
+elevation", wizards dashing "from higher elevation to lower (not vice
+versa)", "enemies jumping down", and of the crossing, "we should allow
+moving in the water, but it should be slow. It doesn't really look like it
+is inaccessible." The objectives are not built; this is the movement they
+will stand on.
+
+**The river is waded.** It is no wall now. Deep water (`heights::DEEP`, the
+kind `river`) slows what wades it to `[chapters] deep` of its walk (0.4),
+wizards and the dead alike; the ford's shallows stay at `[chapters] water`
+(0.6), so the ford is still the quicker way over on foot and the bridge the
+quickest. The hill's cliff now goes all round it: its north side stood open
+to the river while the river was a wall.
+
+**A dash goes down, never up.** A dash that runs into the edge of the high
+ground the wizard stands on, a cliff or a parapet, carries on over it and
+lands on the ground below, if clear ground lies within `[wizard.dash] drop`
+pixels (30, enough for the hill's cliff two cells thick) with nothing
+between but the edge. From the ground a dash stops at an edge as at any
+wall. The wizard is in the air for the few steps it takes, drawn in a small
+arc, and nothing hurts or throws it till it lands; then the dash's wait
+runs as after any dash. Off the bridge it lands in the river. Only a dash
+does it: a walk, a knock-back and a throw stop at the edge.
+
+**Blink the same** (the agent's, for the one rule): it lands on the
+caster's level or below, never a level up. Before, it landed anywhere a
+walk could have reached, the hill's top from under its cliff too.
+
+**The light dead come down after you.** Walkers, runners and ghouls
+(`Kind::goes`) whose way to a wizard is shorter over an edge than round by
+the ramp go over it: straight to the cell below at `[zombie.climb]
+drop_speed`, in an arc, then stand `land` steps (half a second) where they
+land, biting nothing and open to a hit. Brutes, knights, bloaters,
+spitters, archers and the bosses go round. Without this a dash down would
+be free: lead the dead up the ramp, hop off, and they walk back round.
+
+**The ghoul**, an eleventh kind: thin, bare, on all fours, quicker than a
+walker (24) with less health (0.7). It climbs an edge where its way to a
+wizard is shorter that way, `[zombie.climb] steps` (50) to a cell of edge,
+hand over hand on the face. A hit as it climbs, from above or below, knocks
+it off: back where it started, stunned `fall_stun` (a second). It comes
+only on a map with edges, from that map's wave 2, a fifth of a wave growing
+to three tenths. High ground was safe from all but what walked up the
+ramp; a ghoul is why it is not.
+
+**How the dead find their ways there.** On a map with edges the dead no
+longer use the engine's distance field, which counts every step as one and
+has no one-way steps. `heights::ways` finds the cheapest way instead: a
+step costs as much more as the ground slows it, so the dead take the bridge
+when it is near and wade when it is far; a drop is a step for the kinds
+that drop, and a climb for the ghoul, each costing a little more than the
+cells it crosses. One field for each way of taking an edge that some
+zombie on the map has, three at most. A map with no edges plays as it did,
+to the step.
+
+Open: whether the dead that drop should be more or fewer kinds; whether a
+wizard may be thrown off high ground; the ghoul's numbers, the agent's and
+seen only by bots; and what three fields cost a frame under rollback, not
+yet measured over a link.
 
 ## The second playtest (2026-12-16, built)
 
@@ -939,6 +1003,10 @@ pinned at 56a0c10) and the owner said the game could take them:
 | How a run picks Chapter II | a card at a new run's start, voted on; ties to the lowest seat that voted; 30 s and no votes is Chapter I |
 | Is the lich fair to fewer than four | a table by the wizards in play, `[zombie.cast] team` 0.8, 0.7, 0.8, 1 (2026-12-21, the agent's numbers when the owner asked): the share of its health, its wave and the dead it raises at once; bots that aim at it first then beat it about three fights of four at every size, where one to three won one in five (`docs/playtests/2026-12-21-lich.txt`); not yet played by a person. The other bosses have no such table: in Chapter II two bots reach the dawn 7 runs of 16 and four 16 |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |
+| Is the crossing's river a wall | no (2026-12-21, asked by the owner): waded at 0.4 of a walk, the ford at 0.6; the dead wade it too, and take the bridge when it is nearer by their own reckoning ("Over the edges") |
+| May a wizard go down off high ground | by a dash, over a cliff or a parapet, never up (2026-12-21, asked by the owner); blink is held to the same, the agent's |
+| Do the dead follow a wizard down | walkers, runners and ghouls drop and stand half a second where they land; the rest go round (the agent's split) |
+| What reaches a wizard on high ground besides the ramp | the ghoul, which climbs an edge and is knocked off by a hit (2026-12-21); its numbers are the agent's |
 | Do the undead keep to the high-ground rule | yes (the agent's default, 2026-12-20): bile, arrows and hexes reach no wizard a level up and are not aimed at one; from up high they reach down; a bite reaches only its own level |
 | Do blasts round a wizard (the nova, the blizzard, the quake) keep to it | yes, by the caster's level: they reach down off the hill's edge, not up it |
 | What lies on the ground (fire, ice, chains, a rift) thrown down from the hill | reaches only the ground it lies on, not the hill's edge in its reach |

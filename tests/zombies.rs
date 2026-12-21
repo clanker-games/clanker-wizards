@@ -194,8 +194,10 @@ fn the_horde_keep_and_new_undead_starts_have_every_kind_between_them() {
         })
         .map(|zombie| zombie.kind)
         .collect();
-    // The second act's, the bog dead and grave knights, are in its own.
-    let act_one = Kind::ALL.into_iter().filter(|kind| !matches!(kind, Kind::Bog | Kind::Grave));
+    // The second act's, the bog dead and grave knights, are in its own, and
+    // the ghoul in Chapter III's.
+    let act_one = (Kind::ALL.into_iter())
+        .filter(|kind| !matches!(kind, Kind::Bog | Kind::Grave | Kind::Ghoul));
     for kind in act_one {
         assert!(kinds.contains(&kind), "{kind:?}");
     }

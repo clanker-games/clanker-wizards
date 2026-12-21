@@ -190,6 +190,10 @@ pub struct ChaptersTuning {
     /// undead but those at home in it (1: water as dry ground).
     #[serde(default = "dry")]
     pub water: f32,
+    /// The share of its speed what wades deep water walks at: the crossing's
+    /// river (2026-12-21), slower than its ford.
+    #[serde(default = "deep")]
+    pub deep: f32,
     /// The fen's morning, the abbey's dusk and the barrow's dark.
     #[serde(default = "morning")]
     pub fen_ambient: Color,
@@ -233,6 +237,10 @@ fn night() -> Color {
 
 fn dry() -> f32 {
     1.0
+}
+
+fn deep() -> f32 {
+    0.4
 }
 
 fn morning() -> Color {

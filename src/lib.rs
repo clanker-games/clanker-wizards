@@ -522,6 +522,13 @@ pub struct ZombieTuning {
     /// tuning from before it, which has no riders.
     #[serde(default)]
     pub rider: zombies::KindTuning,
+    /// The ghoul (2026-12-21), which climbs the edges of high ground, and
+    /// how the dead go over an edge. None in a tuning from before them: no
+    /// ghoul comes, and nothing drops or climbs.
+    #[serde(default)]
+    pub ghoul: zombies::KindTuning,
+    #[serde(default)]
+    pub climb: heights::ClimbTuning,
     #[serde(default)]
     pub riding: rider::RidingTuning,
     /// The bloater, the bone archer and the wraith, and the bloater's gas,
@@ -598,6 +605,7 @@ impl ZombieTuning {
             Kind::Regent => Some(&self.regent),
             Kind::Jailer => Some(&self.jailer),
             Kind::Rider => Some(&self.rider),
+            Kind::Ghoul => Some(&self.ghoul),
         }
     }
 }
@@ -1400,8 +1408,10 @@ impl Game for World {
                     wizard.down, wizard.hearts
                 ));
             }
+            // Over an edge of high ground it is in the air, till it lands.
+            let over = |kind: &str| wizard.hop.is_some() && heights::EDGES.contains(&kind);
             if let Some((cell, kind)) = (self.map.cells_in(wizard.body.rect()).iter())
-                .find(|(cell, _)| self.map.is_solid(*cell))
+                .find(|(cell, kind)| self.map.is_solid(*cell) && !over(kind))
             {
                 return Err(format!(
                     "seat {index}'s wizard at ({}, {}) overlaps {kind} cell {cell}",

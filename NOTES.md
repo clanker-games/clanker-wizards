@@ -12,6 +12,10 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Playing alone is fairer. A wizard with no one beside them now meets three quarters of a wave, and once in each place, when they go down, they get back up by themselves after two seconds with two hearts, throwing back what stood over them. Go down again there and the run is over. With friends nothing changes.
+- The river at the crossing can be waded now, slowly: slower than the ford beside it. The dead wade it too, so the bridge is no longer the only way they come.
+- Dash off high ground: a dash into the edge of the hill or the bridge's wall carries you over it and down to the ground below. It only goes down. Blink plays by the same rule now and never lands a level up.
+- The dead follow you down: walkers and runners jump off high ground after you and stand a moment where they land. Brutes, knights and the other heavy dead still walk round by the slope.
+- A new undead at the crossing, the ghoul: thin and quick on all fours, it climbs the cliff and the bridge's wall to get at you. Hit it while it climbs and it falls, stunned.
 - The lich is fairer to fewer than four. One, two or three wizards now meet a lich with less health, smaller surges of the dead at the gates, and fewer dead raised at a time. Four meet the lich as it was.
 
 ## Interface

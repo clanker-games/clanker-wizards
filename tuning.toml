@@ -46,6 +46,10 @@ pixels = 16.8
 steps = 6
 wait = 45
 guard = 12
+# A dash that runs into the edge of the high ground the wizard stands on, a
+# cliff or a parapet, carries on over it to the ground below, if that is
+# within `drop` pixels: down, never up (2026-12-21). 0: a dash stops there.
+drop = 30.0
 
 # A gamepad's right stick: the aim `near` pixels from the hand at the least
 # lean that counts and `far` at the whole throw, where a lobbed spell lands;
@@ -479,6 +483,30 @@ knock = 0.0
 [zombie.fade]
 shown = 150
 hidden = 75
+
+# The ghoul (2026-12-21): thin and quick, it climbs the edges of high ground
+# where the rest go round by the ramps, and comes only on a map that has
+# them, from that map's waves by number as any kind.
+[zombie.ghoul]
+health = 0.7
+speed = 24.0
+from = 2
+share = 0.18
+grow = 0.03
+most = 0.3
+knock = 0.0
+
+# Going over an edge of high ground (2026-12-21). Walkers, runners and ghouls
+# come down over one after a wizard, at `drop_speed` pixels a second, and
+# stand `land` steps where they land, biting nothing; the rest go round. A
+# ghoul climbs one in `steps` steps a cell of edge, and a hit knocks it off,
+# stunned `fall_stun` steps. `drop_speed = 0`: none drops; `steps = 0`: none
+# climbs.
+[zombie.climb]
+drop_speed = 70.0
+land = 30
+steps = 50
+fall_stun = 60
 
 # The second act's undead (2026-12-16). The bog dead, from the fen's first
 # wave: they rise out of the water at the map's bog cells, standing `[zombie.
@@ -1029,6 +1057,8 @@ fen = 4
 abbey = 4
 barrow = 3
 water = 0.6
+# The share of its walk what wades deep water keeps: the crossing's river.
+deep = 0.4
 fen_ambient = "#b8a8a0"
 abbey_ambient = "#5a4a64"
 barrow_ambient = "#221c30"

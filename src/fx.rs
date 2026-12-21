@@ -465,6 +465,23 @@ pub fn glow(d: &mut DrawList, world: &World) {
         }
     }
 
+    // A ghoul on an edge: its eyes show in the dark of the cliff's face, so
+    // its climb is seen in time to knock it off.
+    for zombie in &world.zombies {
+        if zombie.kind != crate::Kind::Ghoul || zombie.hop.is_none() {
+            continue;
+        }
+        let feet = zombie.feet();
+        for eye in [feet + vec2(-2.0, -6.0), feet + vec2(1.0, -6.0)] {
+            d.circle(eye + vec2(0.5, 0.5), 1.5, crate::view::LUNGE_BLOOM.with_alpha(150))
+                .blend(Blend::Add)
+                .tag("climb_glow", zombie.id);
+            d.rect(Rect::new(eye.x, eye.y, 1.0, 1.0), crate::view::LUNGE_EYES)
+                .blend(Blend::Add)
+                .tag("climb_glow", zombie.id);
+        }
+    }
+
     // Where each frost orb will land: a ring that closes as it drops.
     for orb in &world.orbs {
         let t = orb.t();

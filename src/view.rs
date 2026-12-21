@@ -192,6 +192,8 @@ enum Figure {
 /// A walker's frames of its lunge in `figures.sprites`: crouched, and leaping.
 pub const CROUCH: u32 = 2;
 pub const LEAP: u32 = 3;
+/// A ghoul's frame on an edge, climbing or coming down.
+pub const CLIMBING: u32 = 2;
 /// A Hollow Rider's frames: the first of its two of a gallop, and the one it
 /// wheels in with its lance lowered; its trot is 0 and 1.
 pub const GALLOP: u32 = 2;
@@ -426,7 +428,7 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                     0.0
                 };
                 // A dash leaves pale ghosts of the wizard behind it.
-                if wizard.dash > 0 && !wizard.down {
+                if wizard.dash > 0 && !wizard.down && wizard.hop.is_none() {
                     for back in [8.0, 4.0] {
                         let at = wizard.feet() - wizard.dash_way * back;
                         d.sprite(ROBES[index], vec2(at.x.round(), at.y.round()))
@@ -436,7 +438,9 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                             .tag("dash_ghost", index as u32);
                     }
                 }
-                d.sprite(ROBES[index], wizard.feet())
+                // Over an edge it is drawn in the air, in an arc.
+                let lift = wizard.hop.map_or(0.0, |hop| hop.lift().round());
+                d.sprite(ROBES[index], wizard.feet() - vec2(0.0, lift))
                     .frame(wizard_frame(wizard))
                     .flip_x(wizard.facing_left)
                     .rotate(turn)
@@ -446,6 +450,10 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 let zombie = &world.zombies[index];
                 let lunge = zombie.lunging(&world.tuning.zombie.lunge);
                 let frame = match (lunge, zombie.pass()) {
+                    // Over an edge: a ghoul hand over hand, a walker as it
+                    // leaps.
+                    _ if zombie.hop.is_some() && zombie.kind == crate::Kind::Ghoul => CLIMBING,
+                    _ if zombie.hop.is_some() && zombie.kind == crate::Kind::Walker => LEAP,
                     (Some(Lunge::Windup), _) => CROUCH,
                     (Some(Lunge::Leap), _) => LEAP,
                     // A rider gallops in its own two frames, and wheels with
@@ -455,7 +463,8 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                     _ => (zombie.walk / zombie.kind.shamble()) % 2,
                 };
                 let sprite = zombie.kind.sprite();
-                let at = zombie_drawn_at(zombie, lunge);
+                let at = zombie_drawn_at(zombie, lunge)
+                    - vec2(0.0, zombie.hop.map_or(0.0, |hop| hop.lift().round()));
                 // A bog dead rising is ripples in the water, then itself.
                 let rise = world.tuning.zombie.witchcraft.rise;
                 if zombie.rise > 0 {
