@@ -1618,7 +1618,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
         d.text(
             vec2(at.x + 1.0, at.y + 2.0),
             tab.name(),
-            if on { BONE } else { DIM },
+            if on { BONE } else { SOFT },
         )
         .tag("codex_tab", index);
     }

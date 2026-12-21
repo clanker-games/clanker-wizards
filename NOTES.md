@@ -11,9 +11,20 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Walkers come in three looks, so a crowd is no longer one zombie many times over, and the dead crumple to a heap as they go down.
+
 ## Interface
 
+- Every spell, ultimate, upgrade and boon has its own icon, on its square, on the cards you pick from and on the new run's card. While a spell comes back its icon is gray and fills with color from the bottom.
+- Hearts look like hearts, and your friends' hearts in the top bar stand beside a little wizard in their color.
+- The arrows at the edge of the screen are solid and easier to see, and no longer cover the words in the corners or a boss's health.
+- A boss's health has a frame and a notch at each quarter.
+- The words on the cards that say what a choice does are brighter.
+
 ## Fixes
+
+- The top line no longer runs into your friends' hearts: with friends in the match a long line shows only its second half.
+- With four slots, a long spell name no longer spills out of its box when you choose where a new spell goes.
 
 # v0.10 · 2026-12-21
 

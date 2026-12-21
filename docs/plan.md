@@ -2,6 +2,16 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-21, asked by the owner: "do a
+  pass on the visuals"): icons for every spell, ultimate, upgrade, boon and
+  campaign (`icons.rs`) in the slots and on the cards, a top line that gives
+  way to the teammates' hearts, hearts and little wizards in the top bar,
+  solid arrows kept off the words and a boss's health, one health bar for
+  all the bosses, three looks of walker, and a heap where one of the dead
+  goes down. `docs/design.md` "The look of the HUD and the crowd" has it;
+  `tests/looks.rs`. Drawing only, but for the dust as the Jailer's hook
+  catches a wizard, which is now earth's and not the dead's green. Open: how
+  the icons and the heaps read in motion at the window's size.
 - Built, not yet played in a window (2026-12-21, asked by the owner: "start
   objectives", after "i want to have the act more about objectives then
   just bosses"): three of the crossing's waves have a task

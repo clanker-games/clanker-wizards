@@ -335,7 +335,7 @@ fn fly_hooks(world: &mut World, tuning: &JailTuning, events: &mut Vec<Event>) {
             zombies::wound(world, seat, drag, events);
             events.push(Event::Hooked { on: seat as u32 });
             let tick = world.tick;
-            world.bursts.push(Burst::new(zombies::DUST, at, tick, id));
+            world.bursts.push(Burst::new(zombies::LANDING, at, tick, id));
             world.hooks.remove(index);
             continue;
         }

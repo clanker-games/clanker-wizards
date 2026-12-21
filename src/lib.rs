@@ -24,6 +24,7 @@ pub mod controls;
 pub mod fields;
 pub mod heights;
 pub mod fx;
+pub mod icons;
 pub mod jailer;
 pub mod king;
 pub mod lich;

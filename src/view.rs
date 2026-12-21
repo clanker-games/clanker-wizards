@@ -6,11 +6,12 @@
 
 use engine::prelude::*;
 
+use crate::codex::SOFT;
 use crate::picks::{self, Choice, PANELS, Upgrade};
 use crate::spells::{BUTTONS, SLOTS, Spell};
 use crate::wizards::Wizard;
 use crate::zombies::Lunge;
-use crate::{Phase, SEATS, World, chapters, codex, fx, waves};
+use crate::{Phase, SEATS, World, chapters, codex, fx, icons, waves};
 
 pub const CANVAS_W: f32 = 320.0;
 pub const CANVAS_H: f32 = 180.0;
@@ -202,6 +203,19 @@ pub const CLIMBING: u32 = 2;
 pub const GALLOP: u32 = 2;
 pub const LOWERED: u32 = 4;
 
+/// A walker's looks, one of three by its id, so a crowd is not one figure many
+/// times over. They differ in dress alone.
+pub const WALKERS: [&str; 3] = ["walker", "walker_gray", "walker_bare"];
+
+/// The sprite `zombie` is drawn with.
+pub fn sprite_of(zombie: &crate::Zombie) -> &'static str {
+    if zombie.kind == crate::Kind::Walker {
+        WALKERS[fx::wobble(zombie.id, 7) as usize % WALKERS.len()]
+    } else {
+        zombie.kind.sprite()
+    }
+}
+
 /// The flare of a walker's eyes as it crouches to lunge, and their bloom.
 pub const LUNGE_EYES: Color = Color::hex(0xffffe8);
 pub const LUNGE_BLOOM: Color = Color::hex(0xc8ff50);
@@ -392,6 +406,8 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             .tag("shadow", cloud.id);
     }
 
+    fx::heaps(d, world);
+
     // The figures, the farther up the map first.
     let mut figures: Vec<(f32, u32, Figure)> = Vec::new();
     for (index, slot) in world.in_play() {
@@ -485,7 +501,7 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                     (_, Some(crate::rider::Pass::Wheel)) => LOWERED,
                     _ => (zombie.walk / zombie.kind.shamble()) % 2,
                 };
-                let sprite = zombie.kind.sprite();
+                let sprite = sprite_of(zombie);
                 let at = zombie_drawn_at(zombie, lunge)
                     - vec2(0.0, zombie.hop.map_or(0.0, |hop| hop.lift().round()));
                 // A bog dead rising is ripples in the water, then itself.
@@ -781,7 +797,7 @@ fn way_arrow(world: &World, seat: usize, d: &mut DrawList) {
         middle += world.map.cell_rect(*cell).center();
     }
     let on = middle / way.len() as f32 - camera_of(world, seat);
-    edge_arrow(on, Color::hex(0xe0b040), ("way_arrow", 0), d);
+    edge_arrow(on, Color::hex(0xe0b040), ("way_arrow", 0), arrow_room(world, seat), d);
 }
 
 /// For each friend who is down and off the screen, an arrow in their robe's
@@ -794,7 +810,7 @@ fn friend_arrows(world: &World, seat: usize, d: &mut DrawList) {
             continue;
         }
         let on = friend.wizard.center() - camera;
-        if let Some(foot) = edge_arrow(on, ROBE_COLORS[index], ("friend_arrow", index as u32), d) {
+        if let Some(foot) = edge_arrow(on, ROBE_COLORS[index], ("friend_arrow", index as u32), arrow_room(world, seat), d) {
             d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), HEART)
                 .tag("friend_arrow", index as u32);
         }
@@ -819,7 +835,7 @@ fn boss_arrows(world: &World, seat: usize, d: &mut DrawList) {
             continue;
         }
         let on = zombie.body.center() - camera;
-        if let Some(foot) = edge_arrow(on, BOSS_ARROW, ("boss_arrow", index as u32), d) {
+        if let Some(foot) = edge_arrow(on, BOSS_ARROW, ("boss_arrow", index as u32), arrow_room(world, seat), d) {
             d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), BOSS_ARROW)
                 .tag("boss_arrow", index as u32);
         }
@@ -835,7 +851,7 @@ fn task_arrow(world: &World, seat: usize, d: &mut DrawList) {
     let from = world.seats[seat].wizard.center();
     if let Some((at, _)) = crate::objectives::place(world, from) {
         let on = at - camera_of(world, seat);
-        if let Some(foot) = edge_arrow(on, crate::objectives::GOLD, ("task_arrow", 0), d) {
+        if let Some(foot) = edge_arrow(on, crate::objectives::GOLD, ("task_arrow", 0), arrow_room(world, seat), d) {
             d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), crate::objectives::GOLD)
                 .tag("task_arrow", 0);
         }
@@ -925,7 +941,7 @@ fn gate_warnings(world: &World, seat: usize, d: &mut DrawList) {
         }
         let on = gate - camera;
         let tag = ("gate_warn", index as u32);
-        if edge_arrow(on, WARN, tag, d).is_none() {
+        if edge_arrow(on, WARN, tag, arrow_room(world, seat), d).is_none() {
             let reach = 8.0 + pulse as f32 * 3.0;
             let points = fx::ring(on, reach, reach * 0.55, 20);
             d.stroke(&points, 1.0, WARN.with_alpha(230 - 60 * pulse as u8))
@@ -948,7 +964,7 @@ fn last_heart(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
     }
     let max = own.hearts_most(&world.tuning, world.chapter);
     let x = CANVAS_W - 4.0 - max as f32 * 6.0;
-    d.rect(Rect::new(x - 1.0, 2.0, 6.0, 7.0), Color::hex(0xff8a7a))
+    d.sprite("heart_beat", vec2(x - 1.0, 3.0))
         .tag("last_heart", 0);
     let edge = HEART.with_alpha(110);
     let screen = MAP_SCREEN;
@@ -965,28 +981,85 @@ fn last_heart(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
 /// The part of the canvas between the bars, where the map shows.
 const MAP_SCREEN: Rect = Rect::new(0.0, 11.0, CANVAS_W, 158.0);
 
+/// How near the bars an arrow at the screen's edge may come: under a boss's
+/// health at the top, and at the bottom over the slots on the left and the
+/// words in the corner on the right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArrowRoom {
+    top: f32,
+    left: (f32, f32),
+    right: f32,
+}
+
+/// The left of the words in the corner, and the right of the slots.
+const CORNER_X: f32 = 214.0;
+const SLOTS_X: f32 = 100.0;
+
+/// The room for `seat`'s arrows, by what its HUD shows now.
+pub fn arrow_room(world: &World, seat: usize) -> ArrowRoom {
+    let seat = seat.min(SEATS - 1);
+    let own = &world.seats[seat];
+    let boss = world.zombies.iter().any(|zombie| zombie.kind.boss());
+    ArrowRoom {
+        top: if boss { 30.0 } else { 19.0 },
+        // As wide as the line on how to swap, and longer with a slot taken up.
+        left: if picks::may_swap(world, seat) {
+            (if own.swap_from.is_some() { 184.0 } else { 152.0 }, 129.0)
+        } else {
+            (SLOTS_X, 141.0)
+        },
+        right: if waves::may_ready(world, seat) {
+            124.0
+        } else if codex_offered(world, own) {
+            136.0
+        } else {
+            161.0
+        },
+    }
+}
+
 /// An arrow at the screen's edge pointing to `on`, a point on the canvas,
-/// when it is off the map's part of the screen. Gives the arrow's foot.
-fn edge_arrow(on: Vec2, color: Color, tag: (&'static str, u32), d: &mut DrawList) -> Option<Vec2> {
+/// when it is off the map's part of the screen: a solid dart edged in ink, so
+/// it reads over any ground, kept in `room`. Gives the arrow's foot.
+fn edge_arrow(
+    on: Vec2,
+    color: Color,
+    tag: (&'static str, u32),
+    room: ArrowRoom,
+    d: &mut DrawList,
+) -> Option<Vec2> {
     let screen = MAP_SCREEN;
     if screen.contains(on) {
         return None;
     }
     let center = screen.center();
     let to = (on - center).normalized();
-    let edge = vec2(
-        (center.x + to.x * 150.0).clamp(8.0, CANVAS_W - 8.0),
-        (center.y + to.y * 150.0).clamp(19.0, 161.0),
-    );
+    let x = (center.x + to.x * 150.0).clamp(8.0, CANVAS_W - 8.0);
+    let low = if x > CORNER_X {
+        room.right
+    } else if x < room.left.0 {
+        room.left.1
+    } else {
+        161.0
+    };
+    let edge = vec2(x, (center.y + to.y * 150.0).clamp(room.top, low));
     let side = vec2(-to.y, to.x);
-    let tip = edge + to * 5.0;
     let (kind, index) = tag;
-    d.line(tip, edge - to * 3.0 + side * 4.0, color)
+    let tip = edge + to * 5.0;
+    let foot = edge - to * 5.0;
+    d.triangle(
+        tip + to * 2.5,
+        foot - to * 1.5 + side * 7.0,
+        foot - to * 1.5 - side * 7.0,
+        INK,
+    )
+    .tag(kind, index);
+    d.triangle(tip, foot + side * 4.5, foot - side * 4.5, color)
         .tag(kind, index);
-    d.line(tip, edge - to * 3.0 - side * 4.0, color)
+    // The notch in its back makes it a dart and not a wedge.
+    d.triangle(edge - to * 2.0, foot + side * 2.0, foot - side * 2.0, INK)
         .tag(kind, index);
-    d.line(tip, edge - to * 6.0, color).tag(kind, index);
-    Some(edge - to * 8.0)
+    Some(edge - to * 9.0)
 }
 
 /// Text in the middle of the canvas across, its top at `y`.
@@ -1002,6 +1075,67 @@ fn centered(d: &mut DrawList, y: f32, text: String, scale: u32, color: Color) {
     d.text_scaled(vec2(x, y), text, scale, color)
         .tag("banner", 0);
 }
+
+/// The top line in `width` pixels: whole where it fits, or with teammates'
+/// hearts beside it, only its second half, which is what changes.
+fn fitted(line: String, width: f32) -> String {
+    if 8.0 * line.len() as f32 <= width {
+        return line;
+    }
+    match line.split_once("  ") {
+        Some((_, rest)) => rest.to_string(),
+        None => line,
+    }
+}
+
+/// A wizard's hat and face, five pixels by seven, in seat `index`'s robe: who
+/// a count of hearts or of zombies is of.
+fn wizard_head(d: &mut DrawList, at: Vec2, tag: (&'static str, u32), index: usize) {
+    let robe = ROBE_COLORS[index];
+    for (x, y, w, h, color) in [
+        (2.0, 0.0, 1.0, 1.0, robe),
+        (1.0, 1.0, 2.0, 1.0, robe),
+        (1.0, 2.0, 3.0, 1.0, robe),
+        (0.0, 3.0, 5.0, 1.0, robe),
+        (1.0, 4.0, 3.0, 2.0, BONE),
+    ] {
+        d.rect(Rect::new(at.x + x, at.y + y, w, h), color)
+            .tag(tag.0, tag.1);
+    }
+}
+
+/// A boss's name and its health under the top line, on a band of ink so both
+/// read over any ground: the bar lit along its top, with a notch at each
+/// quarter. `more` is the room to its right for what else is told of it.
+fn boss_bar(d: &mut DrawList, name: &str, color: Color, health: u32, most: u32, more: f32) {
+    let bar = BOSS_BAR;
+    let left = bar.x - 8.0 * name.len() as f32 - 8.0;
+    let band = Rect::new(left - 3.0, 11.0, bar.right() + 3.0 + more - left + 3.0, 11.0);
+    d.rect(band, INK.with_alpha(200)).tag("boss_bar", 1);
+    d.text(vec2(left, 13.0), name.to_string(), color)
+        .tag("boss_bar", 0);
+    let around = Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0);
+    d.rect(around, icons::mix(INK, color, 0.45)).tag("boss_bar", 1);
+    d.rect(bar, INK).tag("boss_bar", 1);
+    let most = most.max(1);
+    let full = (bar.w * health.min(most) as f32 / most as f32).ceil();
+    if full >= 1.0 {
+        d.rect(Rect::new(bar.x, bar.y, full, bar.h), color)
+            .tag("boss_bar", 2);
+        d.rect(Rect::new(bar.x, bar.y, full, 1.0), icons::mix(color, BONE, 0.5))
+            .tag("boss_bar", 3);
+        let foot = Rect::new(bar.x, bar.bottom() - 1.0, full, 1.0);
+        d.rect(foot, icons::mix(color, INK, 0.4)).tag("boss_bar", 3);
+    }
+    for quarter in 1..4 {
+        let x = bar.x + (bar.w * quarter as f32 / 4.0).floor();
+        d.rect(Rect::new(x, bar.y, 1.0, bar.h), INK.with_alpha(150))
+            .tag("boss_bar", 4);
+    }
+}
+
+/// Where a boss's health is shown.
+pub const BOSS_BAR: Rect = Rect::new(96.0, 14.0, 128.0, 5.0);
 
 fn hud(world: &World, seat: usize, d: &mut DrawList) {
     let waves = &world.waves;
@@ -1071,20 +1205,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         Phase::Way => format!("{} IS OPEN", chapters::chapter(world).way),
         Phase::Dawn => format!("THE DAWN  {} WAVES HELD", waves.wave),
     };
-    d.text(vec2(4.0, 2.0), line, BONE).tag("wave", waves.wave);
-
     // Own hearts on the right; each teammate's beside them, in its robe.
     let max = own.hearts_most(&world.tuning, world.chapter);
     if own.in_play() {
         for heart in 0..max {
-            let color = if heart < own.wizard.hearts {
-                HEART
-            } else {
-                HEART_GONE
-            };
+            let gone = u32::from(heart >= own.wizard.hearts);
             let x = CANVAS_W - 4.0 - (max - heart) as f32 * 6.0;
-            d.rect(Rect::new(x, 3.0, 4.0, 5.0), color)
-                .tag("heart", heart);
+            d.sprite("heart", vec2(x, 3.0)).frame(gone).tag("heart", heart);
         }
         last_heart(world, own, d);
     }
@@ -1103,11 +1230,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             slot.wizard.hearts.to_string()
         };
         x -= 8.0 * text.len() as f32 + 10.0;
-        d.rect(Rect::new(x, 3.0, 5.0, 5.0), ROBE_COLORS[index])
-            .tag("teammate", index as u32);
+        wizard_head(d, vec2(x, 2.0), ("teammate", index as u32), index);
         d.text(vec2(x + 7.0, 2.0), text, ROBE_COLORS[index])
             .tag("teammate", index as u32);
     }
+    d.text(vec2(4.0, 2.0), fitted(line, x - 8.0), BONE)
+        .tag("wave", waves.wave);
 
     // The codex lies over all the rest but the bar of keys, which says how
     // to read it.
@@ -1117,71 +1245,42 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         return;
     }
 
-    // The lich's health, under the top line while it stands.
+    // A boss's health, under the top line while it stands.
     let mut below = 12.0;
-    if let Some(lich) = crate::lich::lich(world) {
-        let most = crate::lich::health_for(world).max(1);
-        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
-        d.rect(
-            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
-            INK,
-        )
-        .tag("lich_bar", 1);
-        d.text(vec2(bar.x - 40.0, 13.0), "LICH".to_string(), LICH)
-            .tag("lich_bar", 0);
-        let left = (bar.w * lich.health.min(most) as f32 / most as f32).ceil();
-        d.rect(Rect::new(bar.x, bar.y, left, bar.h), LICH)
-            .tag("lich_bar", 2);
-        below = 22.0;
-    }
-    // The witch doctor's and the king's, the same way.
     let bosses = [
-        (crate::witch::witch(world), "WITCH", WITCH),
-        (crate::king::king(world), "KING", KING),
-        (crate::regent::regent(world), "REGENT", REGENT),
-        (crate::jailer::jailer(world), "JAILER", JAILER),
+        (
+            crate::lich::lich(world),
+            "LICH",
+            LICH,
+            Some(crate::lich::health_for(world)),
+        ),
+        (
+            crate::butcher::butcher(world),
+            "BUTCHER",
+            BUTCHER,
+            Some(crate::butcher::health_for(world)),
+        ),
+        (crate::witch::witch(world), "WITCH", WITCH, None),
+        (crate::king::king(world), "KING", KING, None),
+        (crate::regent::regent(world), "REGENT", REGENT, None),
+        (crate::jailer::jailer(world), "JAILER", JAILER, None),
     ];
-    for (boss, name, color) in bosses {
+    for (boss, name, color, most) in bosses {
         let Some(boss) = boss else {
             continue;
         };
-        let most = boss.full.max(1);
-        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
-        d.rect(
-            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
-            INK,
-        )
-        .tag("boss_bar", 1);
-        d.text(vec2(bar.x - 8.0 * name.len() as f32 - 8.0, 13.0), name, color)
-            .tag("boss_bar", 0);
-        let left = (bar.w * boss.health.min(most) as f32 / most as f32).ceil();
-        d.rect(Rect::new(bar.x, bar.y, left, bar.h), color)
-            .tag("boss_bar", 2);
+        let king = boss.kind == crate::Kind::King;
+        let stones = if king { world.stones.len() } else { 0 };
+        let more = 5.0 * stones as f32;
+        boss_bar(d, name, color, boss.health, most.unwrap_or(boss.full), more);
         // The king's stones, a pip each, lit till broken.
-        if boss.kind == crate::Kind::King {
-            for (index, stone) in world.stones.iter().enumerate() {
-                let pip = Rect::new(bar.x + bar.w + 4.0 + 5.0 * index as f32, bar.y, 3.0, 5.0);
-                let lit = if stone.broken { DIM } else { STONE_LIT };
-                d.rect(pip, lit).tag("stone_pip", index as u32);
-            }
+        for (index, stone) in world.stones.iter().enumerate().take(stones) {
+            let x = BOSS_BAR.right() + 4.0 + 5.0 * index as f32;
+            let pip = Rect::new(x, BOSS_BAR.y, 3.0, BOSS_BAR.h);
+            let lit = if stone.broken { HEART_GONE } else { STONE_LIT };
+            d.rect(pip, lit).tag("stone_pip", index as u32);
         }
-        below = 22.0;
-    }
-    // The butcher's, the same way, in its blood red.
-    if let Some(butcher) = crate::butcher::butcher(world) {
-        let most = crate::butcher::health_for(world).max(1);
-        let bar = Rect::new(96.0, 14.0, 128.0, 5.0);
-        d.rect(
-            Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
-            INK,
-        )
-        .tag("butcher_bar", 1);
-        d.text(vec2(bar.x - 64.0, 13.0), "BUTCHER".to_string(), BUTCHER)
-            .tag("butcher_bar", 0);
-        let left = (bar.w * butcher.health.min(most) as f32 / most as f32).ceil();
-        d.rect(Rect::new(bar.x, bar.y, left, bar.h), BUTCHER)
-            .tag("butcher_bar", 2);
-        below = 22.0;
+        below = 23.0;
     }
 
     // What a teammate took off its card, for a few seconds: the newest.
@@ -1206,11 +1305,10 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     if own.in_play() {
         for slot in 0..own.open() {
             let spell = own.slots[slot].spell;
-            let glow = fx::colors_of(spell)[1];
+            let glow = fx::colors_of(spell);
             let wait = own.slots[slot].wait_of(&world.tuning);
             let square = picks::SLOT_SQUARES[slot];
             let at = vec2(square.x, square.y);
-            d.rect(square, INK).tag("slot", slot as u32);
             // A breath of fire shows the breath it has left, draining.
             let breathed = own.wizard.breath[slot];
             let left = if breathed > 0 {
@@ -1218,23 +1316,15 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             } else {
                 own.wizard.waits[slot] as f32 / wait.max(1) as f32
             };
-            let ready = 10.0 * (1.0 - left);
-            let color = if own.wizard.waits[slot] == 0 || breathed > 0 {
-                glow
-            } else {
-                DIM
-            };
-            if ready >= 1.0 {
-                let fill = Rect::new(at.x + 1.0, at.y + 11.0 - ready.floor(), 10.0, ready.floor());
-                d.rect(fill, color).tag("slot", slot as u32);
-            }
-            d.rect_outline(square, glow).tag("slot", slot as u32);
+            let ready = (icons::SIDE * (1.0 - left)).floor().max(0.0) as u32;
+            let icon = icons::of_spell(spell);
+            icons::tile(d, icon, square, &glow, ready, ("slot", slot as u32));
             // The square taken up to swap is ringed in bone, blinking.
             if own.swap_from == Some(slot as u8) && (world.tick / 15).is_multiple_of(2) {
                 let ring = Rect::new(at.x - 1.0, at.y - 1.0, 14.0, 14.0);
                 d.rect_outline(ring, BONE).tag("swap_from", slot as u32);
             }
-            slot_ranks(d, at, &own.slots[slot], glow, slot as u32);
+            slot_ranks(d, at, &own.slots[slot], glow[1], slot as u32);
         }
         // Between waves, how to swap the spells of two buttons.
         if picks::may_swap(world, seat.min(SEATS - 1)) {
@@ -1246,7 +1336,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             let width = 8.0 * line.len() as f32;
             d.rect(Rect::new(1.0, 138.0, width + 6.0, 11.0), INK.with_alpha(170))
                 .tag("swap_word", 1);
-            d.text(vec2(4.0, 140.0), line, DIM).tag("swap_word", 0);
+            d.text(vec2(4.0, 140.0), line, SOFT).tag("swap_word", 0);
         }
         if let Some(spell) = own.ultimate {
             ultimate_square(world, own, spell, d);
@@ -1259,7 +1349,9 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         corner_word(d, crate::controls::CODEX_MARK, "CODEX", 157.0, "codex_word");
         // The bar of keys has no room for Shift beside three spells: the
         // dash is named here, between waves, with the codex.
-        if own.in_play() {
+        // Not under the boxes a new spell's slot is chosen from.
+        let choosing = own.card.as_ref().is_some_and(|card| card.chosen_spell().is_some());
+        if own.in_play() && !choosing {
             corner_word(d, buttons::SHIFT, "DASH", 145.0, "dash_word");
         }
     }
@@ -1544,17 +1636,9 @@ fn ultimate_square(world: &World, own: &crate::wizards::Seat, spell: crate::Spel
     let wait = world.tuning.spells.wait_of(spell).max(1);
     let left = own.wizard.ultimate_wait as f32 / wait as f32;
     let ready = own.wizard.ultimate_wait == 0;
-    d.rect(square, INK).tag("ultimate", 0);
-    let inside = square.h - 2.0;
-    let fill = (inside * (1.0 - left)).floor();
-    if fill >= 1.0 {
-        let color = if ready { glow[1] } else { DIM };
-        let at = Rect::new(square.x + 1.0, square.bottom() - 1.0 - fill, square.w - 2.0, fill);
-        d.rect(at, color).tag("ultimate", 1);
-    }
+    let rows = (icons::SIDE * (1.0 - left)).floor().max(0.0) as u32;
+    icons::tile(d, icons::of_spell(spell), square, &glow, rows, ("ultimate", 0));
     if ready {
-        d.rect(Rect::centered(square.center(), 4.0, 4.0), glow[3])
-            .tag("ultimate", 2);
         let pulse = ((world.tick / 8) % 4) as f32;
         let ring = Rect::new(
             square.x - 1.0 - pulse * 0.5,
@@ -1565,7 +1649,6 @@ fn ultimate_square(world: &World, own: &crate::wizards::Seat, spell: crate::Spel
         d.rect_outline(ring, glow[2].with_alpha(200 - 40 * pulse as u8))
             .tag("ultimate_ready", 0);
     }
-    d.rect_outline(square, glow[2]).tag("ultimate", 3);
     d.text(vec2(square.right() + 3.0, square.y + 4.0), ULTIMATE_KEY, BONE)
         .tag("ultimate", 4);
 }
@@ -1597,7 +1680,7 @@ fn corner_text(d: &mut DrawList, text: &str, top: f32, tag: &'static str) {
     let x = CANVAS_W - 4.0 - width;
     d.rect(Rect::new(x - 3.0, top, width + 6.0, 11.0), INK.with_alpha(170))
         .tag(tag, 1);
-    d.text(vec2(x, top + 2.0), text.to_string(), DIM).tag(tag, 0);
+    d.text(vec2(x, top + 2.0), text.to_string(), SOFT).tag(tag, 0);
 }
 
 /// The ranks a slot holds, as pips over its square: six to a row of pips,
@@ -1650,8 +1733,7 @@ fn tallies(world: &World, y: f32, d: &mut DrawList) {
     let band = Rect::new(x - 4.0, y - 3.0, whole + 8.0, 14.0);
     d.rect(band, INK.with_alpha(170)).tag("tally", SEATS as u32);
     for (index, text, stood) in seats {
-        d.rect(Rect::new(x, y + 1.0, 5.0, 5.0), ROBE_COLORS[index])
-            .tag("tally", index as u32);
+        wizard_head(d, vec2(x, y), ("tally", index as u32), index);
         d.text(vec2(x + 7.0, y), text.clone(), ROBE_COLORS[index])
             .tag("tally", index as u32);
         if let Some(stood) = &stood {
@@ -1676,6 +1758,12 @@ fn heart_shape(d: &mut DrawList, at: Vec2, tag: (&'static str, u32)) {
         d.rect(Rect::new(at.x + x, at.y + y, w, 1.0), HEART)
             .tag(tag.0, tag.1);
     }
+}
+
+/// A panel's icon on its tile, at the top of its middle.
+fn card_icon(d: &mut DrawList, panel: Rect, icon: &icons::Icon, glow: &[Color; 4], index: u32) {
+    let square = Rect::new(panel.center().x - 7.0, panel.y + 4.0, 14.0, 14.0);
+    icons::tile(d, icon, square, glow, icons::SIDE as u32, ("card_icon", index));
 }
 
 /// Text across the middle of `panel`, its top at `y` within it.
@@ -1722,13 +1810,11 @@ fn campaign_card(world: &World, seat: usize, d: &mut DrawList) {
         d.rect(panel, INK.with_alpha(235)).tag("panel", index);
         d.rect_outline(panel, if mine { glow[2] } else { glow[0] })
             .tag("panel", index);
-        let icon = vec2(panel.center().x, panel.y + 11.0);
-        d.circle(icon, 6.0, glow[1]).tag("card_icon", index);
-        d.circle(icon, 3.0, glow[3]).tag("card_icon", index);
+        card_icon(d, panel, icons::of_campaign(index as usize), &glow, index);
         panel_line(d, panel, 21.0, name, BONE, index);
         panel_line(d, panel, 33.0, called, glow[2], index);
-        panel_line(d, panel, 45.0, holds[0], DIM, index);
-        panel_line(d, panel, 55.0, holds[1], DIM, index);
+        panel_line(d, panel, 45.0, holds[0], SOFT, index);
+        panel_line(d, panel, 55.0, holds[1], SOFT, index);
         // A pip in the robe of each seat that voted for it.
         let voters: Vec<usize> = (0..SEATS)
             .filter(|voter| waves.votes[*voter] == Some(index as u8))
@@ -1820,18 +1906,16 @@ fn card(world: &World, seat: usize, d: &mut DrawList) {
         d.rect_outline(panel, if is_chosen { glow[2] } else { glow[0] })
             .tag("panel", index);
 
-        // The icon: an orb of the glow, its core bright.
-        let icon = vec2(panel.center().x, panel.y + 11.0);
-        d.circle(icon, 6.0, glow[1]).tag("card_icon", index);
-        d.circle(icon, 3.0, glow[3]).tag("card_icon", index);
+        // The icon of what it gives, in the glow it takes.
+        card_icon(d, panel, icons::of_choice(*choice), &glow, index);
 
         panel_line(d, panel, 21.0, choice.name(), BONE, index);
-        panel_line(d, panel, 33.0, says[0], DIM, index);
-        panel_line(d, panel, 43.0, says[1], DIM, index);
+        panel_line(d, panel, 33.0, says[0], SOFT, index);
+        panel_line(d, panel, 43.0, says[1], SOFT, index);
         // The spell it goes on, in its glow, and that slot's button in the corner.
         panel_line(d, panel, 55.0, on, glow[2], index);
         if let Some(key) = key {
-            d.text(vec2(panel.x + 3.0, panel.y + 3.0), key, DIM)
+            d.text(vec2(panel.x + 3.0, panel.y + 3.0), key, SOFT)
                 .tag("card_text", index);
         }
 
@@ -1873,10 +1957,20 @@ fn slot_boxes(world: &World, seat: usize, spell: crate::Spell, d: &mut DrawList)
         d.text(
             vec2(at.x + 3.0, at.y + 3.0),
             BUTTONS[index as usize % SLOTS],
-            DIM,
+            SOFT,
         )
         .tag("card_text", index);
-        panel_line(d, at, 12.0, slot.spell.name(), glow[2], index);
+        let corner = vec2(at.right() - icons::SIDE - 2.0, at.y + 2.0);
+        let icon = icons::of_spell(slot.spell);
+        icons::draw(d, icon, corner, &glow, icons::SIDE as u32, ("card_icon", index));
+        // Four boxes are narrow: a name too long for one gives way to its word.
+        let name = slot.spell.name();
+        let name = if 8.0 * name.len() as f32 > at.w - 4.0 {
+            slot.spell.word().to_uppercase()
+        } else {
+            name.to_string()
+        };
+        panel_line(d, at, 12.0, &name, glow[2], index);
         let ranks: u32 = slot.ranks.iter().map(|rank| u32::from(*rank)).sum();
         let kept: u32 = Upgrade::ALL
             .iter()
@@ -1890,7 +1984,7 @@ fn slot_boxes(world: &World, seat: usize, spell: crate::Spell, d: &mut DrawList)
         } else {
             format!("KEEPS {kept} OF {ranks}")
         };
-        panel_line(d, at, 22.0, &line, DIM, index);
+        panel_line(d, at, 22.0, &line, SOFT, index);
     }
 }
 

@@ -132,6 +132,24 @@ pub fn sparks(d: &mut DrawList, burst: &Burst, colors: &[Color; 4], tick: u32) {
     }
 }
 
+/// What each of the dead that just went down leaves for a moment: a heap that
+/// sinks into the ground as its dust settles. It is worked from the dust, so
+/// the world keeps nothing for it; dust whose zombie still stands, a rider's as
+/// it comes in, leaves none.
+pub fn heaps(d: &mut DrawList, world: &World) {
+    for burst in &world.bursts {
+        if burst.emitter != zombies::DUST || world.zombies.iter().any(|z| z.id == burst.seed) {
+            continue;
+        }
+        let age = world.tick.saturating_sub(burst.start);
+        let frame = (age * 3 / zombies::DUST.life.max(1)).min(2);
+        d.sprite("heap", vec2(burst.pos.x.round(), burst.pos.y.round()))
+            .frame(frame)
+            .flip_x(burst.seed.is_multiple_of(2))
+            .tag("heap", burst.seed);
+    }
+}
+
 /// Dust and smoke on the ground, fading as they go, lit by the dusk like the
 /// ground they rise from.
 pub fn ground_bursts(d: &mut DrawList, world: &World) {

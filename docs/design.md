@@ -1014,6 +1014,30 @@ built of it (AGENTS.md has each as settled):
   in `Input`, which the engine does not give: asked in
   `docs/for-the-engine-controls.md`. Done 2026-12-17: see "Controls".
 
+## The look of the HUD and the crowd (2026-12-21, built)
+
+Asked by the owner: "do a pass on the visuals. anything you think can be
+improved on". The maps, the light and the spells were left as they were; what
+read worst was the HUD and a crowd of one figure. The choices are the agent's.
+
+- **Icons** (`icons.rs`): ten pixels square, one each for the fourteen
+  spells, the five ultimates, the upgrades, the boons and the campaigns, drawn
+  in the four colors of a glow, so an upgrade's takes the glow of the spell it
+  goes on. A mastery shows its ultimate's. They are rows of text in code, not
+  sprites, since the glow colors are not in the palette.
+- **A slot's square** is its spell's icon: in color when ready, gray while it
+  comes back, the color rising from the bottom.
+- **The top line** gives way to the teammates' hearts: where both do not fit,
+  only what follows its first double space is shown.
+- **Arrows at the screen's edge** are solid darts edged in ink, kept clear of
+  the slots, the words in the corner and a boss's health (`arrow_room`).
+- **A boss's health** is one function for all six bosses, on a band of ink,
+  with a notch at each quarter.
+- **Walkers** wear one of three looks by their id. They differ in dress alone,
+  and nothing in the rules tells them apart.
+- **A heap** is left where one of the dead goes down, for as long as its dust
+  flies. It is worked from the dust's burst, so the world keeps nothing for it.
+
 ## Controls
 
 From 2026-12-17, when the engine gave a game actions of its own (its A180,

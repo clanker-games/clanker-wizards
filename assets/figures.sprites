@@ -263,6 +263,135 @@ pose legs_b 0 9 torso 0 6 head 1 2
 pose legs_crouch 0 10 torso 0 7 head 0 3
 pose legs_leap 0 9 torso 1 6 head 2 3
 
+# Two more walkers, so a crowd is not one figure many times over: one in gray
+# rags with its hair still on, and one bare to the waist, its ribs showing.
+# Their eyes are where the walker's are, for the flare as they lunge.
+sprite walker_gray
+origin 4 12
+shade topleft
+outline ramp k
+part head
+..eeee..
+.eZZZZe.
+.ZQZZQZ.
+..ZZZZ..
+
+part torso
+.222ZZZZ
+.22222..
+.22222..
+..2222..
+
+part legs_a
+..2..2..
+..2..2..
+.zz..zz.
+
+part legs_b
+...22...
+..2..2..
+.zz...z.
+
+part legs_crouch
+.2....2.
+zz....zz
+
+part legs_leap
+2.2.....
+.z..z...
+
+pose legs_a 0 9 torso 0 5 head 0 1
+pose legs_b 0 9 torso 0 6 head 1 2
+pose legs_crouch 0 10 torso 0 7 head 0 3
+pose legs_leap 0 9 torso 1 6 head 2 3
+
+sprite walker_bare
+origin 4 12
+shade topleft
+outline ramp k
+part head
+.ZZZZ...
+.ZZZZZZ.
+.ZQZZQZ.
+..ZZZZ..
+
+part torso
+.ZZZZZZZ
+.ZzZzZ..
+.ZzZzZ..
+..ffff..
+
+part legs_a
+..f..f..
+..f..f..
+.zz..zz.
+
+part legs_b
+...ff...
+..f..f..
+.zz...z.
+
+part legs_crouch
+.f....f.
+zz....zz
+
+part legs_leap
+f.f.....
+.z..z...
+
+pose legs_a 0 9 torso 0 5 head 0 1
+pose legs_b 0 9 torso 0 6 head 1 2
+pose legs_crouch 0 10 torso 0 7 head 0 3
+pose legs_leap 0 9 torso 1 6 head 2 3
+
+# What one of the dead leaves as it goes down: it crumples to a heap that sinks
+# into the ground, three frames, its origin on the ground under its middle.
+sprite heap
+origin 5 5
+shade topleft
+outline ramp k
+...ZZ.....
+..ZQZZE...
+..ZZZEEE..
+.ZEEEEEEZ.
+zZEEEEEEZz
+
+..........
+..........
+..ZZZEE...
+.ZZEEEEZ..
+zZEEEEEEZz
+
+..........
+..........
+..........
+...Z.EE...
+.zZEeEeZz.
+
+# A heart of the HUD, full and gone, and the last one as it beats.
+sprite heart
+origin 0 0
+.x.x.
+xtxxx
+xxxxx
+.xxR.
+..R..
+
+.2.2.
+22222
+22222
+.222.
+..2..
+
+sprite heart_beat
+origin 0 0
+.xt.xx.
+xttxxxx
+xxxxxxx
+.xxxxx.
+..xxx..
+...x...
+
 # A runner: thin and bare, bent forward, arms out ahead of it, a quick
 # two-frame run.
 sprite runner
