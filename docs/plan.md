@@ -3,6 +3,25 @@
 ## Status
 
 - Built, not yet played in a window (2026-12-21, asked by the owner: "Start
+  on the lich"): a smaller team meets less of the lich. `[zombie.cast] team`
+  is the share a team of one, two, three and four meets of its health, of
+  its wave (the push, the surges and the most on the map) and of the dead
+  it raises at once: 0.8, 0.7, 0.8 and 1. It holds wherever the lich rises,
+  the crossing's bridge too. The bots were taught to strike the lich first
+  when it is in reach, as they do Chapter II's bosses (`LICH_AIM`, 0 for
+  the old bot): they had only hurt it by what spilled onto it. Bots
+  (`docs/playtests/2026-12-21-lich.txt`, forty seeds a size): of the fights
+  met, one to four beat it 1 of 21, 2 of 21, 6 of 33 and 27 of 39 at
+  fd67aaf; with the aim alone 4, 4, 14 and 32; now 16, 14, 24 and 32 (76,
+  67, 73 and 82%). Four wizards' runs with the old bot are the same to the
+  row as before. The balance file prints each lich fight (`lich:` lines)
+  and has `LICH_TEAM`, `SURGE` and `SURGE_MOST`. Tests in `tests/lich.rs`
+  (`a_smaller_team_meets_less_of_the_lich`). Engine untouched. Not checked:
+  play in a window; the second act past the lich with fewer than four; the
+  other bosses, which have no such table (Chapter II's dawns by bots 9, 7,
+  11 and 16 of 16 for one to four); and why two bots meet the lich no more
+  often than one (21 of 40, three 33, four 39).
+- Built, not yet played in a window (2026-12-21, asked by the owner: "Start
   solo balance"): a wizard alone meets three quarters of a wave (`[waves]
   lone` 0.75, coming in over the same time; a boss's health is not cut) and
   stands up by themselves once a chapter (`[wizard] lone_stands` 1, built

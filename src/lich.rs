@@ -35,10 +35,41 @@ pub struct CastTuning {
     /// the zombies that come in with it besides the dead it raises.
     #[serde(default = "whole")]
     pub wave_share: f32,
+    /// A smaller team's fight (2026-12-21): for one, two, three and four
+    /// wizards in play, the share of the lich's health, of its wave (the
+    /// push, the surges and the most on the map) and of the dead it raises
+    /// at once that they meet. All 1, the whole of each, in a tuning from
+    /// before it.
+    #[serde(default = "whole_team")]
+    pub team: [f32; 4],
 }
 
 fn whole() -> f32 {
     1.0
+}
+
+fn whole_team() -> [f32; 4] {
+    [1.0; 4]
+}
+
+/// The share of the lich's fight the wizards in play now meet: `[zombie.cast]
+/// team`, by their number.
+pub fn team(world: &World) -> f32 {
+    let wizards = world.in_play().count().clamp(1, 4);
+    world.tuning.zombie.cast.team[wizards - 1].max(0.0)
+}
+
+/// The push that comes in as the lich rises, a share of a wave of its
+/// number: `wave_share`, cut for a smaller team.
+pub fn wave_share(world: &World) -> f32 {
+    world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0) * team(world)
+}
+
+/// The most dead it raises at once for the wizards in play: `raise`, cut for
+/// a smaller team, never to none.
+pub fn raise_most(world: &World) -> u32 {
+    let raise = world.tuning.zombie.cast.raise;
+    ((raise as f32 * team(world)).round() as u32).max(raise.min(1))
 }
 
 /// A hex the lich cast.
@@ -125,7 +156,8 @@ pub fn rise(world: &mut World, events: &mut Vec<Event>) {
 }
 
 /// The lich's health: a lich's in the wave on now, grown for each wizard
-/// past the first as a wave's size is (`[waves] per_wizard`).
+/// past the first as a wave's size is (`[waves] per_wizard`), then cut for a
+/// smaller team (`[zombie.cast] team`).
 pub fn health_for(world: &World) -> u32 {
     health_in(world, world.waves.wave)
 }
@@ -135,7 +167,8 @@ pub fn health_for(world: &World) -> u32 {
 pub fn health_in(world: &World, wave: u32) -> u32 {
     let one = waves::health_of(&world.tuning, wave, Kind::Lich) as f32;
     let wizards = world.in_play().count() as u32;
-    (one * waves::boss_team_of(&world.tuning.waves, wizards)).round() as u32
+    let grown = one * waves::boss_team_of(&world.tuning.waves, wizards);
+    ((grown * team(world)).round() as u32).max(1)
 }
 
 /// Where a zombie that is not the lich went down: the lich raises the newest.
@@ -241,7 +274,8 @@ fn raise(world: &mut World, index: usize, events: &mut Vec<Event>) {
     let health = waves::health_of(&world.tuning, world.waves.wave, Kind::Walker);
     let tick = world.tick;
     let mut raised = 0;
-    while raised < tuning.raise && world.zombies.len() < most {
+    let at_once = raise_most(world);
+    while raised < at_once && world.zombies.len() < most {
         let Some(feet) = world.graves.pop() else {
             break;
         };

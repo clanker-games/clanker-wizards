@@ -470,7 +470,7 @@ pub fn held_for_a_pick(world: &World) -> bool {
 
 /// The run's last wave: a wave as any other, and the lich rises at its slab.
 pub fn start_last(world: &mut World, events: &mut Vec<Event>) {
-    let share = world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0);
+    let share = lich::wave_share(world);
     start_wave(world, share, events);
     world.waves.last = true;
     start_surges(world);
@@ -499,7 +499,11 @@ fn surge(world: &mut World, events: &mut Vec<Event>) {
     }
     world.waves.surge_in = tuning.every;
     let wizards = world.in_play().count() as u32;
-    let whole = size_of(&world.tuning.waves, world.waves.wave, wizards) as f32;
+    let mut whole = size_of(&world.tuning.waves, world.waves.wave, wizards) as f32;
+    // The lich's wave is less of one for a smaller team.
+    if lich::lich(world).is_some() {
+        whole *= lich::team(world);
+    }
     let most = (whole * tuning.most).round() as u32;
     let bosses = (world.zombies.iter())
         .filter(|zombie| zombie.kind.boss() || zombie.kind == Kind::Rider)

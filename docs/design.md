@@ -422,7 +422,11 @@ town; the spitter and the bone knight are built too, and come from waves 9
 and 10, in the keep (the town holds waves 4 to 7, the keep from 8). The lich
 is built too (2026-12-15), wave 15, the crypt's fourth: it stands off and
 casts rings and fans of hexes, raises the dead where they fell, and takes
-them with it when it goes down, and the run ends in the dawn:
+them with it when it goes down, and the run ends in the dawn. A smaller
+team meets less of it (2026-12-21, `[zombie.cast] team`): one wizard and
+three meet 0.8, two 0.7, of its health, of its wave (the push, the surges
+and the most on the map) and of the dead it raises at once; four meet the
+whole:
 
 | Zombie | Chapter | What it does |
 |---|---|---|
@@ -933,6 +937,7 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Chapter II's bosses: the Mad Regent in the palace, the Jailer in the dungeon, one on the square at all | the Regent and the Jailer built as proposed (2026-12-19, asked by the owner), with a time on the Regent's throne the agent added; a plain last wave on the square, open ("Chapter II") |
 | Are Chapter II's bosses' numbers right | as built and seen only by bots: two reach the dawn 4 of 12, four 11 of 12; not yet played by a person |
 | How a run picks Chapter II | a card at a new run's start, voted on; ties to the lowest seat that voted; 30 s and no votes is Chapter I |
+| Is the lich fair to fewer than four | a table by the wizards in play, `[zombie.cast] team` 0.8, 0.7, 0.8, 1 (2026-12-21, the agent's numbers when the owner asked): the share of its health, its wave and the dead it raises at once; bots that aim at it first then beat it about three fights of four at every size, where one to three won one in five (`docs/playtests/2026-12-21-lich.txt`); not yet played by a person. The other bosses have no such table: in Chapter II two bots reach the dawn 7 runs of 16 and four 16 |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |
 | Do the undead keep to the high-ground rule | yes (the agent's default, 2026-12-20): bile, arrows and hexes reach no wizard a level up and are not aimed at one; from up high they reach down; a bite reaches only its own level |
 | Do blasts round a wizard (the nova, the blizzard, the quake) keep to it | yes, by the caster's level: they reach down off the hill's edge, not up it |

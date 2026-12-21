@@ -561,12 +561,11 @@ fn a_wizard_alone_meets_a_smaller_wave_and_a_team_the_same() {
         assert_eq!(world.waves.wave, 1);
         assert_eq!(world.waves.size, waves::size_of(&waves_of, 1, seats as u32));
     }
-    // A boss is as tough for one alone as it was, and tougher for two.
+    // A boss is as tough for one alone as it was, and tougher for two (the
+    // lich has a table of its own: `tests/lich.rs`).
     for (seats, more) in [(1, 1.0), (2, 1.0 + waves_of.per_wizard)] {
         let mut world = World::new(1, tuning.clone());
         run(&mut world, 1, inputs(seats, Input::NONE));
-        let lich = waves::health_of(&world.tuning, 15, wizards::Kind::Lich) as f32;
-        assert_eq!(wizards::lich::health_in(&world, 15), (lich * more).round() as u32);
         let butcher = waves::health_of(&world.tuning, 7, wizards::Kind::Butcher) as f32;
         assert_eq!(wizards::butcher::health_in(&world, 7), (butcher * more).round() as u32);
         assert_eq!(

@@ -804,7 +804,7 @@ pub fn warning(world: &World) -> bool {
     let waves = &world.waves;
     // The lich's wave when none comes with it (`[zombie.cast] wave_share`):
     // its share of the next wave rounds to none.
-    let share = world.tuning.zombie.cast.wave_share.clamp(0.0, 1.0);
+    let share = crate::lich::wave_share(world);
     let wizards = world.in_play().count() as u32;
     let whole = crate::waves::size_of(&world.tuning.waves, waves.wave + 1, wizards);
     let lich_alone = (whole as f32 * share).round() < 1.0;

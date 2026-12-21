@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Playing alone is fairer. A wizard with no one beside them now meets three quarters of a wave, and once in each place, when they go down, they get back up by themselves after two seconds with two hearts, throwing back what stood over them. Go down again there and the run is over. With friends nothing changes.
+- The lich is fairer to fewer than four. One, two or three wizards now meet a lich with less health, smaller surges of the dead at the gates, and fewer dead raised at a time. Four meet the lich as it was.
 
 ## Interface
 

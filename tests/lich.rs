@@ -156,7 +156,9 @@ fn the_lich_raises_the_newest_of_the_dead_where_they_fell() {
     world.waves.to_come = 0;
     let before = world.zombies.len();
     let events = run(&mut world, 2, inputs(2, Input::NONE));
-    let raise = world.tuning.zombie.cast.raise;
+    // As many at once as its team of two meets.
+    let raise = lich::raise_most(&world);
+    assert!(raise > 0 && raise <= world.tuning.zombie.cast.raise);
     assert!(
         events.contains(&Event::Raised { dead: raise }),
         "{events:?}"
@@ -337,8 +339,10 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
     run(&mut world, 1, inputs(2, Input::NONE));
     let wizards = world.in_play().count() as u32;
     let full = wizards::waves::size_of(&world.tuning.waves, world.waves.wave, wizards);
-    assert_eq!(whole(1.0), full, "the whole wave as tuned");
-    assert_eq!(whole(0.5), (full as f32 * 0.5).round() as u32);
+    // Of the wave its team of two meets (`[zombie.cast] team`).
+    let team = lich::team(&world);
+    assert_eq!(whole(1.0), (full as f32 * team).round() as u32, "the whole wave as tuned");
+    assert_eq!(whole(0.5), (full as f32 * (0.5 * team)).round() as u32);
     // None comes with it but the lich: its wave goes on while it stands, and
     // ends in the dawn when it is down.
     let mut tuning = Tuning::default().chapter_one();
@@ -395,6 +399,57 @@ fn surges(events: &[Event]) -> Vec<u32> {
         .collect()
 }
 
+/// A smaller team meets less of the lich: its health, the push and the
+/// surges of its wave and the dead it raises at once are each `[zombie.cast]
+/// team` of what they were, by the wizards in play. Four meet the whole.
+#[test]
+fn a_smaller_team_meets_less_of_the_lich() {
+    let tuning = Tuning::default().chapter_one();
+    let table = tuning.zombie.cast.team;
+    assert_eq!(table[3], 1.0, "four meet the whole of it");
+    assert!(
+        table[..3].iter().all(|share| *share > 0.0 && *share < 1.0),
+        "{table:?}"
+    );
+    for seats in 1..=4 {
+        let mut world = crypt_held_still(tuning.clone());
+        // The start seats two: the rest are brought in beside them.
+        for seat in 2..seats {
+            wizards::wizards::bring_in(&mut world, seat);
+        }
+        let events = run(&mut world, 1, inputs(seats, Input::NONE));
+        assert!(events.contains(&Event::LichRose));
+        assert_eq!(world.in_play().count(), seats);
+        let share = table[seats - 1];
+        assert_eq!(lich::team(&world), share);
+        // Its health: grown for the team as any boss's, then its share.
+        let one = wizards::waves::health_of(&world.tuning, world.waves.wave, Kind::Lich) as f32;
+        let grown = one * wizards::waves::boss_team_of(&world.tuning.waves, seats as u32);
+        let health = world.zombies[lich_index(&world)].health;
+        assert_eq!(health, (grown * share).round() as u32);
+        assert_eq!(health < grown.round() as u32, seats < 4, "{seats}: {health} of {grown}");
+        // The push as it rises, and the first surge after it.
+        let wave = wizards::waves::size_of(&world.tuning.waves, world.waves.wave, seats as u32) as f32;
+        let push = (wave * (tuning.zombie.cast.wave_share * share)).round() as u32;
+        assert_eq!(world.waves.size, push);
+        let surge = world.tuning.waves.surge.clone();
+        let events = run(&mut world, surge.every, inputs(seats, Input::NONE));
+        let meets = wave * share;
+        assert_eq!(surges(&events), vec![((meets * surge.share).round() as u32).max(1)]);
+        // The dead it raises at once, never none.
+        world.tuning.zombie.cast.raise = tuning.zombie.cast.raise;
+        let raise = tuning.zombie.cast.raise as f32;
+        assert_eq!(lich::raise_most(&world), ((raise * share).round() as u32).max(1));
+        assert_eq!(lich::raise_most(&world) < tuning.zombie.cast.raise, seats < 4);
+    }
+    // A tuning written before the table has the whole fight for every team.
+    let now = include_str!("../tuning.toml");
+    let before: Vec<&str> = now.lines().filter(|line| !line.starts_with("team = ")).collect();
+    assert_eq!(before.len() + 1, now.lines().count());
+    let before: Tuning = parse_tuning(&before.join("\n")).expect("a tuning with no `team`");
+    assert_eq!(before.zombie.cast.team, [1.0; 4]);
+}
+
 #[test]
 fn the_lich_s_wave_comes_in_surges_till_it_falls() {
     let mut world = crypt_held_still(Tuning::default().chapter_one());
@@ -406,9 +461,11 @@ fn the_lich_s_wave_comes_in_surges_till_it_falls() {
     let push = world.waves.size;
     assert_eq!(
         push,
-        (whole * world.tuning.zombie.cast.wave_share).round() as u32,
+        (whole * lich::wave_share(&world)).round() as u32,
         "a push as it rises"
     );
+    // The surges are of the wave its team of two meets.
+    let whole = whole * lich::team(&world);
     assert!(push > 0 && (push as f32) < whole / 2.0, "{push} of {whole}");
     assert!(world.waves.boss);
     // Nothing more till the wait is out, then a surge of its share.

@@ -2,7 +2,9 @@
 //! waves one, two, three and four wizards hold, with the picks and without.
 //!
 //! A bot aims at the nearest zombie, a spitter first and past a bone
-//! knight's shield, and casts what is ready, steps out of a ring where bile
+//! knight's shield, and the lich or a boss of Chapter II's before any once
+//! it is in reach (`LICH_AIM=0`: never the lich first, the bot of before
+//! 2026-12-21), and casts what is ready, steps out of a ring where bile
 //! will land and off the line of a hex flying at it, steps away from the
 //! zombies near it and back toward its team, stands a downed friend up when
 //! no zombie is close, and takes a panel of its card at random, a new spell
@@ -185,6 +187,10 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
             // Chapter II's bosses, which end their waves: struck at first
             // in reach, as a team that reads the bar would.
             far - 40.0
+        } else if zombie.kind == wizards::Kind::Lich {
+            // The lich, whose wave comes in surges till it falls: struck at
+            // first in reach too.
+            far - lich_first()
         } else if zombie.kind == wizards::Kind::Spitter {
             far - 50.0
         } else {
@@ -416,6 +422,11 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
 /// wall steps along it.
 /// Whether bots step round hexes and dash out of lunges: `DODGE=0` has them
 /// stand in the way of both, to see what the dodging is worth.
+/// How much nearer the lich counts to aim at than it stands (`LICH_AIM`).
+fn lich_first() -> f32 {
+    std::env::var("LICH_AIM").ok().and_then(|aim| aim.parse().ok()).unwrap_or(40.0)
+}
+
 fn dodging() -> bool {
     std::env::var("DODGE").map_or(true, |dodge| dodge != "0")
 }
@@ -563,6 +574,24 @@ struct Run {
     /// rose to when it went down or the team fell.
     won: bool,
     lich: u32,
+    /// With the lich up: hearts lost to bites and bile, and to hexes, the
+    /// dead it raised and those its surges brought, and the share of its
+    /// health left when the team fell.
+    at_lich: AtLich,
+}
+
+#[derive(Default)]
+struct AtLich {
+    bitten: u32,
+    by_hex: u32,
+    raised: u32,
+    surged: u32,
+    left: f32,
+    /// Wizards downed and stood up with it up, and the steps from its rise
+    /// to the first one down.
+    downs: u32,
+    stood: u32,
+    first_down: u32,
 }
 
 /// `KIT=chainspark,firepot,holyground` (each a spell's name, lower case,
@@ -603,6 +632,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
     let mut steps = 0;
     let (mut bitten, mut by_bile, mut by_hex) = (0, 0, 0);
     let (mut rose, mut lich) = (None, 0);
+    let mut at_lich = AtLich::default();
     while steps < MOST_STEPS {
         let inputs: Vec<Input> = (0..SEATS)
             .map(|seat| {
@@ -635,10 +665,32 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         for event in &events {
             match event {
                 Event::Splat => splashing = true,
-                Event::Hurt { .. } if splashing => by_bile += 1,
-                Event::Hurt { on, .. } if hexed.contains(on) => by_hex += 1,
-                Event::Hurt { .. } => bitten += 1,
-                Event::Downed { .. } => {}
+                Event::Hurt { on, .. } => {
+                    let hex = !splashing && hexed.contains(on);
+                    if splashing {
+                        by_bile += 1;
+                    } else if hex {
+                        by_hex += 1;
+                    } else {
+                        bitten += 1;
+                    }
+                    if rose.is_some() && hex {
+                        at_lich.by_hex += 1;
+                    } else if rose.is_some() {
+                        at_lich.bitten += 1;
+                    }
+                }
+                Event::Raised { dead } => at_lich.raised += dead,
+                Event::Surge { zombies } if rose.is_some() => at_lich.surged += zombies,
+                Event::Downed { .. } => {
+                    if let Some(rose) = rose {
+                        if at_lich.downs == 0 {
+                            at_lich.first_down = steps - rose;
+                        }
+                        at_lich.downs += 1;
+                    }
+                }
+                Event::Revived { .. } if rose.is_some() => at_lich.stood += 1,
                 _ => splashing = false,
             }
         }
@@ -649,6 +701,9 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         steps += 1;
         if matches!(world.waves.phase, Phase::Fallen | Phase::Dawn) {
             lich = rose.map_or(0, |rose| steps - rose);
+            if let Some(up) = wizards::lich::lich(&world) {
+                at_lich.left = up.health as f32 / wizards::lich::health_for(&world).max(1) as f32;
+            }
             break;
         }
     }
@@ -674,6 +729,7 @@ fn play(seed: u64, seats: usize, tuning: Tuning, picking: bool) -> Run {
         spells,
         won: world.waves.won > 0,
         lich,
+        at_lich,
     }
 }
 
@@ -777,6 +833,22 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
                 run.by_hex,
                 run.spells.join(" "),
             );
+            if run.lich > 0 {
+                let at = &run.at_lich;
+                println!(
+                    "  lich: wizards {seats} won {} secs {} left {:.2} bites {} hexes {} raised {} surged {} downs {} stood {} first {}",
+                    u32::from(run.won),
+                    run.lich / 60,
+                    at.left,
+                    at.bitten,
+                    at.by_hex,
+                    at.raised,
+                    at.surged,
+                    at.downs,
+                    at.stood,
+                    at.first_down / 60
+                );
+            }
             helds.push(run.held);
         }
         helds.sort();
@@ -799,7 +871,10 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// `LONE_PUSH`, the share of a wave that comes for one alone by `LONE_SHARE`
 /// (`[waves] lone`),
 /// and the thunderhead's strikes by `THUNDER_STRIKE` (`strike_damage`) and
-/// `THUNDER_EVERY` (`strike_every`).
+/// `THUNDER_EVERY` (`strike_every`), the share of the lich's fight each size
+/// of team meets by `LICH_TEAM` (`[zombie.cast] team`, four numbers), and a
+/// boss's surges by `SURGE` and `SURGE_MOST` (`[waves.surge] share` and
+/// `most`).
 fn tuned() -> Tuning {
     let mut tuning = Tuning::default().chapter_one();
     if let Ok(per) = std::env::var("PER_WIZARD") {
@@ -831,6 +906,16 @@ fn tuned() -> Tuning {
     }
     if let Ok(share) = std::env::var("LONE_SHARE") {
         tuning.waves.lone = share.parse().expect("LONE_SHARE is a number");
+    }
+    if let Ok(team) = std::env::var("LICH_TEAM") {
+        let team: Vec<f32> = team.split(',').map(|share| share.parse().expect("LICH_TEAM is four numbers")).collect();
+        tuning.zombie.cast.team = team.try_into().expect("LICH_TEAM is four numbers");
+    }
+    if let Ok(share) = std::env::var("SURGE") {
+        tuning.waves.surge.share = share.parse().expect("SURGE is a number");
+    }
+    if let Ok(most) = std::env::var("SURGE_MOST") {
+        tuning.waves.surge.most = most.parse().expect("SURGE_MOST is a number");
     }
     if let Ok(raise) = std::env::var("RAISE") {
         tuning.zombie.cast.raise = raise.parse().expect("RAISE is a number");

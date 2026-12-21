@@ -1,0 +1,67 @@
+The lich against one to four wizards, by bots, 2026-12-21, at fd67aaf.
+
+How: tests/balance.rs, `waves_held_by_bots` with picks, forty seeds a size
+(`SEEDS=1`, `6`, ... `36`), played from the farm to the first fall or the
+lich's dawn. Each run that met the lich prints a line of its fight: won or
+lost, its seconds, the share of the lich's health left at a fall, the hearts
+lost to bites and to hexes, the dead raised and those the surges brought,
+and the wizards downed and stood up. A bot is a yardstick for tunings, not a
+player.
+
+1. As tuned at fd67aaf:
+                met it   beat it   a lost fight                      a minute brings
+   one wizard    21/40      1      57 s, 60% of its health left      46 raised, 38 at the gates
+   two           21/40      2      61 s, 70% left                    48 raised, 84 at the gates
+   three         33/40      6      105 s, 60% left                   48 raised, 120 at the gates
+   four          39/40     27      156 s, 49% left                   49 raised, 150 at the gates
+   Read: the dead it raises are the same number for any team, five every six
+   seconds: a third of what the gates bring four, more than they bring one.
+   Its health for each wizard is 1, 0.8, 0.73 and 0.7 of a lich's for one to
+   four.
+
+2. The bots never went for the lich: they aim at the nearest of the dead,
+   and its wave comes in surges till it falls, so they hurt it only by what
+   spilled onto it. They are taught to strike it first when it is in reach,
+   as they do Chapter II's bosses (`LICH_AIM`, how much nearer it counts,
+   40 as theirs; 0 is the old bot). With that and the game as it was:
+   one 4 of 21, two 4 of 21, three 14 of 33, four 32 of 39.
+   Every number below is with it.
+
+3. One part at a time, for the sizes that lose (beat it, of 21 met unless
+   said):
+   one wizard: as tuned 4; the dead raised at once 5 to 1: 8; its health 34
+   to 24: 11; both: 11; none raised and health 24: 15.
+   two wizards: as tuned 4; raised at once 5 to 2: 4; its health 34 to 30: 6;
+   both: 4; none raised and health 26: 9; no push as it rises: 7; the most
+   on the map 35% of a wave to 25%: 5 of 22; the surges 12% of a wave to 8%:
+   9 of 16; the surges 6%, 2 raised and health 30: 14 of 19.
+   Read: for one wizard its health is the lever, for two the surges; the
+   raising alone is worth little to either. No one part does it for both.
+   (The surge knobs move the butcher's and the riders' waves too, so those
+   rows are a guide and not the change.)
+
+4. One table for the fight, `[zombie.cast] team`: the share a team of each
+   size meets of the lich's health, of its wave (the push, the surges and the
+   most on the map) and of the dead it raises at once. Beat it, of those met
+   (21, 21 and 33):
+              share 0.9   0.85   0.8   0.75   0.7   0.6
+   one            7         -     16     -     16    16
+   two            -         -      9    10     14    15
+   three         20        21     24     -     29    28
+   Four at the whole of it: 32 of 39, 82%.
+
+5. Set: `team = [0.8, 0.7, 0.8, 1.0]`. On the tuning as written:
+                met it   beat it          a won fight
+   one wizard    21/40   16   76%            38 s
+   two           21/40   14   67%            54 s
+   three         33/40   24   73%            63 s
+   four          39/40   32   82%            79 s
+   Four wizards' runs with the old bot (`LICH_AIM=0`) are the same to the
+   row as step 1's, eighty of them: nothing four meet was changed. Chapter
+   III's lich on its bridge has the same table: its dawns, sixteen seeds,
+   13, 16, 16 and 16 for one to four (12, 16, 16 and 14 before, with the old
+   bot). Chapter II has no lich and plays as it did: 9, 7, 11 and 16.
+   Not found out: how a person fares, who aims better than a bot and stands
+   a friend up worse; the second act past the lich; and why two bots meet
+   the lich no more often than one (21 of 40, where three do 33 and four
+   39), which is the waves before it and not the lich.

@@ -791,6 +791,12 @@ dawn = 720
 # number (1 the whole wave), besides the dead it raises; then its wave comes
 # in surges (`[waves.surge]`) till it falls.
 wave_share = 0.2
+# A smaller team's fight (2026-12-21): for one, two, three and four wizards
+# in play, the share they meet of the lich's health, of its wave (the push,
+# the surges and the most on the map) and of the dead it raises at once.
+# Four meet the whole of it. Set by bots that aim at the lich first, so each
+# size wins about three fights of four (docs/playtests/2026-12-21-lich.txt).
+team = [0.8, 0.7, 0.8, 1.0]
 
 [waves]
 # Zombies in a wave: (base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1)).
