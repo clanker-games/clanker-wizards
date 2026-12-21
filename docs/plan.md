@@ -2,6 +2,32 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-21, asked by the owner: "start
+  objectives", after "i want to have the act more about objectives then
+  just bosses"): three of the crossing's waves have a task
+  (`objectives.rs`, `[objectives]`). A task's wave starts with a whole wave
+  and then comes in surges of its own (`[objectives.surge]`) till the task
+  is done, and is held once the map is clear; a task is never lost, only
+  slowed. Wave 2, the beacon: a wizard on the hill by it lights it in 40
+  seconds, and it burns down left alone. Wave 4, the gates: each of the
+  four is shut by 8 seconds at its winch and lets none in after. After wave
+  5, the cart, in place of the lich: it rolls up the road and over the
+  bridge while a wizard walks beside it and stops while the dead are at it,
+  and over the river is the dawn. Each has its banner, its line in the top
+  bar, a ring to stand in, a bar, an arrow to it off the screen, and its
+  light; the beacon and the cart have sprites of their own. Starts
+  `beacon`, `winches` and `cart`. `docs/design.md` "Objectives" has it.
+  Tests in `tests/objectives.rs` (its ignored `pictures_of_the_objectives`
+  with `SHOTS=dir`). The bots walk to each task and keep in its ring
+  (`chapter_three_by_bots`, with `WATCH=30` a line every thirty seconds):
+  sixteen seeds a size, the dawn 14, 16, 16 and 16 of 16 for one to four,
+  none stuck. Engine untouched. Not checked: play in a window; whether a
+  person finds any task fun, fair or clear; the cart stopped by the dead in
+  earnest, since the bots kill what nears it; a match over a link with a
+  task on (its state is in the world, and its waves are stepped twice in
+  the tests, but no rollback test plays one). The numbers are the agent's.
+  Next: the owner's play of the three; then more tasks and maps for
+  Chapter III, and whether a task may be failed.
 - Built, not yet played in a window (2026-12-21, asked by the owner on the
   way to a Chapter III of objectives: "start with edge movement", and "we
   should allow moving in the water, but it should be slow"): going over the

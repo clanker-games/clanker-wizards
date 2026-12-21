@@ -412,6 +412,7 @@ pub fn go_on(world: &mut World, events: &mut Vec<Event>) {
 /// The map of the chapter the team is in, with nothing on it.
 pub fn load(world: &mut World) {
     world.map = Map::load::<World>(chapter(world).map);
+    world.objective = None;
     world.waves.lone_stood = 0;
     world.waves.lone_down = 0;
     world.zombies.clear();

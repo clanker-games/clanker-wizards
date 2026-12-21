@@ -27,6 +27,7 @@ pub mod fx;
 pub mod jailer;
 pub mod king;
 pub mod lich;
+pub mod objectives;
 pub mod picks;
 pub mod regent;
 pub mod rider;
@@ -91,6 +92,10 @@ pub struct Tuning {
     /// fields never burn.
     #[serde(default)]
     pub fields: fields::FieldsTuning,
+    /// Chapter III's objectives (2026-12-21): the waves with a task. None
+    /// in a tuning from before them.
+    #[serde(default)]
+    pub objectives: objectives::ObjectivesTuning,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -906,6 +911,18 @@ pub enum Event {
         by: u32,
     },
     RidersDown,
+    /// Objectives (2026-12-21): a wave with the task `task` began; gate
+    /// `gate` of the map's was shut at its winch; the task is done (the
+    /// cart's: the dawn).
+    TaskSet {
+        task: objectives::Task,
+    },
+    GateShut {
+        gate: u32,
+    },
+    TaskDone {
+        task: objectives::Task,
+    },
     /// A surge of `zombies` more is coming in at the gates in a boss's wave.
     Surge {
         zombies: u32,
@@ -979,6 +996,9 @@ pub struct World {
     pub hexes: Vec<lich::Hex>,
     #[serde(default)]
     pub graves: Vec<Vec2>,
+    /// The task of the wave on now, if it has one (`objectives.rs`).
+    #[serde(default)]
+    pub objective: Option<objectives::Objective>,
     /// Fire and holy rings on the ground.
     pub patches: Vec<Patch>,
     /// Lines of stone spikes, rising and standing.
@@ -1022,6 +1042,7 @@ impl World {
             kept: None,
             hexes: Vec::new(),
             graves: Vec::new(),
+            objective: None,
             patches: Vec::new(),
             spikes: Vec::new(),
             fires: Vec::new(),
@@ -1343,6 +1364,10 @@ impl Game for World {
             Event::Stumbled => Some("stumble"),
             Event::Unhorsed { .. } => Some("unhorsed"),
             Event::RidersDown => Some("riders_down"),
+            Event::TaskSet { .. } => Some("horn"),
+            Event::GateShut { .. } => Some("gate_turn"),
+            Event::TaskDone { task: objectives::Task::Cart } => Some("dawn"),
+            Event::TaskDone { .. } => Some("way_open"),
             Event::JailerDown => Some("dawn"),
             Event::KingRose => Some("king_rose"),
             Event::SweepRaised { on } if on == seat => Some("sweep_raised"),

@@ -181,6 +181,9 @@ pub fn shake_of(world: &World, seat: usize) -> Vec2 {
 }
 
 enum Figure {
+    /// A task's cart on its road, and its beacon (`objectives`).
+    Cart(Vec2),
+    Beacon(Vec2),
     Wizard(usize),
     Zombie(usize),
     Torch(usize),
@@ -341,6 +344,18 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
         }
     }
 
+    // A gate shut at its winch, and what a wave's task marks on the ground.
+    if world.objective.is_some() {
+        for (index, run) in crate::waves::gate_runs(&world.map).iter().enumerate() {
+            if crate::objectives::shut(world, index) {
+                for cell in run {
+                    gate(d, world.map.cell_rect(*cell), false, tick);
+                }
+            }
+        }
+    }
+    crate::objectives::ground(d, world);
+
     // Shadows on the ground: a step darker along each ramp.
     let shadow = Color::BLACK;
     for (index, slot) in world.in_play() {
@@ -388,6 +403,14 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
     for (index, cell) in torches.iter().enumerate() {
         let y = world.map.cell_rect(*cell).bottom();
         figures.push((y, index as u32, Figure::Torch(index)));
+    }
+    if let Some(cart) = crate::objectives::cart_at(world).filter(|_| crate::objectives::cart_ends(world)) {
+        let foot = vec2(cart.x.round(), cart.y.round() + 4.0);
+        figures.push((foot.y, 90, Figure::Cart(foot)));
+    }
+    if let Some(beacon) = crate::objectives::beacon_at(world) {
+        let foot = vec2(beacon.x, beacon.y + 4.0);
+        figures.push((foot.y, 91, Figure::Beacon(foot)));
     }
     for (index, cell) in braziers.iter().enumerate() {
         let y = world.map.cell_rect(*cell).bottom();
@@ -522,6 +545,21 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                     }
                 }
             }
+            Figure::Cart(foot) => {
+                let rolled = world.objective.as_ref().map_or(0.0, |objective| objective.rolled);
+                d.sprite("cart", foot).frame((rolled / 2.0) as u32 % 2).tag("cart", 0);
+            }
+            Figure::Beacon(foot) => {
+                // Cold till its task is done; catching as it is held.
+                let lit = match &world.objective {
+                    Some(objective) if objective.task == crate::objectives::Task::Beacon => {
+                        objective.done || crate::objectives::share_done(world) > 0.5
+                    }
+                    _ => false,
+                };
+                let frame = if lit { 1 + (tick / 7) % 2 } else { 0 };
+                d.sprite("beacon", foot).frame(frame).tag("beacon", 0);
+            }
             Figure::Torch(index) => {
                 let square = world.map.cell_rect(torches[index]);
                 let foot = vec2(square.center().x, square.bottom());
@@ -572,6 +610,8 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 .tag("revive", index as u32);
         }
     }
+
+    crate::objectives::bars(d, world);
 
     // Dusk, and what lights it.
     // The engine's most with room (A158): overlapping lights add in full up
@@ -637,12 +677,14 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
             .tag("staff_light", index as u32);
     }
     fx::lights(d, world);
+    crate::objectives::lights(d, world);
 
     // The spells' glow, drawn bright over the dusk.
     d.layer();
     flames(world, &torches, &braziers, d);
     lit_windows(world, &windows, d);
     fx::glow(d, world);
+    crate::objectives::glow(d, world);
     d.end_layer().glow(3, 150).tag("glow", 0);
     fx::hex_cores(d, world);
     fx::shockwaves(d, world);
@@ -780,6 +822,22 @@ fn boss_arrows(world: &World, seat: usize, d: &mut DrawList) {
         if let Some(foot) = edge_arrow(on, BOSS_ARROW, ("boss_arrow", index as u32), d) {
             d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), BOSS_ARROW)
                 .tag("boss_arrow", index as u32);
+        }
+    }
+}
+
+/// An arrow at the screen's edge to the wave's task when it is off the
+/// screen: the beacon, the nearest winch of a gate still open, or the cart.
+fn task_arrow(world: &World, seat: usize, d: &mut DrawList) {
+    if world.waves.phase != Phase::Wave {
+        return;
+    }
+    let from = world.seats[seat].wizard.center();
+    if let Some((at, _)) = crate::objectives::place(world, from) {
+        let on = at - camera_of(world, seat);
+        if let Some(foot) = edge_arrow(on, crate::objectives::GOLD, ("task_arrow", 0), d) {
+            d.rect(Rect::new(foot.x - 1.0, foot.y - 1.0, 3.0, 3.0), crate::objectives::GOLD)
+                .tag("task_arrow", 0);
         }
     }
 }
@@ -964,6 +1022,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             waves.wave + 1,
             seconds(waves.timer)
         ),
+        Phase::Wave if crate::objectives::line(world).is_some() => {
+            crate::objectives::line(world).unwrap_or_default()
+        }
+        Phase::Wave if world.objective.is_some() => {
+            let left = waves.to_come as usize + world.zombies.len();
+            format!("WAVE {}  {} LEFT", waves.wave, left)
+        }
         Phase::Wave if waves.last && world.chapter == chapters::BARROW => {
             format!("WAVE {}  BARROW KING", waves.wave)
         }
@@ -1216,6 +1281,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
     gate_warnings(world, seat, d);
     friend_arrows(world, seat, d);
     boss_arrows(world, seat, d);
+    task_arrow(world, seat, d);
 
     // A word in the middle when the run changes.
     if own.watching {
@@ -1223,6 +1289,13 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         centered(d, 72.0, "THIS WAVE ENDS".to_string(), 1, BONE);
     } else {
         match waves.phase {
+            // A wave with a task says what it is.
+            Phase::Wave if world.objective.is_some() && waves.in_phase < 180 => {
+                if let Some(objective) = &world.objective {
+                    centered(d, 52.0, objective.task.name().to_string(), 2, DAWN);
+                    centered(d, 76.0, objective.task.says().to_string(), 1, BONE);
+                }
+            }
             Phase::Wave
                 if waves.last && world.chapter == chapters::BARROW && waves.in_phase < 150 =>
             {
@@ -1335,7 +1408,12 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
             // Chapter III's end, for now: the lich down on the bridge.
             Phase::Dawn if world.chapter == chapters::CROSSING => {
                 centered(d, 40.0, "THE DAWN".to_string(), 2, DAWN);
-                centered(d, 64.0, "THE LICH IS DOWN".to_string(), 1, BONE);
+                let how = if world.objective.is_some() {
+                    "THE CART IS OVER THE RIVER"
+                } else {
+                    "THE LICH IS DOWN"
+                };
+                centered(d, 64.0, how.to_string(), 1, BONE);
                 centered(d, 76.0, format!("CHAPTER III DONE  {} WAVES HELD", waves.wave), 1, BONE);
                 let again = waves.timer.div_ceil(60);
                 centered(d, 100.0, format!("A NEW RUN IN {again}"), 1, BONE);

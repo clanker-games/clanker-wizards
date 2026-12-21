@@ -1089,3 +1089,38 @@ crossing_ambient = "#4e4660"
 choose = 1800
 gather = 300
 lead = 300
+
+# Chapter III's objectives (2026-12-21): some of the crossing's waves have a
+# task. Such a wave starts with `wave_share` of a wave and then comes in
+# surges, as a boss's but its own (`[objectives.surge]`), till the task is
+# done; then it is held once the map is clear. A task is never lost, only
+# slowed.
+# `beacon_wave` and `gates_wave` are the crossing's waves, by number, with
+# the beacon's task and the gates' (0: none). `cart`: the cart's wave ends
+# the crossing in place of the lich's.
+# The beacon: a wizard up on the hill within `beacon_near` pixels of it for
+# `beacon_hold` steps. A gate: one within `gate_near` of its winch for
+# `gate_turn` steps. Left alone, either loses a step every `slip` steps.
+# The cart rolls at `cart_speed` pixels a second while a wizard is within
+# `cart_near` of it, and stops while one of the dead is within `cart_block`.
+[objectives]
+beacon_wave = 2
+gates_wave = 4
+cart = true
+wave_share = 1.0
+beacon_hold = 2400
+beacon_near = 40.0
+gate_turn = 480
+gate_near = 18.0
+slip = 2
+cart_speed = 4.0
+cart_near = 24.0
+cart_block = 9.0
+
+# A task's surges: `share` of a wave every `every` steps, and `most` of a wave
+# on the map and to come. Thicker and oftener than a boss's, since there is
+# no boss.
+[objectives.surge]
+share = 0.15
+every = 300
+most = 0.6

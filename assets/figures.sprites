@@ -292,6 +292,84 @@ part legs_b
 pose legs_a 0 8 torso 0 5 head 2 2
 pose legs_b 0 8 torso 0 6 head 2 3
 
+# The cart of Chapter III's last wave (2026-12-21): a timber bed on two
+# iron-shod wheels, two frames as they turn.
+sprite cart
+origin 7 12
+shade topleft
+outline ramp k
+part load
+..OO..444..ff..
+.OyOO4334.fFFf.
+.OOOO4334.fFFf.
+
+part bed
+FFFFFFFFFFFFFFF
+FfFfFfFfFfFfFfF
+fEEEEEEEEEEEEEf
+fEfEfEfEfEfEfEf
+.fffffffffffff.
+
+part wheels_a
+.33.........33.
+3443.......3443
+3443.......3443
+.33.........33.
+
+part wheels_b
+.34.........34.
+3434.......3434
+4343.......4343
+.43.........43.
+
+pose load 0 0 bed 0 3 wheels_a 0 8
+pose load 0 0 bed 0 3 wheels_b 0 8
+
+# The beacon on the crossing's hill (2026-12-21): a stone ring with a stack
+# of logs, cold till the team lights it, then burning (two frames).
+sprite beacon
+origin 5 12
+shade topleft
+outline ramp k
+...........
+...........
+...........
+....f.F....
+...fF.fF...
+...fFfFf...
+..EfFfFfE..
+..fEfFfEf..
+.3443443443
+.3433433433
+.2332332332
+.2222222222
+
+....y.y....
+...yxyxy...
+..yxOyOxy..
+..xOfyFOx..
+..xfFyfFx..
+...fFfFf...
+..EfFfFfE..
+..fEfFfEf..
+.3443443443
+.3433433433
+.2332332332
+.2222222222
+
+...y...y...
+....yxy....
+..yxyOxyy..
+..xOfyFOx..
+..xfFOfFx..
+...fFfFf...
+..EfFfFfE..
+..fEfFfEf..
+.3443443443
+.3433433433
+.2332332332
+.2222222222
+
 # A ghoul (2026-12-21): thin and bare, down on all fours, quick. Two frames
 # of its scuttle, and one from behind, hand over hand on a cliff or a
 # parapet, as it climbs and as it drops.

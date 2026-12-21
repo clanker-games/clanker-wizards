@@ -377,7 +377,7 @@ pub fn due(world: &World) -> bool {
     let waves = world.tuning.chapters.waves_of(world.chapter);
     waves > 0
         && (world.chapter == crate::chapters::CRYPT
-            || world.chapter == crate::chapters::CROSSING
+            || (world.chapter == crate::chapters::CROSSING && !crate::objectives::cart_ends(world))
             || (world.chapter == crate::chapters::DUNGEON && !world.tuning.zombie.jail.on))
         && !world.waves.last
         && world.waves.wave.saturating_sub(world.waves.chapter_from) >= waves

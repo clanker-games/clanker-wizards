@@ -883,6 +883,80 @@ wizard may be thrown off high ground; the ghoul's numbers, the agent's and
 seen only by bots; and what three fields cost a frame under rollback, not
 yet measured over a link.
 
+## Objectives (2026-12-21, built)
+
+The owner asked for a Chapter III "more about objectives than just bosses":
+"close this gate and hold it, or escort this cart to destination". Three
+are built, all on the crossing, in `objectives.rs`.
+
+**What a task's wave is.** A boss's wave with no boss. It starts with
+`[objectives] wave_share` of a wave (the whole of one), and then the dead
+come in surges at the gates till the task is done: `[objectives.surge]`,
+0.15 of a wave every five seconds with 0.6 of a wave the most on the map,
+thicker and oftener than a boss's, since there is no boss to fight. Then no
+more come, and the wave is held once the map is clear. Killing does not
+end it and waiting does not either: only the task does. A task is never
+lost, only slowed, so the one way to lose is still the team falling. That
+is the agent's choice and open: a task that can be failed (a cart that is
+broken, a beacon put out for good) needs something to happen after, and
+the game has only the fall.
+
+**The beacon** (the crossing's wave 2). A cold stack of logs stands on the
+hill. A wizard who is up, on the hill within `beacon_near` of it, lights
+it a step a step, to `beacon_hold` (40 seconds); with no one there it
+burns down a step every `slip` steps (half as fast). More wizards there do
+not light it faster, so the rest are free to fight below. It is the high
+ground's own task: hold the hill, with the ghouls climbing it and the
+walkers on its slope.
+
+**The gates** (wave 4). Each gate has a winch a little inside it. A wizard
+up within `gate_near` of a winch turns it, `gate_turn` steps (8 seconds)
+to shut; left short of that it slips back. A gate shut stays shut for the
+wave and none come in by it, so the dead come thicker at the gates still
+open, and the last winch is turned in the thick of them. All shut, the
+task is done. The gates open again for the next wave. A team may split
+over the four or go round together.
+
+**The cart** (after wave 5, in place of the lich). A cart stands on the
+south road from the chapter's start. In its wave it rolls up the road and
+over the bridge, at `cart_speed` (4 pixels a second, most of a minute if
+nothing stopped it), while a wizard who is up walks within `cart_near` of
+it on its level, and it stops while one of the dead is within `cart_block`
+of it. Over the river, at the north end of the road, the dead fall where
+they stand and the dawn comes: Chapter III is won. `[objectives] cart =
+false` has the lich end the crossing again, as `[zombie.regency] on` does
+for the Regent.
+
+A wizard under the bridge is not beside the cart on it, and the dead in
+the river do not stop it: beside and at are by level, as bites are.
+
+**What a seat sees.** A banner as the wave starts with the task's name and
+what to do; the top bar with how far along it is (the beacon's seconds,
+the gates shut of how many, the cart's share of its road) in place of the
+count of the dead; a gold ring on the ground to stand in, which beats
+while someone does (the cart's turns red while the dead stop it); a bar
+over the place; an arrow at the screen's edge to it when it is off the
+screen, to the nearest winch still to turn; the beacon's fire growing as
+it is held, and its light over the hill once lit; a lantern's light on the
+cart. A horn as a task starts, the gate's own sound as one shuts, and the
+dawn's as the cart comes home.
+
+**Starts.** `beacon`, `winches` and `cart` begin each task's wave on the
+crossing with two wizards.
+
+**By bots** (`chapter_three_by_bots`, sixteen seeds a size, the bots
+walking to each task and keeping in its ring): the dawn 14, 16, 16 and 16
+times of 16 for one to four wizards, where the lich at the crossing gave
+13, 15, 15 and 16. With the first numbers (half a wave, a boss's surges,
+quicker tasks) no bot lost a heart to a task. The bots kill what nears the
+cart before it stops it, so they say little of how the cart feels.
+
+Open: whether a task should be able to fail; whether the lich should come
+back as Chapter III's last wave with the cart before it, once there are
+more maps; the numbers, all the agent's and seen only by bots; whether a
+lone wizard should have fewer gates to shut; more tasks (a ritual to break,
+a survivor to bring in) and maps made for them.
+
 ## The second playtest (2026-12-16, built)
 
 What the owner asked after playing through the second act, and what was
@@ -1004,6 +1078,8 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Is the lich fair to fewer than four | a table by the wizards in play, `[zombie.cast] team` 0.8, 0.7, 0.8, 1 (2026-12-21, the agent's numbers when the owner asked): the share of its health, its wave and the dead it raises at once; bots that aim at it first then beat it about three fights of four at every size, where one to three won one in five (`docs/playtests/2026-12-21-lich.txt`); not yet played by a person. The other bosses have no such table: in Chapter II two bots reach the dawn 7 runs of 16 and four 16 |
 | What comes after the lich | a second act to a bigger last boss (2026-12-16); its chapters and boss are to be settled with the owner |
 | Is the crossing's river a wall | no (2026-12-21, asked by the owner): waded at 0.4 of a walk, the ford at 0.6; the dead wade it too, and take the bridge when it is nearer by their own reckoning ("Over the edges") |
+| Can a task be lost | no (2026-12-21, the agent's default): the dead keep coming till it is done, and the team falling is the only loss |
+| What ends Chapter III | the cart over the bridge, in place of the lich (2026-12-21, the agent's choice; `[objectives] cart = false` has the lich back) |
 | May a wizard go down off high ground | by a dash, over a cliff or a parapet, never up (2026-12-21, asked by the owner); blink is held to the same, the agent's |
 | Do the dead follow a wizard down | walkers, runners and ghouls drop and stand half a second where they land; the rest go round (the agent's split) |
 | What reaches a wizard on high ground besides the ramp | the ghoul, which climbs an edge and is knocked off by a hit (2026-12-21); its numbers are the agent's |

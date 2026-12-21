@@ -9,7 +9,11 @@
 # reaches the ground below, and one cast from below reaches nothing up there
 # (`heights.rs`). The team starts on the road south of the bridge. The dead
 # come down from the woods to the north (z) and by a lane from the south-west
-# (Z); the lich, last, rises in the middle of the bridge (L).
+# (Z); the lich, last, rises in the middle of the bridge (L), where the
+# cart does not end the chapter. The chapter's tasks (`objectives.rs`,
+# 2026-12-21) have their places here: the beacon on the hill (X), a winch
+# inside each gate, and the cart's road from the south road (c) over the
+# bridge to the north (e), each mark in the left of the road's two cells.
 
 # Grass, dirt and the dead trees are the farm's and the fen's kinds, drawn
 # as there. The river slows who wades it to `[chapters] deep` of their walk,
@@ -64,10 +68,13 @@ legend z = grass + gate
 legend Z = dirt + gate
 legend B = dirt + brazier
 legend T = hill + torch
+legend X = hill + beacon
+legend c = dirt + cart
+legend e = dirt + cart_end
 #####zz####################zz###################zz######
 #..........................,,..........................#
 #..........................,,..........................#
-#...................Y......,,..........................#
+#...................Y......e,..........................#
 #.....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.....#
 #.....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.....#
 #..........................,,..........................#
@@ -85,7 +92,7 @@ legend T = hill + torch
 #.....,,,,,..............|====|..CCCCCCCCCCCC..........#
 #.....,,,,,..............|////|..CC^^^^T^^^^C..........#
 #........................|////|..ss^^^^^^^^^C..........#
-#........................|////|..ss^^^^^^^^^C.....Y....#
+#........................|////|..ss^^^^X^^^^C.....Y....#
 #.......................B..,,..B.ss^^^^^^^^^C..........#
 #..........................,,....CC^^^^^^^^^C..........#
 #.......Y..................,,....CC^^^^^^^^^C..........#
@@ -94,7 +101,7 @@ legend T = hill + torch
 #..........................,,..........................#
 Z,,,,,,,,,,,,,,,,,,,,,,,,,,,,..........................#
 Z,,,,,,,,,,,,,,,,,,,,,,,,,,,,..........................#
-#...........Y..............,,..........................#
+#...........Y..............c,..........................#
 #........................@@,,@@..............Y.........#
 #..........................,,.........Y................#
 #......................................................#

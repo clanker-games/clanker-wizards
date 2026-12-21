@@ -242,6 +242,9 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             {
                 if world.waves.phase == Phase::Breather && chapters::done(world) {
                     chapters::open(world, events);
+                } else if let Some(task) = crate::objectives::due(world) {
+                    // A wave with a task: Chapter III's objectives.
+                    crate::objectives::start(world, task, events);
                 } else if world.waves.phase == Phase::Breather && crate::jailer::due(world) {
                     crate::jailer::start(world, events);
                 } else if world.waves.phase == Phase::Breather && crate::regent::due(world) {
@@ -280,7 +283,22 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 world.waves.enter(Phase::Fallen, tuning.fallen);
                 return;
             }
-            if world.waves.last && world.chapter == chapters::DUNGEON && world.tuning.zombie.jail.on {
+            if world.objective.is_some() {
+                if crate::objectives::step(world, events) {
+                    // The cart is over the river: Chapter III is won, its
+                    // dawn, as the lich's fall was.
+                    crate::objectives::home(world);
+                    world.waves.held += 1;
+                    world.waves.won += 1;
+                    events.push(Event::WaveHeld {
+                        wave: world.waves.wave,
+                    });
+                    let dawn = world.tuning.zombie.cast.dawn;
+                    world.waves.enter(Phase::Dawn, dawn);
+                    stand_everyone_up(world, events);
+                    return;
+                }
+            } else if world.waves.last && world.chapter == chapters::DUNGEON && world.tuning.zombie.jail.on {
                 if crate::jailer::jailer(world).is_none() {
                     // The Jailer is down: Chapter II is won, its dawn.
                     crate::jailer::fall(world, events);
@@ -334,7 +352,11 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                     world.waves.boss = false;
                     events.push(Event::RidersDown);
                 }
-            } else if world.waves.boss && !world.waves.last && butcher::boss_down(world) {
+            } else if world.waves.boss
+                && !world.waves.last
+                && world.objective.is_none()
+                && butcher::boss_down(world)
+            {
                 // The butcher or the witch doctor is down: the rest go with
                 // it, and the wave is held as any other.
                 if world.chapter == chapters::FEN {
@@ -360,7 +382,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 world.waves.to_come -= 1;
                 world.waves.next_in = world.waves.gap.max(1);
             }
-            if world.waves.to_come == 0 && world.zombies.is_empty() {
+            // A wave with a task is not held till the task is done, though
+            // the map be clear between two surges.
+            let task_left = world.objective.as_ref().is_some_and(|objective| !objective.done);
+            if world.waves.to_come == 0 && world.zombies.is_empty() && !task_left {
                 world.waves.held += 1;
                 world.waves.level += 1;
                 events.push(Event::WaveHeld {
@@ -368,6 +393,8 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
                 });
                 world.waves.enter(Phase::Breather, tuning.breather);
                 stand_everyone_up(world, events);
+                // The wave's task goes with it, and its gates open again.
+                world.objective = None;
             }
         }
         Phase::Dawn if world.chapter == chapters::CRYPT && chapters::act_two(world) => {
@@ -484,12 +511,27 @@ pub fn start_surges(world: &mut World) {
     world.waves.surge_in = world.tuning.waves.surge.every;
 }
 
+/// The same for a task's wave, by its own wait when it has one.
+pub fn start_task_surges(world: &mut World) {
+    start_surges(world);
+    let own = world.tuning.objectives.surge.every;
+    if own > 0 {
+        world.waves.surge_in = own;
+    }
+}
+
 /// A step of a boss's wave: when the wait is out a surge comes in at the
 /// gates, a share of a whole wave of its number for the wizards in play,
 /// cut to what keeps the zombies on the map and still to come within the
 /// most; none when that is reached already.
 fn surge(world: &mut World, events: &mut Vec<Event>) {
-    let tuning = world.tuning.waves.surge.clone();
+    // A task's wave has surges of its own (`[objectives.surge]`).
+    let own = &world.tuning.objectives.surge;
+    let tuning = if world.objective.is_some() && own.every > 0 {
+        own.clone()
+    } else {
+        world.tuning.waves.surge.clone()
+    };
     if tuning.every == 0 {
         return;
     }
@@ -555,6 +597,10 @@ pub fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
 /// them does not stack.
 fn come_in(world: &mut World) {
     let gates = open_cells(world);
+    // Every gate shut at its winch: none comes.
+    if gates.is_empty() {
+        return;
+    }
     let gate = gates[world.waves.came as usize % gates.len()];
     world.waves.came += 1;
     let nudge = world.rng.index(5) as i32 - 2;
@@ -644,6 +690,16 @@ pub fn opening(world: &World) -> Option<(usize, usize)> {
 /// The gate cells open now, in their order on the map, as every map's were
 /// before its gates took turns: a wave comes in at them by turns.
 pub fn open_cells(world: &World) -> Vec<Cell> {
+    // A gate shut at its winch lets none in (`objectives`).
+    if matches!(&world.objective, Some(objective) if objective.task == crate::objectives::Task::Gates) {
+        let runs = gate_runs(&world.map);
+        return (world.map.spawns_of("gate"))
+            .filter(|cell| {
+                let run = runs.iter().position(|run| run.contains(cell));
+                !run.is_some_and(|run| crate::objectives::shut(world, run))
+            })
+            .collect();
+    }
     if !turning(world) {
         return world.map.spawns_of("gate").collect();
     }
@@ -787,6 +843,7 @@ fn start_over(world: &mut World) {
     world.hooks.clear();
     world.stones.clear();
     world.blasts.clear();
+    world.objective = None;
     picks::forget(world);
     for seat in 0..SEATS {
         world.seats[seat].left_down = false;

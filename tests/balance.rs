@@ -295,6 +295,37 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         want = out_of_ring(world, me, at);
     } else if let Some(friend) = downed.filter(|_| danger > 28.0) {
         want = friend - me;
+    } else if let Some((place, near)) = wizards::objectives::place(world, me) {
+        // The wave's task: to its place by the dead's own ways round, and
+        // once there stay in its ring, backing off from what comes only as
+        // far as the ring goes, as a player who reads the bar would.
+        let feet = world.seats[seat].wizard.feet();
+        let there = me.distance(place) <= near * 0.7
+            && wizards::heights::level_with(&world.map, feet, place + vec2(0.0, 1.0));
+        if there {
+            want = away;
+            let out = me - place;
+            if out.length() > near * 0.45 && want.dot(out) > 0.0 {
+                let way = out.normalized();
+                want -= way * want.dot(way);
+            }
+        } else {
+            let goal: Vec<Cell> = world.map.cell_at(place).into_iter().collect();
+            let ways = wizards::heights::ways(
+                &world.map,
+                &goal,
+                wizards::heights::Goes::Round,
+                &[],
+                &world.tuning.chapters,
+            );
+            let next = world.map.cell_at(feet).and_then(|cell| ways.step_from(cell));
+            // By its feet, which are what stand in a cell.
+            let to = match next {
+                Some(next) if feet.distance(place) > 14.0 => world.map.cell_rect(next).center(),
+                _ => place + vec2(0.0, 2.0),
+            };
+            want = (to - feet).normalized() + away * 0.6;
+        }
     } else if away.length() > 0.05 {
         want = away;
     } else if let Some(goal) = out_of_reach
@@ -1424,7 +1455,9 @@ fn through_chapter_three(seed: u64, seats: usize, shots: Option<&str>, every: u3
             matches!(event, Event::ZombieDown { .. } | Event::Hurt { .. } | Event::Raised { .. })
         }) || world.waves.came > 0 && world.waves.to_come > 0;
         quiet = if moving { 0 } else { quiet + 1 };
-        let risen = events.iter().any(|event| matches!(event, Event::LichRose));
+        let risen = events
+            .iter()
+            .any(|event| matches!(event, Event::LichRose | Event::TaskSet { .. } | Event::TaskDone { .. }));
         events.clear();
         high += u32::from(world.up().any(|(seat, _)| wizards::heights::up_of(&world, seat) > 0));
         if let Some(folder) = shots {
@@ -1432,6 +1465,28 @@ fn through_chapter_three(seed: u64, seats: usize, shots: Option<&str>, every: u3
             if first || risen || every > 0 && step % every == every - 1 {
                 picture(&world, folder, &format!("chapter-three-bots-{seats}-seed-{seed}-step-{step:06}"));
             }
+        }
+        // `WATCH=30`: a line every thirty seconds of where the run is.
+        let watch: u32 = std::env::var("WATCH").map_or(0, |watch| watch.parse::<u32>().unwrap() * 60);
+        if watch > 0 && step % watch == 0 {
+            let at: Vec<String> = (world.up())
+                .map(|(seat, wizard)| {
+                    let cell = world.map.cell_at(wizard.feet()).unwrap();
+                    format!("{seat}@{},{} h{}", cell.col, cell.row, wizard.hearts)
+                })
+                .collect();
+            println!(
+                "{:5}s wave {} {:?} task {:?} {:.2} gates {:?} dead {} to come {} | {}",
+                step / 60,
+                world.waves.wave,
+                world.waves.phase,
+                world.objective.as_ref().map(|objective| objective.task),
+                wizards::objectives::share_done(&world),
+                world.objective.as_ref().map(|objective| objective.gates.clone()),
+                world.zombies.len(),
+                world.waves.to_come,
+                at.join(" ")
+            );
         }
         if let Some(why) = stuck(&world, quiet) {
             return (world.waves.wave, false, high, Some(why));
@@ -1450,9 +1505,10 @@ fn through_chapter_three(seed: u64, seats: usize, shots: Option<&str>, every: u3
 }
 
 /// Bots of one to four, `RUNS` seeds from `SEEDS` (8 from 100), through
-/// Chapter III's crossing to the lich's dawn, printing how far each got and
+/// Chapter III's crossing and its tasks to the cart's dawn, printing how far each got and
 /// how long a wizard held high ground, and failing on one that sticks;
-/// `SHOTS`, `EVERY` and `WIZARDS` as for Chapter II. `cargo test --release
+/// `SHOTS`, `EVERY` and `WIZARDS` as for Chapter II, and `WATCH=30` a line
+/// every thirty seconds of where a run is. `cargo test --release
 /// --test balance chapter_three_by_bots -- --ignored --nocapture`.
 #[test]
 #[ignore]

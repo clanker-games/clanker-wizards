@@ -16,6 +16,7 @@ v0.3, dated today, and commits nothing. -->
 - Dash off high ground: a dash into the edge of the hill or the bridge's wall carries you over it and down to the ground below. It only goes down. Blink plays by the same rule now and never lands a level up.
 - The dead follow you down: walkers and runners jump off high ground after you and stand a moment where they land. Brutes, knights and the other heavy dead still walk round by the slope.
 - A new undead at the crossing, the ghoul: thin and quick on all fours, it climbs the cliff and the bridge's wall to get at you. Hit it while it climbs and it falls, stunned.
+- Chapter III has things to do, not only things to kill. Three of the crossing's waves give the team a task, and the dead keep coming till it is done: light the beacon by holding the hill, shut each gate by standing at its winch, and last, walk the cart over the bridge. The cart rolls only while a wizard walks beside it and stops while the dead are at it; get it over the river and the dawn comes. It ends the crossing in place of the lich.
 - The lich is fairer to fewer than four. One, two or three wizards now meet a lich with less health, smaller surges of the dead at the gates, and fewer dead raised at a time. Four meet the lich as it was.
 
 ## Interface

@@ -52,6 +52,9 @@ pub const STARTS: &[&str] = &[
     "crossing_in",
     "high_ground",
     "crossing_lich",
+    "beacon",
+    "winches",
+    "cart",
     "king",
     "king_risen",
     "codex",
@@ -414,6 +417,20 @@ pub fn build(world: &mut World, name: &str) {
             city_kit(world, false);
             held_but_last(world, world.tuning.chapters.crossing + 1);
             waves::start_last(world, &mut Vec::new());
+        }
+        // Chapter III's objectives (2026-12-21): the crossing with the wave
+        // of the beacon, of the gates' winches or of the cart just begun.
+        "beacon" | "winches" | "cart" => {
+            just_in(world, crate::chapters::CROSSING);
+            city_kit(world, false);
+            let tuning = &world.tuning.objectives;
+            let (wave, task) = match name {
+                "beacon" => (tuning.beacon_wave, crate::objectives::Task::Beacon),
+                "winches" => (tuning.gates_wave, crate::objectives::Task::Gates),
+                _ => (world.tuning.chapters.crossing + 1, crate::objectives::Task::Cart),
+            };
+            held_but_last(world, wave);
+            crate::objectives::start(world, task, &mut Vec::new());
         }
         _ => panic!("no start {name:?}: the starts are {}", STARTS.join(", ")),
     }
