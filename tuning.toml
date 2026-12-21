@@ -25,9 +25,10 @@ revive_reach = 16.0
 shake = 2.0
 shake_steps = 12
 # Times a chapter a wizard alone in play who goes down stands up by themselves,
-# after revive_steps on the ground (0: never; a lone wizard who goes down has
-# lost the section, as design.md has it).
-lone_stands = 0
+# after revive_steps on the ground (0: never, and a lone wizard who goes down
+# has lost the run; 1 from 2026-12-21, with `[waves] lone`: a lone bot fell in
+# the keep, where two reach the lich).
+lone_stands = 1
 # What is near a lone wizard who stands up so is thrown back, with no hurt:
 # how far round them and how hard (as blink's landing throws).
 lone_reach = 32.0
@@ -796,6 +797,10 @@ wave_share = 0.2
 base = 8
 growth = 5
 per_wizard = 0.6
+# The share of that wave that comes for a wizard alone in play, who has no one
+# to stand them up but `[wizard] lone_stands` (2026-12-21). A boss's health is
+# not cut. At 0.75 with one stand-up a lone bot gets as far as two bots do.
+lone = 0.75
 # Steps between two zombies coming in for one wizard in wave 1, the breather,
 # and the wait before wave 1. More wizards share the steps as the wave is grown
 # for them, so a wave comes in over about the same time for one or four.

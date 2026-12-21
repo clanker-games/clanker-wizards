@@ -181,11 +181,28 @@ impl Waves {
     }
 }
 
-/// The zombies of wave `wave` for `wizards` wizards: `(base + growth * (wave
-/// - 1)) * (1 + per_wizard * (wizards - 1))`, rounded, at least one.
+/// How a wave is grown for `wizards` wizards: by `per_wizard` for each past
+/// the first, and for one alone it is `lone` of a wave.
+pub fn team_of(tuning: &WavesTuning, wizards: u32) -> f32 {
+    if wizards <= 1 {
+        tuning.lone
+    } else {
+        1.0 + tuning.per_wizard * (wizards - 1) as f32
+    }
+}
+
+/// How a boss's health is grown for `wizards` wizards: by `per_wizard` for
+/// each past the first, as a wave is; one alone meets the whole of it.
+pub fn boss_team_of(tuning: &WavesTuning, wizards: u32) -> f32 {
+    1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32
+}
+
+/// The zombies of wave `wave` for `wizards` wizards, rounded, at least one:
+/// `(base + growth * (wave - 1)) * (1 + per_wizard * (wizards - 1))`, and for
+/// one alone `(base + growth * (wave - 1)) * lone`.
 pub fn size_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
     let base = (tuning.base + tuning.growth * wave.saturating_sub(1)) as f32;
-    let more = 1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32;
+    let more = team_of(tuning, wizards);
     ((base * more).round() as u32).max(1)
 }
 
@@ -195,7 +212,7 @@ pub fn size_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
 /// `quicker` a wave after the first; never under `every_least`, unless
 /// `every` itself is.
 pub fn gap_of(tuning: &WavesTuning, wave: u32, wizards: u32) -> u32 {
-    let more = 1.0 + tuning.per_wizard * wizards.saturating_sub(1) as f32;
+    let more = team_of(tuning, wizards);
     let pace = 1.0 + tuning.quicker * wave.saturating_sub(1) as f32;
     let gap = (tuning.every as f32 / (more * pace)).round() as u32;
     gap.max(tuning.every_least.min(tuning.every)).max(1)

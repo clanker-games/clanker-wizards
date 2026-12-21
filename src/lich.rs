@@ -134,8 +134,8 @@ pub fn health_for(world: &World) -> u32 {
 /// now.
 pub fn health_in(world: &World, wave: u32) -> u32 {
     let one = waves::health_of(&world.tuning, wave, Kind::Lich) as f32;
-    let wizards = world.in_play().count().max(1) as f32;
-    (one * (1.0 + world.tuning.waves.per_wizard * (wizards - 1.0))).round() as u32
+    let wizards = world.in_play().count() as u32;
+    (one * waves::boss_team_of(&world.tuning.waves, wizards)).round() as u32
 }
 
 /// Where a zombie that is not the lich went down: the lich raises the newest.

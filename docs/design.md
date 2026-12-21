@@ -77,6 +77,9 @@ He picked C.
   then: `(base + growth × (wave − 1)) × (1 + per_wizard × (wizards − 1))`,
   rounded, from `[waves]` in `tuning.toml`. They walk in from the gaps at the
   map's edges, a few at a time, so a wave is a stream and not a wall.
+- For one wizard alone in play it is three quarters of that (`[waves] lone`
+  0.75, from 2026-12-21), coming in over the same time. A boss's health is
+  not cut for one alone.
 - A wave is held when its last zombie is down. Then a breather of ten seconds:
   every wizard who is down stands up, everyone is healed, and from M2 each
   picks a spell or an upgrade.
@@ -92,9 +95,10 @@ He picked C.
 - A wizard at no hearts is down: they lie where they fell and cast nothing. A
   teammate who stands beside them for two seconds stands them up with half
   their hearts. Every wizard down stands up at the breather.
-- A wizard alone has no one to stand them up, so one player who goes down has
-  lost the section. (Open: whether a lone wizard gets one free stand-up a
-  chapter.)
+- A wizard alone has no one to stand them up, so once a chapter one who goes
+  down stands up by themselves (`[wizard] lone_stands` 1, from 2026-12-21):
+  they lie for a friend's two seconds, then rise with two hearts, and what
+  stood over them is thrown back. Down again in that chapter, the run falls.
 - Shift dashes (2026-12-15, asked by the owner): a short hop of about two
   wizards' widths, done in a tenth of a second, toward where the wizard walks,
   or where it aims when it stands, then three quarters of a second before the
@@ -913,7 +917,8 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Question | Default built |
 |---|---|
 | How many waves a chapter | 3 on the farm, 4 later |
-| Does a lone wizard get a free stand-up | no; `[wizard] lone_stands` (0) turns it on, a number a chapter |
+| Does a lone wizard get a free stand-up | yes, one a chapter (`[wizard] lone_stands` 1, 2026-12-21, the agent's number when the owner asked for solo balance); 0 is none |
+| How big is a wave for one wizard alone | three quarters of one wizard's (`[waves] lone` 0.75, 2026-12-21, the agent's number); with the stand-up one bot gets as far as two do (`docs/playtests/2026-12-21-solo.txt`); not yet played by a person, and the second act not tried alone |
 | Can a wizard swap which slot a spell is in at a breather | not in M2: a new spell goes where the player says |
 | Does a run end after the crypt, or go on endless | ends in the dawn when the lich is down (built); `crypt = 0` is endless |
 | Does friendly fire hurt | no |

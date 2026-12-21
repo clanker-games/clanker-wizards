@@ -610,6 +610,11 @@ pub struct WavesTuning {
     pub base: u32,
     pub growth: u32,
     pub per_wizard: f32,
+    /// The share of a wave of one wizard's that comes for a wizard alone in
+    /// play (2026-12-21); a boss's health is not cut. 1, the whole of it, in
+    /// a tuning from before it.
+    #[serde(default = "whole")]
+    pub lone: f32,
     /// Steps between two zombies coming in, the breather, and the wait before
     /// wave 1.
     pub every: u32,
@@ -637,6 +642,10 @@ pub struct WavesTuning {
     /// from before them, whose gates are all open at once.
     #[serde(default)]
     pub turns: waves::TurnsTuning,
+}
+
+fn whole() -> f32 {
+    1.0
 }
 
 impl Tuning {

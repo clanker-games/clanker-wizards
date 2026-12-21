@@ -795,8 +795,9 @@ fn table(name: &str, tuning: impl Fn() -> Tuning, picking: bool) {
 /// wait`), `RAISE` (`raise`, the most dead raised at once) and
 /// `LICH_WAVE` (`wave_share`, the share of a whole wave that comes with it),
 /// a lone wizard's stand-ups a chapter by `LONE` (`[wizard] lone_stands`),
-/// and what their throw-back reaches and pushes by `LONE_REACH` and
-/// `LONE_PUSH`,
+/// what their throw-back reaches and pushes by `LONE_REACH` and
+/// `LONE_PUSH`, the share of a wave that comes for one alone by `LONE_SHARE`
+/// (`[waves] lone`),
 /// and the thunderhead's strikes by `THUNDER_STRIKE` (`strike_damage`) and
 /// `THUNDER_EVERY` (`strike_every`).
 fn tuned() -> Tuning {
@@ -827,6 +828,9 @@ fn tuned() -> Tuning {
     }
     if let Ok(push) = std::env::var("LONE_PUSH") {
         tuning.wizard.lone_push = push.parse().expect("LONE_PUSH is a number");
+    }
+    if let Ok(share) = std::env::var("LONE_SHARE") {
+        tuning.waves.lone = share.parse().expect("LONE_SHARE is a number");
     }
     if let Ok(raise) = std::env::var("RAISE") {
         tuning.zombie.cast.raise = raise.parse().expect("RAISE is a number");

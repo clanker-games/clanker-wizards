@@ -1,0 +1,46 @@
+One wizard alone, by bots, 2026-12-21, at fa90554 (v0.9).
+
+How: tests/balance.rs, the bots of 2026-12-15-bots.txt as they are now, with
+picks. Chapter I is `waves_held_by_bots`, twenty seeds (`SEEDS=1`, `6`, `11`
+and `16`), played to the first fall or the lich's dawn: `held` of its 15
+waves, the town's last being the butcher's (7), the keep's the riders' (10
+and 11) and the crypt's the lich's (15). Chapters II and III are
+`chapter_two_by_bots` and `chapter_three_by_bots`, sixteen seeds each. A bot
+is a yardstick for tunings, not a player.
+
+1. As tuned at v0.9, one bot against two:
+                 middle  past the town  past the keep  met the lich  beat it   II dawns  III dawns
+   one wizard       9        12/20          4/20           1/20        0/20      3/16       8/16
+   two wizards     14        19/20         18/20          11/20        1/20      7/16      16/16
+   Read: a lone bot falls where a wave is long, at the butcher, the riders
+   and the lich. Its hearts come back each wave held, so a fall is five hits
+   in one wave with no one to stand it up; two bots stand each other up as
+   often as they like.
+
+2. What was tried for one wizard, each a knob that two or more never meet:
+   `LONE`, `[wizard] lone_stands`, its stand-ups a chapter; `LONE_SHARE`,
+   `[waves] lone`, the share of one wizard's wave that comes for one alone;
+   a share of a boss's health for one alone; and two riders in the keep's
+   last wave in place of three. The last two were tried at ten seeds of
+   Chapter I and eight of II and III, moved little beside the smaller wave
+   (a boss at three quarters of its health, with a stand-up: Chapter II's
+   dawns 4 of 8 for 1, Chapter I as it was), and were not kept.
+                          middle  past the town  past the keep  met the lich  beat it   II dawns  III dawns
+   stand-ups 1               10        15/20          5/20           2/20        0/20      4/16      10/16
+   share 0.75                13        19/20         13/20           9/20        0/20      6/16      12/16
+   stand-ups 1, share 0.8    10        17/20          9/20           7/20        0/20      9/16      11/16
+   stand-ups 1, share 0.75   14        20/20         17/20          11/20        1/20      9/16      12/16
+   stand-ups 1, share 0.7    14        19/20         17/20          13/20        2/20      7/16       9/16
+   stand-ups 2, share 0.75   14        20/20         19/20          14/20        1/20     10/16      12/16
+   Read: the stand-up alone is worth a wave, as step 20 of 2026-12-15 found;
+   the smaller wave is what carries a lone bot through the keep, and the two
+   together bring it as far as two bots get. A second stand-up adds little.
+
+3. Set: `lone_stands = 1` and `lone = 0.75`. One bot on the tuning as
+   written plays the row "stand-ups 1, share 0.75" again to the wave; two
+   bots play their rows of step 1 again to the wave, in Chapter I and II,
+   since nothing two wizards meet was changed. No run of one in Chapter II
+   or III stuck.
+   Not found out: whether a person alone finds it too easy; the lich, which
+   one bot beats 1 run of 20 as two do, and the second act past it, which
+   no lone bot was played into.

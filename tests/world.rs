@@ -517,12 +517,70 @@ fn a_frost_orb_slows_and_a_nova_throws_back() {
 #[test]
 fn a_wave_grows_with_its_number_and_the_wizards_in_play() {
     let tuning = as_before().waves;
-    assert_eq!(waves::size_of(&tuning, 1, 1), tuning.base);
+    let alone = (tuning.base as f32 * tuning.lone).round() as u32;
+    assert_eq!(waves::size_of(&tuning, 1, 1), alone);
     assert!(waves::size_of(&tuning, 2, 1) > waves::size_of(&tuning, 1, 1));
     assert!(waves::size_of(&tuning, 1, 4) > waves::size_of(&tuning, 1, 2));
     let four = waves::size_of(&tuning, 1, 4) as f32;
     let expected = tuning.base as f32 * (1.0 + 3.0 * tuning.per_wizard);
     assert_eq!(four, expected.round());
+}
+
+/// A wizard alone meets `[waves] lone` of a wave and comes through as slowly;
+/// a team's wave, and a boss's health for one or for more, are not moved by
+/// it; and a tuning from before it has the whole wave.
+#[test]
+fn a_wizard_alone_meets_a_smaller_wave_and_a_team_the_same() {
+    let tuning = as_before();
+    let waves_of = tuning.waves.clone();
+    assert!(waves_of.lone > 0.0 && waves_of.lone < 1.0, "{}", waves_of.lone);
+    let mut whole = waves_of.clone();
+    whole.lone = 1.0;
+    for wave in [1, 4, 7, 11, 15, 27] {
+        let one = waves::size_of(&whole, wave, 1) as f32;
+        assert_eq!(
+            waves::size_of(&waves_of, wave, 1),
+            (one * waves_of.lone).round() as u32
+        );
+        assert!(waves::size_of(&waves_of, wave, 1) < waves::size_of(&waves_of, wave, 2));
+        for wizards in 2..=4 {
+            assert_eq!(
+                waves::size_of(&waves_of, wave, wizards),
+                waves::size_of(&whole, wave, wizards)
+            );
+            assert_eq!(
+                waves::gap_of(&waves_of, wave, wizards),
+                waves::gap_of(&whole, wave, wizards)
+            );
+        }
+    }
+    // The wave a world starts is that size, alone and with a friend.
+    for seats in [1, 2] {
+        let mut world = World::new(1, starting("wave"));
+        run(&mut world, 2, inputs(seats, Input::NONE));
+        assert_eq!(world.waves.wave, 1);
+        assert_eq!(world.waves.size, waves::size_of(&waves_of, 1, seats as u32));
+    }
+    // A boss is as tough for one alone as it was, and tougher for two.
+    for (seats, more) in [(1, 1.0), (2, 1.0 + waves_of.per_wizard)] {
+        let mut world = World::new(1, tuning.clone());
+        run(&mut world, 1, inputs(seats, Input::NONE));
+        let lich = waves::health_of(&world.tuning, 15, wizards::Kind::Lich) as f32;
+        assert_eq!(wizards::lich::health_in(&world, 15), (lich * more).round() as u32);
+        let butcher = waves::health_of(&world.tuning, 7, wizards::Kind::Butcher) as f32;
+        assert_eq!(wizards::butcher::health_in(&world, 7), (butcher * more).round() as u32);
+        assert_eq!(
+            wizards::butcher::boss_health(&world, wizards::Kind::Jailer, 11),
+            (waves::health_of(&world.tuning, 11, wizards::Kind::Jailer) as f32 * more).round() as u32
+        );
+    }
+    // A tuning written before `lone` has the whole wave for one alone.
+    let now = include_str!("../tuning.toml");
+    let before: Vec<&str> = now.lines().filter(|line| !line.starts_with("lone = ")).collect();
+    assert_eq!(before.len() + 1, now.lines().count());
+    let before: Tuning = parse_tuning(&before.join("\n")).expect("a tuning with no `lone`");
+    assert_eq!(before.waves.lone, 1.0);
+    assert_eq!(waves::size_of(&before.waves, 1, 1), before.waves.base);
 }
 
 #[test]
@@ -584,6 +642,8 @@ fn every_wizard_down_is_a_fall_and_the_farm_starts_over() {
     let tuning = starting("wave");
     let mut world = World::new(1, tuning);
     run(&mut world, 1, inputs(1, Input::NONE));
+    // Alone, with the chapter's own stand-up spent: down is a fall.
+    world.waves.lone_stood = world.tuning.wizard.lone_stands;
     world.seats[0].wizard.hearts = 1;
     zombie_near(&mut world, vec2(0.0, 0.0));
     let events = run(&mut world, 2, inputs(1, Input::NONE));
@@ -607,6 +667,8 @@ fn a_fall_puts_the_starting_spells_back_in_every_seat() {
     run(&mut world, 1, inputs(1, Input::NONE));
     world.seats[0].slots = slots([Spell::Nova, Spell::Nova, Spell::Nova]);
     world.seats[2].slots = slots([Spell::Frost, Spell::Frost, Spell::Frost]);
+    // Alone, with the chapter's own stand-up spent: down is a fall.
+    world.waves.lone_stood = world.tuning.wizard.lone_stands;
     world.seats[0].wizard.hearts = 1;
     zombie_near(&mut world, vec2(0.0, 0.0));
     let steps = world.tuning.waves.fallen + 2;
@@ -978,13 +1040,13 @@ fn a_wizard_alone_stands_up_once_a_chapter_when_the_tuning_says() {
 }
 
 #[test]
-fn a_lone_stand_up_is_for_a_wizard_alone_and_off_as_built() {
-    assert_eq!(as_before().wizard.lone_stands, 0);
+fn a_lone_stand_up_is_for_a_wizard_alone_and_once_a_chapter_as_built() {
+    assert_eq!(as_before().wizard.lone_stands, 1);
     let mut world = alone_and_bitten(0, 1);
     let events = run(&mut world, 2, inputs(1, Input::NONE));
     assert!(
         fell(&events),
-        "as built, one down alone has lost: {events:?}"
+        "with none in the tuning, one down alone has lost: {events:?}"
     );
     // Two down fall, stand-ups for one alone or not: a friend already down,
     // and the last one up bitten.

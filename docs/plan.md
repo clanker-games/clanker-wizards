@@ -2,6 +2,23 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-21, asked by the owner: "Start
+  solo balance"): a wizard alone meets three quarters of a wave (`[waves]
+  lone` 0.75, coming in over the same time; a boss's health is not cut) and
+  stands up by themselves once a chapter (`[wizard] lone_stands` 1, built
+  2026-12-15 and off till now). Both hold only for one wizard in play, so
+  nothing two or more meet is changed. Bots
+  (`docs/playtests/2026-12-21-solo.txt`, twenty seeds of Chapter I, sixteen
+  of II and III): one bot held a middle of 9 waves, was past the keep 4
+  runs of 20 and met the lich once; now 14, 17 of 20 and 11, where two bots
+  are at 14, 18 and 11. Chapter II's dawns alone 3 of 16 to 9 (two: 7),
+  Chapter III's 8 of 16 to 12 (two: 16). Two bots' runs are the same to the
+  wave as before. None stuck. Tests in `tests/world.rs`
+  (`a_wizard_alone_meets_a_smaller_wave_and_a_team_the_same`, and the
+  stand-up's of 2026-12-15); the bots' `LONE_SHARE` sets the share. Engine
+  untouched. Not checked: play in a window, whether a person alone finds it
+  too easy, and the second act alone. The lich is as hard as it was: one
+  bot beats it 1 run of 20, as two do.
 - Built, not yet played in a window (2026-12-20, asked by the owner, who
   found solo play waiting out every breather): ready up. In a lead-in or a
   breather a wizard that owes no pick presses `ready` (R, a pad's B; an
@@ -515,7 +532,8 @@
   wizards at full ranks in the crypt: a step 0.08 ms (0.36 at most), the
   pixels 8 ms (10 at the 95th, 14 at most), less than the storm at full
   ranks (14, 17, 24 ms).
-- Built, off (2026-12-15): design.md's open question, a lone wizard's
+- Built, off (2026-12-15; on, one a chapter, from 2026-12-21, above):
+  design.md's open question, a lone wizard's
   stand-up: `[wizard] lone_stands` (0 as built), the times a chapter a
   wizard alone in play who goes down lies for a friend's stand-up time and
   stands with two hearts, the bar over them filling and "YOU WILL STAND

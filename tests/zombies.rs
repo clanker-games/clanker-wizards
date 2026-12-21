@@ -171,7 +171,8 @@ fn bigger_teams_meet_zombies_sooner_apart() {
     let tuning = Tuning::default().chapter_one().waves;
     let one = waves::gap_of(&tuning, 1, 1);
     let four = waves::gap_of(&tuning, 1, 4);
-    assert_eq!(one, tuning.every);
+    // One alone meets `lone` of a wave, as much slower.
+    assert_eq!(one, (tuning.every as f32 / tuning.lone).round() as u32);
     assert!(four < one);
     // A wave comes in over about the same time for one wizard or four.
     let time = |wizards| waves::size_of(&tuning, 6, wizards) * waves::gap_of(&tuning, 6, wizards);

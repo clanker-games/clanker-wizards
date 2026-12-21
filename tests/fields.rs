@@ -170,6 +170,8 @@ fn a_field_fire_is_drawn_and_lit_and_a_fall_brings_the_wheat_back() {
     world.map.set(cell, STUBBLE);
     world.waves.phase = wizards::Phase::Wave;
     world.waves.to_come = 5;
+    // Alone, with the chapter's own stand-up spent: down is a fall.
+    world.waves.lone_stood = world.tuning.wizard.lone_stands;
     world.seats[0].wizard.hearts = 0;
     world.seats[0].wizard.down = true;
     let fallen = world.tuning.waves.fallen;

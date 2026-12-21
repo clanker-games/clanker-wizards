@@ -172,8 +172,8 @@ pub fn boss_down(world: &World) -> bool {
 /// past the first as a wave's size is.
 pub fn boss_health(world: &World, kind: Kind, wave: u32) -> u32 {
     let one = waves::health_of(&world.tuning, wave, kind) as f32;
-    let wizards = world.in_play().count().max(1) as f32;
-    (one * (1.0 + world.tuning.waves.per_wizard * (wizards - 1.0))).round() as u32
+    let wizards = world.in_play().count() as u32;
+    (one * waves::boss_team_of(&world.tuning.waves, wizards)).round() as u32
 }
 
 /// Its health: a butcher's in the wave on now, grown for each wizard past
@@ -185,8 +185,8 @@ pub fn health_for(world: &World) -> u32 {
 /// Its health were it to come in wave `wave`, for the wizards in play now.
 pub fn health_in(world: &World, wave: u32) -> u32 {
     let one = waves::health_of(&world.tuning, wave, Kind::Butcher) as f32;
-    let wizards = world.in_play().count().max(1) as f32;
-    (one * (1.0 + world.tuning.waves.per_wizard * (wizards - 1.0))).round() as u32
+    let wizards = world.in_play().count() as u32;
+    (one * waves::boss_team_of(&world.tuning.waves, wizards)).round() as u32
 }
 
 /// The velocity it moves at this step if its charge or slam says, in place

@@ -327,6 +327,8 @@ fn a_fall_takes_the_level_and_the_picks() {
     let cell = world.map.cell_at(center).unwrap();
     let id = world.ids.next_id();
     world.zombies.push(Zombie::at(&world.map, cell, id, 40, 0));
+    // Alone, with the chapter's own stand-up spent: down is a fall.
+    world.waves.lone_stood = world.tuning.wizard.lone_stands;
     world.seats[0].wizard.hearts = 0;
     world.seats[0].wizard.down = true;
     let fallen = world.tuning.waves.fallen;
@@ -1318,6 +1320,8 @@ fn a_fall_draws_each_seat_a_new_kit_of_the_bottom_tier() {
     let kit = world.tuning.picks.kit.clone();
     world.waves.phase = Phase::Wave;
     world.waves.to_come = 5;
+    // Alone, with the chapter's own stand-up spent: down is a fall.
+    world.waves.lone_stood = world.tuning.wizard.lone_stands;
     world.seats[0].wizard.hearts = 0;
     world.seats[0].wizard.down = true;
     let fallen = world.tuning.waves.fallen;
