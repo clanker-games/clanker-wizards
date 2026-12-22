@@ -21,7 +21,8 @@
 
 use wizards::controls;
 use engine::prelude::*;
-use wizards::picks::PANELS;
+use wizards::picks::{PANELS, Upgrade};
+use wizards::spells::Shape;
 use wizards::view::{CANVAS_H, CANVAS_W, camera_of};
 use wizards::{Event, Phase, SEATS, Slot, Spell, Tuning, World};
 
@@ -62,7 +63,7 @@ impl Bot {
 /// whenever it is dealt and choose as above otherwise, to see what one pick
 /// is worth against the others.
 fn choose(card: &wizards::picks::Card, bot: &mut Bot) -> usize {
-    use wizards::picks::{Boon, Choice, Upgrade};
+    use wizards::picks::{Boon, Choice};
     if let Ok(favor) = std::env::var("FAVOR") {
         let key = |name: &str| name.replace(' ', "").to_lowercase();
         let favor = key(&favor);
@@ -401,8 +402,17 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
         let camera = camera_of(world, seat);
         let on = at - camera;
         input.pointer = Some(on_canvas(on));
-        let mut press = [far < 150.0, far < 120.0, danger < 40.0, far < 130.0];
-        press[3] &= here.fourth;
+        // By the spell, whichever button it is on: a bolt from afar, a lob in
+        // its range, a blast once they are close (2026-12-21; by the button
+        // before, so a nova on the second was cast at nothing).
+        let mut press: [bool; 4] = std::array::from_fn(|slot| {
+            (slot < 3 || here.fourth)
+                && match here.slots[slot].spell.shape() {
+                    Shape::Fired => far < 150.0,
+                    Shape::Lobbed => far < 120.0,
+                    Shape::Blast | Shape::Sweep => danger < 40.0,
+                }
+        });
         let spells = &world.tuning.spells;
         for (slot, held) in press.iter_mut().enumerate().take(here.open()) {
             match here.slots[slot].spell {
@@ -410,11 +420,17 @@ fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
                 // out of a crowd, done below.
                 Spell::Ward => *held = danger < 50.0,
                 Spell::Blink => *held = false,
+                // A nova once what is close is well inside its throw.
+                Spell::Nova => *held = danger < spells.nova.reach * 0.75,
                 // Spikes when what it aims at is in the line's reach; fire
                 // breath while one is in the fire's, aimed at the nearest.
                 Spell::Spikes => *held = far < spells.spikes.length * 0.9,
-                Spell::Breath => {
-                    *held = danger < spells.breath.range;
+                Spell::Breath | Spell::Gust => {
+                    *held = danger
+                        < match here.slots[slot].spell {
+                            Spell::Gust => spells.gust.range * 0.8,
+                            _ => spells.breath.range,
+                        };
                     if let Some((_, at)) = nearest.filter(|_| *held) {
                         input.pointer = Some(on_canvas(at - camera));
                     }
@@ -978,6 +994,118 @@ fn waves_held_by_bots() {
         },
         false,
     );
+}
+
+/// One run of [`what_each_spell_is_worth`]: `seats` bots, each with three
+/// spells drawn from all of them, a fired one or a sweep first so a kit can
+/// hurt, ranked up at random and never swapped. A line of it: the seats, how
+/// far it got in waves (the held ones and the share of the last one downed),
+/// and what each bot held at the end, as `spell+upgrade*rank+...`.
+fn drawn_run(seed: u64, seats: usize) -> String {
+    let mut world = World::new(seed, tuned());
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let mut steps = 0;
+    loop {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| match seat < seats {
+                true => think(&world, seat, &mut bots[seat], true),
+                false => Input::AWAY,
+            })
+            .collect();
+        world.step_players(&inputs, &mut events);
+        events.clear();
+        if steps == 0 {
+            for (seat, bot) in bots.iter_mut().enumerate().take(seats) {
+                let mut pool = Spell::ALL.to_vec();
+                let first: Vec<Spell> = pool
+                    .iter()
+                    .copied()
+                    .filter(|spell| matches!(spell.shape(), Shape::Fired | Shape::Sweep))
+                    .collect();
+                let mut kit = vec![first[bot.roll(first.len() as u32) as usize]];
+                pool.retain(|spell| *spell != kit[0]);
+                for _ in 0..2 {
+                    kit.push(pool.remove(bot.roll(pool.len() as u32) as usize));
+                }
+                for (slot, spell) in kit.into_iter().enumerate() {
+                    world.seats[seat].slots[slot] = Slot::of(spell);
+                }
+            }
+        }
+        steps += 1;
+        if steps >= MOST_STEPS || matches!(world.waves.phase, Phase::Fallen | Phase::Dawn) {
+            break;
+        }
+    }
+    let waves = &world.waves;
+    let left = waves.to_come + world.zombies.len() as u32;
+    let share = 1.0 - (left as f32 / waves.size.max(1) as f32).min(1.0);
+    let far = waves.held as f32 + if waves.phase == Phase::Fallen { share } else { 0.0 };
+    let mut line = format!("{seats} {far:.2}");
+    for here in &world.seats[..seats] {
+        let held: Vec<String> = (0..here.open())
+            .map(|slot| {
+                let slot = &here.slots[slot];
+                let mut said = format!("{:?}", slot.spell);
+                for upgrade in Upgrade::ALL {
+                    if slot.rank(upgrade) > 0 {
+                        said += &format!("+{upgrade:?}*{}", slot.rank(upgrade));
+                    }
+                }
+                said
+            })
+            .collect();
+        let ultimate = here.ultimate.map_or("-".into(), |spell| format!("{spell:?}"));
+        line += &format!(" {}/{ultimate}/{}", held.join(","), here.downed);
+    }
+    line
+}
+
+/// What every spell, upgrade and ultimate is worth against the rest, all at
+/// once: `RUNS` runs (200 by default) from seed `SEEDS` for each of
+/// `WIZARDS` (2 by default), on `THREADS` threads (6), each bot with a kit
+/// drawn at random, a line each in `OUT` (`out/worth.txt`).
+/// `python scripts/worth.py` fits the waves each part adds to a run.
+#[test]
+#[ignore]
+fn what_each_spell_is_worth() {
+    let number = |name: &str, or: u64| std::env::var(name).map_or(or, |n| n.parse().unwrap());
+    let (runs, first) = (number("RUNS", 200), number("SEEDS", 1000));
+    let rows = std::env::var("WIZARDS").unwrap_or("2".into());
+    let jobs: Vec<(usize, u64)> = (rows.split(','))
+        .flat_map(|row| {
+            let seats = row.parse().expect("WIZARDS is numbers");
+            (first..first + runs).map(move |seed| (seats, seed))
+        })
+        .collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let lines = std::sync::Mutex::new(vec![String::new(); jobs.len()]);
+    std::thread::scope(|scope| {
+        for _ in 0..number("THREADS", 6) {
+            scope.spawn(|| {
+                loop {
+                    let job = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(&(seats, seed)) = jobs.get(job) else {
+                        break;
+                    };
+                    let line = drawn_run(seed, seats);
+                    lines.lock().unwrap()[job] = line;
+                }
+            });
+        }
+    });
+    let out = std::env::var("OUT").unwrap_or("out/worth.txt".into());
+    if let Some(folder) = std::path::Path::new(&out).parent() {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    std::fs::write(&out, lines.into_inner().unwrap().join("\n") + "\n").unwrap();
+    println!("{} runs in {out}", jobs.len());
 }
 
 /// A film of a run of four bots with picks, seed `SEED` (1 by default), or

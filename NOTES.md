@@ -11,9 +11,24 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Wind, a sixth kind of magic, with two spells. Gust shoves the dead in front
+  of you, and hurts and stuns any that slam into a wall or each other.
+  Tornado wanders off from where it lands, catches what it meets, spins it
+  round and flings it out.
+- A new upgrade, Slam: wind spells throw and slam harder.
+- Force: what your arcane spells throw back now slams too.
+- Stronger: arcane nova, stone spikes, fire breath, chains, blink, ward,
+  haste, holy ground and the meteor.
+- Weaker, a little: firebolt, chain spark, ice lance and the tempest. Twin
+  still adds a bolt or an orb, and each hits for a little less.
+
 ## Interface
 
 ## Fixes
+
+- What burned and was hit with fire again and again took no hurt from the
+  burning. It does now.
+- The codex shows each spell being cast again.
 
 # v0.11 · 2026-12-22
 

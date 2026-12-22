@@ -255,7 +255,7 @@ fn its_fall_takes_the_rest_holds_the_wave_and_deals_the_masteries() {
     world.zombies[index].health = 1;
     world.zombies[index].burn = 31;
     world.zombies[index].burn_by = 1;
-    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    let events = run(&mut world, 31, inputs(2, Input::NONE));
     assert!(has(&events, &Event::ButcherDown), "{events:?}");
     assert!(world.zombies.is_empty());
     assert_eq!(world.waves.phase, Phase::Breather);

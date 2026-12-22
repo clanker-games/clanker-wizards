@@ -363,7 +363,7 @@ fn the_lich_s_wave_is_its_share_of_a_whole_wave() {
     let index = lich_index(&world);
     world.zombies[index].health = 1;
     world.zombies[index].burn = 31;
-    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    let events = run(&mut world, 31, inputs(2, Input::NONE));
     assert!(events.contains(&Event::LichDown), "{events:?}");
     assert_eq!(world.waves.phase, Phase::Dawn);
 }
@@ -491,7 +491,7 @@ fn the_lich_s_wave_comes_in_surges_till_it_falls() {
     let index = lich_index(&world);
     world.zombies[index].health = 1;
     world.zombies[index].burn = 31;
-    let events = run(&mut world, 3, inputs(2, Input::NONE));
+    let events = run(&mut world, 31, inputs(2, Input::NONE));
     assert!(events.contains(&Event::LichDown));
     assert!(!world.waves.boss);
     let events = run(&mut world, surge.every + 1, inputs(2, Input::NONE));

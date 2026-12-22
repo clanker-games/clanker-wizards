@@ -93,10 +93,12 @@ pub enum Upgrade {
     Pull,
     /// An earth spell stuns for longer.
     Tremor,
+    /// A wind spell throws harder, and what slams is hurt more.
+    Slam,
 }
 
 impl Upgrade {
-    pub const ALL: [Upgrade; 13] = [
+    pub const ALL: [Upgrade; 14] = [
         Upgrade::Power,
         Upgrade::QuickHands,
         Upgrade::Reach,
@@ -110,6 +112,7 @@ impl Upgrade {
         Upgrade::Rime,
         Upgrade::Pull,
         Upgrade::Tremor,
+        Upgrade::Slam,
     ];
 
     /// Its place in a slot's ranks.
@@ -138,6 +141,7 @@ impl Upgrade {
             Upgrade::Rime => spell == Spell::Frost,
             Upgrade::Pull => spell == Spell::Nova,
             Upgrade::Tremor => spell.glow() == Glow::Earth,
+            Upgrade::Slam => spell.glow() == Glow::Wind,
         }
     }
 
@@ -163,6 +167,7 @@ impl Upgrade {
             Upgrade::Rime => "RIME",
             Upgrade::Pull => "PULL",
             Upgrade::Tremor => "TREMOR",
+            Upgrade::Slam => "SLAM",
         }
     }
 
@@ -172,16 +177,17 @@ impl Upgrade {
             Upgrade::Power => ["A QUARTER", "MORE DAMAGE"],
             Upgrade::QuickHands => ["AN EIGHTH", "LESS WAIT"],
             Upgrade::Reach => ["A WIDER", "BURST"],
-            Upgrade::Twin => ["ONE MORE", "AT ONCE"],
+            Upgrade::Twin => ["ONE MORE,", "EACH WEAKER"],
             Upgrade::Pierce => ["GOES THROUGH", "ONE MORE"],
             Upgrade::Burning => ["IT BURNS 3", "SECONDS MORE"],
             Upgrade::DeepChill => ["SLOWS MORE,", "FOR LONGER"],
             Upgrade::Arc => ["JUMPS TO", "ONE MORE"],
-            Upgrade::Force => ["THROWS BACK", "HARDER"],
+            Upgrade::Force => ["THROWS HARD", "AND SLAMS"],
             Upgrade::Burst => ["BURSTS WHERE", "IT STRIKES"],
             Upgrade::Rime => ["LEAVES ICE", "THAT SLOWS"],
             Upgrade::Pull => ["PULLS IN,", "THEN THROWS"],
             Upgrade::Tremor => ["STUNS FOR", "LONGER"],
+            Upgrade::Slam => ["THROWS AND", "SLAMS HARDER"],
         }
     }
 }
@@ -470,6 +476,10 @@ pub struct UpgradesTuning {
     /// made before it has none, and is never dealt it.
     #[serde(default)]
     pub tremor: UpgradeTuning,
+    /// `each` is the share a rank adds to a wind spell's throw and to what a
+    /// slam hurts. A replay from before it is never dealt it.
+    #[serde(default)]
+    pub slam: UpgradeTuning,
     /// `each` is the hearts a rank adds.
     pub heart: UpgradeTuning,
     /// `each` is the share a rank adds to the wizard's walk.
@@ -494,6 +504,7 @@ impl UpgradesTuning {
             Upgrade::Rime => &self.rime,
             Upgrade::Pull => &self.pull,
             Upgrade::Tremor => &self.tremor,
+            Upgrade::Slam => &self.slam,
         }
     }
 
@@ -512,6 +523,7 @@ impl UpgradesTuning {
             Upgrade::Rime => &mut self.rime,
             Upgrade::Pull => &mut self.pull,
             Upgrade::Tremor => &mut self.tremor,
+            Upgrade::Slam => &mut self.slam,
         }
     }
 
@@ -599,11 +611,14 @@ impl Slot {
         self.ranks[upgrade.index()]
     }
 
-    /// `base` damage with the slot's Power.
+    /// `base` damage with the slot's Power, and with Twin the less each of
+    /// what is cast at once does (`[spells] twin_less`).
     pub fn damage(&self, tuning: &Tuning, base: u32) -> u32 {
         let each = tuning.upgrades.power.each;
         let rank = f32::from(self.rank(Upgrade::Power));
-        (base as f32 * (1.0 + each * rank)).round() as u32
+        let twin = f32::from(self.rank(Upgrade::Twin));
+        let share = (1.0 - tuning.spells.twin_less * twin).max(0.1);
+        (base as f32 * (1.0 + each * rank) * share).round() as u32
     }
 
     /// `base` steps of wait with the slot's Quick hands, one at least.

@@ -524,6 +524,35 @@ pub fn show_of(spell: Spell) -> Show {
             steps: 180,
             ..in_the_middle
         },
+        // The near ones are thrown into those behind.
+        Spell::Gust => Show {
+            zombies: &[
+                (60.0, 32.0),
+                (66.0, 24.0),
+                (68.0, 40.0),
+                (92.0, 32.0),
+                (94.0, 20.0),
+                (96.0, 45.0),
+                (124.0, 30.0),
+            ],
+            cast_at: 30,
+            steps: 210,
+            ..down_the_track
+        },
+        Spell::Tornado => Show {
+            aim: (96.0, 32.0),
+            zombies: &[
+                (98.0, 26.0),
+                (108.0, 38.0),
+                (122.0, 28.0),
+                (134.0, 36.0),
+                (150.0, 30.0),
+                (166.0, 24.0),
+                (180.0, 37.0),
+            ],
+            steps: 330,
+            ..down_the_track
+        },
         Spell::Ward => Show {
             wizard: (88.0, 32.0),
             zombies: &[(56.0, 32.0), (146.0, 36.0)],
@@ -608,6 +637,9 @@ pub fn stage(tuning: &Tuning, seat: usize, slot: Slot, steps: u32) -> World {
     let show = show_of(slot.spell);
     let mut tuning = tuning.clone();
     tuning.start = crate::FARM.to_string();
+    // No card of the campaigns over the stage: a wizard casts nothing while
+    // one is up, so from 2026-12-19 no spell was shown in play.
+    tuning = tuning.chapter_one();
     tuning.zombie.bite_wait = NEVER;
     // An early dusk, lighter than the farm's, so the zombies show.
     tuning.ambient = STAGE_DUSK;
@@ -826,6 +858,7 @@ pub fn glow_name(glow: Glow) -> &'static str {
         Glow::Storm => "STORM",
         Glow::Arcane => "ARCANE",
         Glow::Earth => "EARTH",
+        Glow::Wind => "WIND",
     }
 }
 
@@ -1104,6 +1137,29 @@ pub fn spell_numbers(tuning: &Tuning, spell: Spell) -> Vec<String> {
                 format!("WAITS {} FASTER", percent(1.0 / every)),
             ]
         }
+        Spell::Gust => {
+            let gust = &spells.gust;
+            vec![
+                damage(gust.damage),
+                wait,
+                reach(gust.range),
+                format!("A SLAM HURTS {}", gust.slam),
+                format!("AND STUNS {}", seconds(tuning.zombie.slam.stun)),
+                "BOSSES ARE NOT THROWN".to_string(),
+            ]
+        }
+        Spell::Tornado => {
+            let tornado = &spells.tornado;
+            vec![
+                damage(tornado.damage),
+                wait,
+                reach(tornado.reach),
+                range(tornado.range),
+                format!("LASTS {}", seconds(tornado.steps)),
+                format!("HURTS {} EVERY {}", tornado.tick, seconds(tornado.every)),
+                format!("A SLAM HURTS {}", tornado.slam),
+            ]
+        }
         Spell::Breath => {
             let breath = &spells.breath;
             vec![
@@ -1180,12 +1236,20 @@ pub fn upgrade_rank(tuning: &Tuning, upgrade: Upgrade) -> String {
         Upgrade::Power => format!("+{} DAMAGE A RANK", percent(each)),
         Upgrade::QuickHands => format!("-{} WAIT A RANK", percent(each)),
         Upgrade::Reach => format!("+{} REACH A RANK", percent(each)),
-        Upgrade::Twin => format!("+{} AT ONCE A RANK", whole(each)),
+        Upgrade::Twin => format!(
+            "+{}, EACH {} WEAKER",
+            whole(each),
+            percent(tuning.spells.twin_less)
+        ),
         Upgrade::Pierce => format!("THROUGH +{} A RANK", whole(each)),
         Upgrade::Burning => format!("BURNS +{} A RANK", seconds(whole(each))),
         Upgrade::DeepChill => format!("SLOWS {} MORE A RANK", percent(each)),
         Upgrade::Arc => format!("JUMPS TO +{} A RANK", whole(each)),
-        Upgrade::Force => format!("+{} THROW A RANK", percent(each)),
+        Upgrade::Force => format!(
+            "+{} THROW, SLAMS FOR {}",
+            percent(each),
+            tuning.zombie.slam.force
+        ),
         Upgrade::Burst => format!("{} OF DAMAGE A RANK", percent(each)),
         Upgrade::Rime => {
             let steps = tuning.spells.frost.rime_steps as f32 * each;
@@ -1193,6 +1257,7 @@ pub fn upgrade_rank(tuning: &Tuning, upgrade: Upgrade) -> String {
         }
         Upgrade::Pull => format!("PULLS {} FARTHER A RANK", percent(each)),
         Upgrade::Tremor => format!("STUNS {} LONGER A RANK", percent(each)),
+        Upgrade::Slam => format!("+{} THROW AND SLAM", percent(each)),
     }
 }
 

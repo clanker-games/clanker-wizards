@@ -3,6 +3,17 @@
 ## Status
 
 - Built, not yet played in a window (2026-12-21, asked by the owner: "can
+  you do a pass on all spells?", and for wind in place of poison): a sixth
+  glow, wind, with gust and tornado, the slam of what wind throws, the
+  upgrade Slam, and Force's throws slamming too. `docs/design.md` "The wind"
+  has it; `tests/wind.rs`. Every spell's numbers were gone over by bots with
+  random kits (`docs/playtests/2026-12-21-spells.txt`): from the best spell
+  to the worst was 1.41 waves of a run, and is 1.01. Two faults found on the
+  way and mended: a burn lit again before its first tick never hurt, and the
+  codex's stage cast nothing in play from 2026-12-19. Open: every number, till
+  people have played them; an ultimate of wind; and whether the fired spells,
+  still the best for a bot, are as far ahead for a person.
+- Built, not yet played in a window (2026-12-21, asked by the owner: "can
   you do a pass on the mapse? this could be layout, "tiles", ect"): oaks,
   hay, market stalls, crates and barrels as solid props on eight of the
   eleven maps, small things on the ground, new stone for the farm's wall,

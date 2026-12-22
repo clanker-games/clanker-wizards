@@ -64,7 +64,7 @@ fn a_bloater_down_bursts_in_gas_that_hurts_who_stands_in_it() {
     let index = put(&mut world, Kind::Bloater, vec2(6.0, 0.0));
     world.zombies[index].health = 1;
     world.zombies[index].burn = 31;
-    let events = run(&mut world, 3, inputs(1, Input::NONE));
+    let events = run(&mut world, 31, inputs(1, Input::NONE));
     assert!(events.contains(&Event::Popped), "{events:?}");
     assert_eq!(world.gases.len(), 1);
     // Standing in it, a hurt every so many steps for as long as it lasts.

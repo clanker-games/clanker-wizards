@@ -2017,6 +2017,90 @@ preset = "whoosh"
 pitch = 1.3
 level = 0.5
 
+# The wind spells (2026-12-21): air and what it carries, no flame and no
+# glass. A gust is a hard short push of air with leaves in it.
+[gust]
+energy = -26.0
+seed = 81
+vary = 1.0
+
+[[gust.layer]]              # the push
+kind = "noise"
+filter = "band"
+hz = [420, 950]
+sweep = 0.12
+q = 0.8
+rise = 0.05
+decay = 0.12
+seconds = 0.6
+
+[[gust.layer]]              # the weight of it
+kind = "thump"
+hz = [130, 70]
+decay = 0.05
+seconds = 0.3
+level = 0.08
+
+# A tornado thrown: a knot of air let go, rising.
+[tornado_throw]
+energy = -27.0
+seed = 82
+vary = 1.0
+
+[[tornado_throw.layer]]
+kind = "noise"
+filter = "band"
+hz = [300, 1100]
+sweep = 0.3
+glide = "line"
+q = 1.4
+rise = 0.14
+decay = 0.08
+seconds = 0.6
+
+# It touches down: a roar that swells and turns, and dies as it goes.
+[tornado]
+energy = -23.5
+seed = 83
+vary = 1.0
+
+[[tornado.layer]]           # the roar
+kind = "noise"
+filter = "low"
+hz = [500, 240]
+sweep = 2.0
+glide = "line"
+rise = 0.25
+decay = 0.9
+seconds = 2.8
+
+[[tornado.layer]]           # the howl in it
+kind = "noise"
+filter = "band"
+hz = [520, 880]
+sweep = 1.6
+glide = "line"
+q = 5.0
+rise = 0.4
+decay = 0.6
+seconds = 2.6
+level = 0.6
+
+# What wind threw slams into a wall or another: a body, and bones in it.
+[slammed]
+energy = -26.0
+seed = 84
+vary = 1.0
+
+[[slammed.layer]]
+preset = "thud"
+level = 0.8
+
+[[slammed.layer]]
+preset = "crack"
+pitch = 0.8
+level = 0.12
+
 # Chapter II's bosses (2026-12-19). The Mad Regent rises: a herald's horn,
 # low and cracked, and a gong of gold over it.
 [regent_rose]

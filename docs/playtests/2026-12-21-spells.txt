@@ -1,0 +1,64 @@
+What each spell is worth, by bots, 2026-12-21, from 739474a (v0.11).
+
+How: `what_each_spell_is_worth` in tests/balance.rs, 260 seeds each of one and
+two bots through Chapter I to the first fall or the dawn (520 runs), every bot
+with a kit drawn at random and random picks. `python scripts/worth.py FILE`
+fits the waves a run reached to what its bots held. A number is the waves a
+spell adds against the average one, or a rank of an upgrade adds; its error is
+about 0.15 for a spell, 0.1 for an ultimate and 0.1 to 0.3 for an upgrade. A
+bot aims perfectly and keeps its distance, so it flatters what is fired and
+undersells what is cast close (breath, blink, spikes, holy ground) and what
+helps others (haste, ward). It is a yardstick for tunings, not a player.
+
+1. Before (v0.11's numbers) and after (this pass, the third round):
+                 before    after
+   Spark           +0.70    +0.59
+   Firebolt        +0.78    +0.44
+   Lance           +0.70    +0.40
+   Pot             +0.28    +0.30
+   Tornado           new    +0.14
+   Thunder         +0.04    +0.06
+   Frost           +0.30    +0.03
+   Haste           -0.26    +0.00
+   Ward            -0.02    -0.03
+   Gust              new    -0.07
+   Nova            -0.51    -0.22
+   Chains          -0.63    -0.25
+   Spikes          -0.51    -0.30
+   Breath          -0.45    -0.32
+   Blink           -0.46    -0.35
+   Holy            +0.03    -0.42
+   Tempest         +0.44    +0.41
+   Blizzard        -0.05    +0.17
+   Rift            -0.01    -0.11
+   Quake           -0.14    -0.22
+   Meteor          -0.25    -0.25
+   Rime            -0.38    +0.37
+   Reach           -0.08    +0.14
+   Burning         -0.06    +0.13
+   Power           +0.05    +0.10
+   QuickHands      +0.00    +0.10
+   Twin            +0.15    +0.09
+   DeepChill       -0.21    +0.02
+   Burst           +0.18    -0.03
+   Pierce          +0.06    -0.08
+   Tremor          +0.18    -0.08
+   Arc             -0.24    -0.16
+   Pull            +0.40    -0.17
+   Slam              new    -0.19
+   Force           -0.06    -0.22
+
+   Waves on average: 12.40 before, 12.59 after, so the game is about as hard.
+   Best spell to worst: 1.41 before, 1.01 after.
+
+2. Found on the way:
+   - A burn counted its ticks by the steps it had left, so one lit again by
+     each hit never came to a tick. It counts by the game's step now.
+   - The codex's stage was made with the card of the campaigns up, under which
+     nobody casts, so from 2026-12-19 it showed no spell in play.
+
+3. Left as they are: the fired spells are still the best, and holy ground, blink
+   and breath the worst. The last rounds moved holy ground by more than its
+   changes could (-0.31, 0.00, -0.42), so what is left is near the error of the
+   measure, and people should say the rest. Tempest is still the best
+   ultimate, on a wait ten seconds longer than it had, and meteor the worst.

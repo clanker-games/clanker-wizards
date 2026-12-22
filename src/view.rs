@@ -74,6 +74,14 @@ pub const EARTH: [Color; 4] = [
     Color::hex(0xfbe6b8),
 ];
 
+/// Wind's: a pale silver with no hue of its own, apart from frost's blues.
+pub const WIND: [Color; 4] = [
+    Color::hex(0x48566a),
+    Color::hex(0x92a6b4),
+    Color::hex(0xd6e2e6),
+    Color::hex(0xffffff),
+];
+
 pub const TORCH_LIGHT: Color = Color::hex(0xff9a3c);
 pub const BRAZIER_LIGHT: Color = Color::hex(0xff7a30);
 /// A candle behind a window: its light on the street, and its glass.
@@ -503,7 +511,8 @@ pub fn scene(world: &World, camera: Vec2, d: &mut DrawList) {
                 };
                 let sprite = sprite_of(zombie);
                 let at = zombie_drawn_at(zombie, lunge)
-                    - vec2(0.0, zombie.hop.map_or(0.0, |hop| hop.lift().round()));
+                    - vec2(0.0, zombie.hop.map_or(0.0, |hop| hop.lift().round()))
+                    - vec2(0.0, crate::zombies::caught_lift(zombie, tick));
                 // A bog dead rising is ripples in the water, then itself.
                 let rise = world.tuning.zombie.witchcraft.rise;
                 if zombie.rise > 0 {

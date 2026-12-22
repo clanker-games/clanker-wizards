@@ -145,6 +145,10 @@ pub struct WizardTuning {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpellsTuning {
+    /// The share less each of what is cast at once hurts a rank of Twin. None
+    /// in a tuning from before it.
+    #[serde(default)]
+    pub twin_less: f32,
     /// The steepest a bolt may meet a wall and slide along it rather than
     /// burst, in pixels into the wall a pixel along its face: a bolt fired
     /// down a lane goes down it. 0, no sliding, in a replay made before it.
@@ -189,6 +193,11 @@ pub struct SpellsTuning {
     pub chains: ChainsTuning,
     #[serde(default)]
     pub haste: HasteTuning,
+    /// The wind spells (2026-12-21). None in a tuning from before them.
+    #[serde(default)]
+    pub gust: GustTuning,
+    #[serde(default)]
+    pub tornado: TornadoTuning,
 }
 
 /// Chains: lobbed no farther than `range`, flying `flight` steps, it hurts
@@ -217,6 +226,41 @@ pub struct HasteTuning {
     pub steps: u32,
     pub speed: f32,
     pub every: u32,
+    pub wait: u32,
+}
+
+/// Gust: all in a cone `range` long and `spread` radians either side of the
+/// aim, with no wall between, is hurt a little and thrown back at `push`, and
+/// hurt by `slam` where it slams into a wall or another (`[zombie.slam]`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GustTuning {
+    pub damage: u32,
+    pub range: f32,
+    pub spread: f32,
+    pub push: f32,
+    pub slam: u32,
+    pub wait: u32,
+}
+
+/// Tornado: thrown no farther than `range`, it wanders on at `drift` pixels a
+/// second for `steps`, spinning what comes within `reach` at `spin` and
+/// hurting it by `tick` every `every` steps; then it flings all it holds out
+/// at `push`, to be hurt by `slam` where they slam.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TornadoTuning {
+    pub damage: u32,
+    pub reach: f32,
+    pub range: f32,
+    pub flight: u32,
+    pub steps: u32,
+    pub drift: f32,
+    pub spin: f32,
+    pub tick: u32,
+    pub every: u32,
+    pub push: f32,
+    pub slam: u32,
     pub wait: u32,
 }
 
@@ -508,6 +552,9 @@ pub struct ZombieTuning {
     /// What a burn does: its damage, every so many steps.
     pub burn_damage: u32,
     pub burn_every: u32,
+    /// A slam of what wind threw. None in a tuning from before the wind.
+    #[serde(default)]
+    pub slam: zombies::SlamTuning,
     /// A walker's lunge. A tuning from before it has none: no walker
     /// lunges.
     #[serde(default)]
@@ -784,6 +831,10 @@ pub enum Event {
         by: u32,
     },
     /// A thunderhead of seat `by`'s struck.
+    /// What seat `by`'s wind threw slammed into a wall or another zombie.
+    Slam {
+        by: u32,
+    },
     Strike {
         by: u32,
     },
@@ -1297,6 +1348,7 @@ impl Game for World {
                 Spell::Pot => "pot_burst",
                 Spell::Thunder => "thunder_burst",
                 Spell::Chains => "chains_burst",
+                Spell::Tornado => "tornado",
                 _ => "frost_burst",
             }),
             Event::ZombieDown { by, .. } if by == seat => Some("zombie_down"),
@@ -1314,6 +1366,7 @@ impl Game for World {
             Event::Swapped { by, .. } if by == seat => Some("picked"),
             Event::Clink { by } if by == seat => Some("clink"),
             Event::Strike { by } if by == seat => Some("strike"),
+            Event::Slam { by } if by == seat => Some("slammed"),
             Event::Warded { on, by } if on == seat || by == seat => Some("ward_break"),
             Event::Spat => Some("spit"),
             Event::WayOpen { .. } => Some("way_open"),

@@ -71,12 +71,16 @@ graze = 0.25
 # air above a wall's top edge and flew through the foot of a wall's art.
 wall_height = 9.0
 
+# Twin: how much less each bolt or orb hurts a rank, as a share, so its first
+# rank is not a whole spell more where Power's is a quarter (2026-12-21).
+twin_less = 0.2
+
 [spells.firebolt]
 # Damage is in the points of a zombie's health.
 damage = 20
 speed = 180.0
 # Steps between two casts, and steps a bolt flies.
-wait = 18
+wait = 20
 life = 60
 # The angle between two bolts of Twin's fan, in radians.
 fan = 0.14
@@ -99,10 +103,10 @@ rime_steps = 150
 rime_every = 6
 
 [spells.nova]
-damage = 30
+damage = 36
 reach = 30.0
 push = 140.0
-wait = 240
+wait = 190
 # Pull's draw, in pixels a second toward the middle, and the steps it pulls
 # before the throw.
 pull = 120.0
@@ -115,9 +119,9 @@ pull_guard = 30
 # Chain spark: fired, storm. It jumps from what it strikes to the nearest
 # zombie it has not struck, within `jump_reach`.
 [spells.spark]
-damage = 15
+damage = 12
 speed = 220.0
-wait = 22
+wait = 24
 life = 40
 fan = 0.14
 jumps = 2
@@ -127,7 +131,7 @@ jump_reach = 48.0
 [spells.lance]
 damage = 25
 speed = 260.0
-wait = 42
+wait = 44
 life = 50
 fan = 0.1
 pierce = 3
@@ -150,9 +154,9 @@ patch_every = 20
 # Holy ground: a blast, arcane. A ring on the ground about the wizard that
 # hurts and pushes out what stands in it.
 [spells.holy]
-damage = 8
+damage = 10
 reach = 34.0
-wait = 420
+wait = 390
 patch_steps = 300
 patch_every = 30
 push = 40.0
@@ -178,12 +182,12 @@ strikes = 1
 # `guard` steps from the cast, as a dash guards; a burst
 # where it lands hurts and throws back what is near. Force throws harder.
 [spells.blink]
-damage = 12
+damage = 30
 reach = 22.0
 range = 64.0
 push = 110.0
 guard = 30
-wait = 300
+wait = 255
 
 # Ward: a blast, frost. A shield on the wizard and every teammate up within
 # `reach`. It takes the next bite or splash, for as long as `steps`, and
@@ -193,7 +197,7 @@ wait = 300
 reach = 48.0
 hits = 1
 steps = 600
-damage = 12
+damage = 20
 burst_reach = 24.0
 slow_steps = 90
 slow = 0.5
@@ -208,14 +212,14 @@ wait = 480
 # below, so a knight's shield does not turn them. Reach makes the line
 # longer; Tremor stuns longer.
 [spells.spikes]
-damage = 25
+damage = 35
 length = 64.0
 width = 8.0
 rise = 12
 life = 48
 stun = 75
 big = 0.5
-wait = 150
+wait = 135
 
 # Fire breath: a sweep, fire. While its button is held, a puff every `every`
 # steps hurts and sets burning each zombie in a cone `range` long and
@@ -224,26 +228,26 @@ wait = 150
 # `wait`. A knight's shield turns it, but not the burn after. Reach makes the
 # cone longer.
 [spells.breath]
-damage = 4
-range = 40.0
+damage = 5
+range = 50.0
 spread = 0.45
 every = 6
 burn = 45
 steps = 120
-wait = 90
+wait = 75
 
 # Chains: lobbed, earth (2026-12-16). Where it lands chains rise in a
 # circle of `reach` for `hold` steps, and every zombie in it is held where it
 # stands, seen to every `every` steps: it may still bite and spit, but not
 # walk or lunge. No boss is held. Tremor holds longer, Reach widens it.
 [spells.chains]
-damage = 8
+damage = 15
 reach = 26.0
 range = 110.0
 flight = 32
 hold = 240
 every = 6
-wait = 480
+wait = 390
 
 # Haste: a blast, storm (2026-12-16). The wizard and every teammate up within
 # `reach` are quickened for `steps`: they walk `speed` faster, and their
@@ -253,7 +257,40 @@ reach = 56.0
 steps = 300
 speed = 0.4
 every = 2
-wait = 900
+wait = 750
+
+# The wind spells (2026-12-21). What they throw is hurt by `slam`, under any
+# armor, where it slams into a wall, a fence or another zombie at speed, and
+# so is that zombie (`[zombie.slam]`). No boss is thrown, but one can be
+# slammed into.
+#
+# Gust: a sweep. All in a cone `range` long and `spread` radians either side
+# of the aim is thrown back at `push` pixels a second.
+[spells.gust]
+damage = 18
+range = 56.0
+spread = 0.65
+push = 320.0
+slam = 40
+wait = 90
+
+# Tornado: lobbed. It wanders on at `drift` pixels a second the way it was
+# thrown, till a wall stops it, for `steps`; what comes within `reach` is
+# lifted, spun at `spin` and hurt by `tick` every `every` steps, and neither
+# walks nor bites. At its end it flings them out at `push`.
+[spells.tornado]
+damage = 5
+reach = 22.0
+range = 110.0
+flight = 30
+steps = 200
+drift = 26.0
+spin = 110.0
+tick = 5
+every = 20
+push = 240.0
+slam = 25
+wait = 420
 
 # The ultimates (design.md, "The ultimates"): a seat's fourth spell, chosen
 # when the farm is held, cast by X or the middle mouse button, each on a long
@@ -263,8 +300,8 @@ wait = 900
 # round where it lands from above, throws them out, sets them burning and
 # leaves the ground burning.
 [spells.meteor]
-damage = 160
-reach = 40.0
+damage = 200
+reach = 46.0
 range = 220.0
 flight = 54
 burn = 180
@@ -273,7 +310,7 @@ patch_reach = 30.0
 patch_steps = 360
 patch_damage = 10
 patch_every = 30
-wait = 2700
+wait = 2400
 
 # The blizzard: all round the wizard frozen for three seconds (brutes and
 # knights half, the lich not) and hurt, and snow left for five that slows.
@@ -295,7 +332,7 @@ reach = 60.0
 steps = 180
 every = 8
 damage = 55
-wait = 2100
+wait = 2700
 
 # The rift: a tear on the pointer that drags in every zombie near for a
 # second and a half, hurting them, then blows them out.
@@ -335,6 +372,17 @@ burn_every = 30
 # The share of a spell's hurt a grave knight's shield lets through, a hit on
 # its front (its front as `[zombie.armor] front` says).
 shield_share = 0.05
+
+# A slam: what wind threw (gust, tornado) into a wall or another zombie at
+# `speed` pixels a second or more is stunned for `stun` steps, a brute or a
+# knight for `big` of them, and the other is thrown on with `pass` of the speed.
+# What a spell with ranks of Force throws slams too, hurt by `force` a rank.
+[zombie.slam]
+speed = 60.0
+stun = 30
+big = 0.5
+pass = 0.6
+force = 12
 
 # A walker's lunge. One with a wizard who is up within `reach` pixels (and
 # farther than its bite), no wall between, crouches for `windup` steps,
@@ -955,6 +1003,12 @@ weight = 2
 
 # Each rank: an earth spell stuns for a share longer.
 [upgrades.tremor]
+each = 0.3
+most = 3
+weight = 2
+
+# Each rank: a wind spell throws harder, and a slam hurts more, by this share.
+[upgrades.slam]
 each = 0.3
 most = 3
 weight = 2

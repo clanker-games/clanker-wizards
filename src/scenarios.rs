@@ -20,6 +20,7 @@ pub const STARTS: &[&str] = &[
     "keep",
     "last_spells",
     "sweeps",
+    "winds",
     "ultimate_card",
     "meteor",
     "blizzard",
@@ -188,6 +189,17 @@ pub fn build(world: &mut World, name: &str) {
             world.seats[0].slots = [
                 crate::Slot::of(crate::Spell::Spikes),
                 crate::Slot::of(crate::Spell::Breath),
+                crate::Slot::of(crate::Spell::Nova),
+                crate::Slot::START[3],
+            ];
+        }
+        // The keep's crowd, with seat 0 holding the gust, the tornado and the
+        // nova: for screenshots of the wind spells.
+        "winds" => {
+            build(world, "keep");
+            world.seats[0].slots = [
+                crate::Slot::of(crate::Spell::Gust),
+                crate::Slot::of(crate::Spell::Tornado),
                 crate::Slot::of(crate::Spell::Nova),
                 crate::Slot::START[3],
             ];

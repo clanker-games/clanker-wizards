@@ -165,6 +165,25 @@ it, and Reach makes it longer. Two spells of it:
 - The bots hold as many waves with either in the third slot as with the
   nova or holy ground (playtest step 24).
 
+### The wind
+
+Asked by the owner 2026-12-21, in place of poison: "push away that does damage
+if it collides with a wall or something. or a tornado that grabs and damages".
+Wind is a sixth glow, near white, with two spells:
+
+| Spell | Shape | Glow | What it does |
+|---|---|---|---|
+| Gust | sweep | wind | a cone toward the pointer that hurts a little and throws back all in it |
+| Tornado | lobbed | wind | wanders on the way it was thrown for a little over three seconds, till a wall stops it; catches what it meets, spins it round, hurts it, and flings all of it out as it ends |
+
+- **A slam**: one of the dead that wind threw into a wall or another zombie
+  while still fast is hurt and stunned, and the one it struck is hurt, stunned
+  and thrown on. So where the wizard stands matters: a gust toward a wall or
+  into a crowd is worth far more than one over open ground.
+- No boss is thrown or caught, but one may be slammed into. What a tornado
+  holds neither walks nor bites.
+- Its upgrade is Slam. Force gives the arcane spells' throws a slam too.
+
 ### The ultimates
 
 Asked by the owner 2026-12-15, after the sweeps; the four choices are the
@@ -238,12 +257,13 @@ new spell has its upgrades the day it is added:
 | Power | every spell that hurts | a quarter more damage | 4 |
 | Quick hands | every spell | an eighth less wait | 4 |
 | Reach | lobbed, blast and sweep | a bigger burst, a longer sweep | 3 |
-| Twin | fired and lobbed | one more bolt in a narrow fan, or one more orb beside the first | 2 |
+| Twin | fired and lobbed | one more bolt in a narrow fan, or one more orb beside the first, each a fifth weaker (from 2026-12-21) | 2 |
 | Pierce | fired | goes through one more zombie | 3 |
 | Burning | fire | what it hurts burns for three seconds more | 3 |
 | Deep chill | frost | its slow is longer and slower | 3 |
 | Arc | storm | jumps to one more zombie | 3 |
-| Force | arcane | throws back harder and farther | 3 |
+| Force | arcane | throws back harder and farther, and from 2026-12-21 what it throws slams (`[zombie.slam] force`) | 3 |
+| Slam (built 2026-12-21) | wind | throws and slams three tenths harder | 3 |
 | Tremor (built 2026-12-15) | earth | stuns three tenths longer | 3 |
 
 And the boons, which are the wizard's and in no slot:
@@ -378,8 +398,8 @@ things up, and built that day: `src/codex.rs`.
   nothing. A hit on that wizard shuts it, so nobody reads through a bite. One
   who watches a wave they came late to may read while they wait.
 - Four pages, a list on the left and what the chosen row says on the right:
-  the ten spells (a stage where it is cast, then what it does, its numbers
-  and the upgrades that fit), the twelve upgrades (what a rank adds, the most ranks, what it fits,
+  every spell (a stage where it is cast, then what it does, its numbers
+  and the upgrades that fit), every upgrade (what a rank adds, the most ranks, what it fits,
   and the ranks of it in each of the seat's slots), the three boons, and the
   undead, the lich among them (health in the wave it first comes in, speed
   beside a wizard's, the wave it comes from, and what is its own).
@@ -1117,8 +1137,9 @@ pinned at 56a0c10) and the owner said the game could take them:
 | Does the codex show the undead not met yet, the lich too | yes, all of them, from wave 1 |
 | Is there a tree of skills beside the picks | no; see "The codex" for why not yet |
 | How much of a wave comes with the lich | a push of a fifth as it rises (`[zombie.cast] wave_share` 0.2), then a surge of 12% of a wave every ten seconds, never more than 35% on the map (`[waves.surge]`), till it falls (2026-12-16, asked by the owner after losing to it twice) |
-| Is Twin too strong beside Power | as dealt (weight 2, a whole spell more a rank); bots find it the best pick (playtest step 23) |
-| Are holy ground and the thunderhead even with the rest | as built; bots find holy ground the strongest and the thunderhead the weakest (playtest step 22) |
+| Is Twin too strong beside Power | from 2026-12-21 each bolt or orb is a fifth weaker a rank; bots with random kits find the two even |
+| Are the spells even with each other | nearer from 2026-12-21, by bots with random kits (`docs/playtests/2026-12-21-spells.txt`): the fired spells are still the best and the close ones the worst, which people may play better than bots |
+| Should wind have an ultimate, and is a slam worth aiming for | none yet; the agent's numbers, not played by people |
 | Do two wizards get help in the keep and the crypt | no; bots fall there, much of it to bile (playtest step 21) |
 | Should the ultimates be upgraded, or swapped later in a run | upgraded once: a mastery of two when the butcher falls (2026-12-16); never swapped |
 | Chapter II's bosses: the Mad Regent in the palace, the Jailer in the dungeon, one on the square at all | the Regent and the Jailer built as proposed (2026-12-19, asked by the owner), with a time on the Regent's throne the agent added; a plain last wave on the square, open ("Chapter II") |

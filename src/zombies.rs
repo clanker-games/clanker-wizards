@@ -4,6 +4,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::spells::{Blast, BlastKind, SLAM_SPARKS};
 use crate::{Event, World};
 use engine::trig;
 
@@ -340,6 +341,28 @@ pub enum Lunge {
     Rest,
 }
 
+/// What wind threw a zombie with: the hurt a slam does, to it and to what it
+/// slams into, and whose wind it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Thrown {
+    pub damage: u32,
+    pub by: u32,
+}
+
+/// A slam, `[zombie.slam]`: a zombie that wind threw into a wall or another
+/// zombie at `speed` pixels a second or more is hurt and stunned for `stun`
+/// steps, `big` of them for the big, and the other is thrown on with `pass`
+/// of its speed. What a spell with Force throws slams too, for `force` a rank.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlamTuning {
+    pub speed: f32,
+    pub stun: u32,
+    pub big: f32,
+    pub pass: f32,
+    pub force: u32,
+}
+
 /// A kind's numbers, besides the walker's own in `[zombie]`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -466,6 +489,13 @@ pub struct Zombie {
     /// Steps left of a burn, and the seat whose fire it is.
     pub burn: u32,
     pub burn_by: u32,
+    /// Thrown by wind: what a slam does while it flies fast enough.
+    #[serde(default)]
+    pub thrown: Option<Thrown>,
+    /// Steps left in a tornado, which sees to it again each step: it neither
+    /// walks nor bites.
+    #[serde(default)]
+    pub caught: u32,
     /// Steps left of the flash of a hit.
     pub flash: u32,
     /// The seat that last hurt it.
@@ -632,6 +662,8 @@ impl Zombie {
             slow_share: 1.0,
             burn: 0,
             burn_by: 0,
+            thrown: None,
+            caught: 0,
             flash: 0,
             last_by: 0,
             walk: 0,
@@ -859,6 +891,123 @@ pub fn burn(world: &mut World, index: usize, steps: u32, by: u32) {
     }
 }
 
+/// Wind of seat `by` throws zombie `index` at `knock`, to be hurt by `damage`
+/// where it slams. No boss nor totem is thrown.
+pub fn throw(world: &mut World, index: usize, knock: Vec2, damage: u32, by: u32) {
+    let zombie = &mut world.zombies[index];
+    if zombie.kind.planted() {
+        return;
+    }
+    zombie.knock = knock;
+    zombie.caught = 0;
+    zombie.thrown = Some(Thrown { damage, by });
+}
+
+/// A tornado has zombie `index` this step and moves it at `vel`; a lunge it
+/// was at is broken off. No boss nor totem is caught.
+pub fn catch(world: &mut World, index: usize, vel: Vec2, facing_left: bool) {
+    let zombie = &mut world.zombies[index];
+    if zombie.kind.planted() {
+        return;
+    }
+    zombie.knock = vel;
+    zombie.thrown = None;
+    zombie.lunge = 0;
+    zombie.caught = 2;
+    zombie.facing_left = facing_left;
+}
+
+/// How high off the ground a zombie in a tornado is drawn.
+pub fn caught_lift(zombie: &Zombie, tick: u32) -> f32 {
+    if zombie.caught == 0 {
+        return 0.0;
+    }
+    let (sin, _) = trig::sin_cos(tick as f32 * 0.15 + zombie.id as f32 * 1.7);
+    (7.0 + 3.0 * sin).round()
+}
+
+/// The slams of a step, once all have moved: those thrown into a wall, by
+/// their place in `walls`, then each still flying fast that has run into
+/// another it was not thrown along with. A slam hurts under any armor.
+fn slams(world: &mut World, walls: &[usize], events: &mut Vec<Event>) {
+    let tuning = world.tuning.zombie.slam.clone();
+    let mut rung: Vec<u32> = Vec::new();
+    for &index in walls {
+        let Some(thrown) = world.zombies[index].thrown.take() else {
+            continue;
+        };
+        world.zombies[index].knock = Vec2::ZERO;
+        slam(world, index, thrown, &tuning);
+        rung.push(thrown.by);
+    }
+    let flying: Vec<usize> = (0..world.zombies.len())
+        .filter(|&index| world.zombies[index].thrown.is_some())
+        .collect();
+    if !flying.is_empty() {
+        let centers: Vec<Vec2> = world.zombies.iter().map(|z| z.body.center()).collect();
+        let grid = Grid::new(world.bounds(), &centers);
+        for index in flying {
+            let zombie = &world.zombies[index];
+            let Some(thrown) = zombie.thrown else {
+                continue;
+            };
+            if zombie.knock.length() < tuning.speed {
+                world.zombies[index].thrown = None;
+                continue;
+            }
+            let mut met: Option<(f32, usize)> = None;
+            grid.near(centers[index], |other| {
+                let there = &world.zombies[other];
+                let to = centers[other] - centers[index];
+                let gap = to.length();
+                let near = (zombie.kind.width() + there.kind.width()) as f32 / 2.0 + 1.0;
+                if other != index
+                    && there.health > 0
+                    && gap <= near
+                    && to.dot(zombie.knock) > 0.0
+                    && (zombie.knock - there.knock).length() >= tuning.speed
+                    && crate::heights::level_with(&world.map, zombie.feet(), there.feet())
+                    && met.is_none_or(|(best, _)| gap < best)
+                {
+                    met = Some((gap, other));
+                }
+            });
+            let Some((_, other)) = met else {
+                continue;
+            };
+            let knock = world.zombies[index].knock;
+            world.zombies[index].thrown = None;
+            world.zombies[index].knock = knock * (1.0 - tuning.pass);
+            if !world.zombies[other].kind.planted() {
+                world.zombies[other].knock += knock * tuning.pass;
+            }
+            slam(world, index, thrown, &tuning);
+            slam(world, other, thrown, &tuning);
+            rung.push(thrown.by);
+        }
+    }
+    rung.sort_unstable();
+    rung.dedup();
+    events.extend(rung.into_iter().map(|by| Event::Slam { by }));
+}
+
+/// The blasts in the world past which a slam shows no more of its own.
+const SLAMS_SHOWN: usize = 48;
+
+/// Zombie `index` is hurt and stunned by a slam.
+fn slam(world: &mut World, index: usize, thrown: Thrown, tuning: &SlamTuning) {
+    let at = world.zombies[index].body.center();
+    let (tick, id) = (world.tick, world.zombies[index].id);
+    stun(world, index, tuning.stun, tuning.big);
+    hurt(world, index, thrown.damage, thrown.by);
+    // A slam past the most is felt and not shown: a crowd thrown together
+    // slams by the dozen, and what is shown is saved with the world.
+    if world.blasts.len() < SLAMS_SHOWN {
+        world.bursts.push(Burst::new(SLAM_SPARKS, at, tick, id));
+        world.blasts.push(Blast::at(BlastKind::Wind, at, 7.0));
+    }
+}
+
 /// The crowd sorted into the cells of a grid over the map, as it was when the
 /// grid was made: what is near a point without a look at every zombie.
 pub struct Grid {
@@ -967,6 +1116,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
         zombie.flash = zombie.flash.saturating_sub(1);
         zombie.stun = zombie.stun.saturating_sub(1);
         zombie.held = zombie.held.saturating_sub(1);
+        zombie.caught = zombie.caught.saturating_sub(1);
         zombie.land = zombie.land.saturating_sub(1);
         zombie.frozen = zombie.frozen.saturating_sub(1).min(zombie.stun);
     }
@@ -982,7 +1132,10 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     }
     events.extend(rung.into_iter().map(|by| Event::Clink { by }));
 
-    // Burns hurt every so many steps while they last.
+    // Burns hurt every so many steps while they last, by the world's clock
+    // and the zombie's number, never by the steps left: those are set again
+    // by each hit, so what was hit often enough was never hurt by its burn at
+    // all (till 2026-12-21).
     let (damage, every) = (
         world.tuning.zombie.burn_damage,
         world.tuning.zombie.burn_every.max(1),
@@ -993,7 +1146,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
             continue;
         }
         zombie.burn -= 1;
-        if zombie.burn.is_multiple_of(every) {
+        if tick.wrapping_add(zombie.id).is_multiple_of(every) {
             let by = zombie.burn_by;
             hurt(world, index, damage, by);
         }
@@ -1006,7 +1159,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
     crate::regent::step(world, events);
     crate::jailer::step(world, events);
     crate::rider::step(world, events);
-    walk(world);
+    walk(world, events);
     spit(world, events);
     fly_bile(world, events);
     crate::undead::step(world, events);
@@ -1018,7 +1171,7 @@ pub fn step(world: &mut World, events: &mut Vec<Event>) {
 /// apart from the crowd, and moves; every want is worked out from where the
 /// crowd stood before any of it moved, so the order of the list decides
 /// nothing.
-fn walk(world: &mut World) {
+fn walk(world: &mut World, events: &mut Vec<Event>) {
     let goals: Vec<(Cell, Vec2)> = world
         .up()
         .filter_map(|(_, wizard)| {
@@ -1193,12 +1346,16 @@ fn walk(world: &mut World) {
     let chapters = &world.tuning.chapters;
     let climb = &tuning.climb;
     let (bursts, tick) = (&mut world.bursts, world.tick);
+    // Those wind threw into a wall this step.
+    let slam_speed = tuning.slam.speed;
+    let mut walls: Vec<usize> = Vec::new();
     for (index, (zombie, want)) in world.zombies.iter_mut().zip(wants).enumerate() {
         // Over an edge it goes straight to where it lands, and stands there.
         if let Some(mut hop) = zombie.hop {
             let landed = hop.advance(&mut zombie.body);
             zombie.vel = Vec2::ZERO;
             zombie.knock = Vec2::ZERO;
+            zombie.thrown = None;
             zombie.walk = zombie.walk.saturating_add(1);
             zombie.hop = (!landed).then_some(hop);
             if landed && !hop.up {
@@ -1228,7 +1385,7 @@ fn walk(world: &mut World) {
         }
         // A stunned zombie stands where it is, and so does one in chains,
         // and one that has just landed.
-        if zombie.stun > 0 || zombie.held > 0 || zombie.land > 0 {
+        if zombie.stun > 0 || zombie.held > 0 || zombie.land > 0 || zombie.caught > 0 {
             zombie.vel = Vec2::ZERO;
         }
         // At an edge its way goes over, it goes: down in an arc, or a ghoul
@@ -1236,6 +1393,7 @@ fn walk(world: &mut World) {
         if let Some((top, foot)) = hops[index]
             && zombie.stun == 0
             && zombie.held == 0
+            && zombie.caught == 0
             && zombie.land == 0
             && zombie.lunge == 0
             && zombie.rise == 0
@@ -1261,7 +1419,7 @@ fn walk(world: &mut World) {
         } else {
             wade_share(map, zombie.feet(), chapters)
         };
-        let moved = zombie.vel * slowed + zombie.knock;
+        let (moved, flew) = (zombie.vel * slowed + zombie.knock, zombie.knock);
         zombie.knock *= KNOCK_KEEP;
         if zombie.knock.length() < 1.0 {
             zombie.knock = Vec2::ZERO;
@@ -1269,7 +1427,13 @@ fn walk(world: &mut World) {
         if zombie.kind == Kind::Wraith {
             crate::undead::drift(&mut zombie.body, moved * DT);
         } else {
-            map.move_body(&mut zombie.body, moved * DT);
+            let met = map.move_body(&mut zombie.body, moved * DT);
+            if zombie.thrown.is_some()
+                && (met.hit_x.is_some() && flew.x.abs() >= slam_speed
+                    || met.hit_y.is_some() && flew.y.abs() >= slam_speed)
+            {
+                walls.push(index);
+            }
         }
         // Off the map is no cell of the field: a spell that throws one out
         // through a gate would leave it standing there, and the wave unheld.
@@ -1283,6 +1447,7 @@ fn walk(world: &mut World) {
             zombie.walk.saturating_add(1)
         };
     }
+    slams(world, &walls, events);
 }
 
 /// Whether `feet` stand in water: the fen's and the fountain's, or the
@@ -1444,7 +1609,8 @@ fn bite(world: &mut World, events: &mut Vec<Event>) {
     let wait = world.tuning.zombie.bite_wait;
     let lunge = world.tuning.zombie.lunge.clone();
     for index in 0..world.zombies.len() {
-        if world.zombies[index].bite > 0 || world.zombies[index].stun > 0 {
+        let zombie = &world.zombies[index];
+        if zombie.bite > 0 || zombie.stun > 0 || zombie.caught > 0 {
             continue;
         }
         // Standing after a lunge, it is open, and bites nothing.

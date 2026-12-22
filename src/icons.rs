@@ -34,6 +34,8 @@ pub fn of_spell(spell: Spell) -> &'static Icon {
         Spell::Breath => &BREATH,
         Spell::Chains => &CHAINS,
         Spell::Haste => &HASTE,
+        Spell::Gust => &GUST,
+        Spell::Tornado => &TORNADO,
         Spell::Meteor => &METEOR,
         Spell::Blizzard => &BLIZZARD,
         Spell::Tempest => &TEMPEST,
@@ -58,6 +60,7 @@ pub fn of_upgrade(upgrade: Upgrade) -> &'static Icon {
         Upgrade::Rime => &RIME,
         Upgrade::Pull => &PULL,
         Upgrade::Tremor => &TREMOR,
+        Upgrade::Slam => &SLAM,
     }
 }
 
@@ -338,6 +341,32 @@ const HASTE: Icon = [
     "2...2.....",
 ];
 
+const GUST: Icon = [
+    ".....222..",
+    "....2...2.",
+    "........3.",
+    "33333333..",
+    "..........",
+    "2222222222",
+    "..........",
+    "1111111...",
+    ".......2..",
+    "....222...",
+];
+
+const TORNADO: Icon = [
+    ".22333322.",
+    "2211111122",
+    ".22222222.",
+    "..333332..",
+    "..21112...",
+    "...3332...",
+    "....212...",
+    "....33....",
+    "...22.....",
+    "..1.2.1...",
+];
+
 const METEOR: Icon = [
     ".......2.1",
     ".....2.21.",
@@ -557,6 +586,19 @@ const PULL: Icon = [
     "..33..33..",
     ".3.3..3.3.",
     "3........3",
+];
+
+const SLAM: Icon = [
+    "........11",
+    "......2.12",
+    ".......211",
+    "1.....3.12",
+    "2233333311",
+    "2233333312",
+    "1.....3.11",
+    ".......212",
+    "......2.11",
+    "........12",
 ];
 
 const TREMOR: Icon = [

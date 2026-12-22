@@ -1108,6 +1108,7 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         Event::WentOn { chapter: 1 },
         Event::Warded { on: 0, by: 1 },
         Event::Strike { by: 0 },
+        Event::Slam { by: 0 },
         Event::Clink { by: 0 },
         Event::Spat,
         Event::Splat,
@@ -1181,6 +1182,9 @@ fn every_sound_an_event_makes_is_in_the_sounds_and_every_sound_is_made() {
         let burst = Event::Burst { by: 1, spell };
         made.push(World::sound_seat(&burst, 0).expect("an ultimate's burst is heard"));
     }
+    // A tornado's roar, where it lands.
+    let burst = Event::Burst { by: 0, spell: Spell::Tornado };
+    made.push(World::sound_seat(&burst, 0).expect("a tornado is heard"));
     made.extend(Spell::ALL.iter().chain(&Spell::ULTIMATES).map(|&spell| {
         World::sound_seat(&Event::Cast { by: 0, spell }, 0).expect("each cast is heard")
     }));

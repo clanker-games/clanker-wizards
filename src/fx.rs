@@ -6,10 +6,10 @@ use engine::prelude::*;
 use engine::trig;
 
 use crate::spells::{
-    BLAST_LIFE, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, STORM_HIGH, Spell, Spikes,
+    BLAST_LIFE, Blast, BlastKind, Bolt, CLOUD_HIGH, Glow, Orb, Patch, STORM_HIGH, Spell, Spikes,
     quake_front,
 };
-use crate::view::{ARCANE, EARTH, FIRE, FROST, INK, STORM};
+use crate::view::{ARCANE, EARTH, FIRE, FROST, INK, STORM, WIND};
 use crate::wizards::HAND;
 use crate::{Kind, World, zombies};
 
@@ -71,6 +71,8 @@ pub fn glow_of(emitter: &Emitter) -> Option<[Color; 4]> {
         Some(STORM)
     } else if emitter.color == EARTH[2] {
         Some(EARTH)
+    } else if emitter.color == WIND[2] {
+        Some(WIND)
     } else {
         None
     }
@@ -84,6 +86,7 @@ pub fn colors_of(spell: Spell) -> [Color; 4] {
         Glow::Storm => STORM,
         Glow::Arcane => ARCANE,
         Glow::Earth => EARTH,
+        Glow::Wind => WIND,
     }
 }
 
@@ -264,6 +267,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
                 (quake_front(patch) + 12.0 * left, EARTH[1])
             }
             Spell::Chains => (patch.reach * 1.3, EARTH[1]),
+            Spell::Tornado => (patch.reach * 1.4, WIND[0]),
             // A pull draws its light in as it goes, to the throw's edge.
             Spell::Nova | Spell::Rift => {
                 let t = patch.age as f32 / patch.life.max(1) as f32;
@@ -372,6 +376,7 @@ pub fn lights(d: &mut DrawList, world: &World) {
             BlastKind::Storm => (STORM[1], 22.0),
             BlastKind::Pot => (FIRE[1], blast.reach * 2.2 + 12.0),
             BlastKind::Blink => (ARCANE[1], 18.0),
+            BlastKind::Wind => (WIND[0], blast.reach + 10.0),
             BlastKind::Slam => continue,
         };
         d.light(blast.pos, reach * left.max(0.25), color)
@@ -402,6 +407,7 @@ pub fn glow(d: &mut DrawList, world: &World) {
             Spell::Rift => rift(d, patch, tick),
             Spell::Quake => quake(d, patch),
             Spell::Chains => chains_circle(d, patch, tick),
+            Spell::Tornado => tornado(d, patch, tick),
             _ => fire_patch(d, patch, tick),
         }
     }
@@ -655,6 +661,10 @@ pub fn glow(d: &mut DrawList, world: &World) {
             chain_orb(d, orb);
             continue;
         }
+        if orb.spell == Spell::Tornado {
+            whirl(d, orb, tick);
+            continue;
+        }
         let at = orb.pos();
         for back in 1..=4u32 {
             if orb.age < back * 2 {
@@ -783,6 +793,30 @@ pub fn glow(d: &mut DrawList, world: &World) {
                 .closed()
                 .blend(Blend::Add)
                 .tag("pot_ring", index as u32);
+            }
+            BlastKind::Wind if blast.to != blast.pos => gust(d, blast, index as u32),
+            BlastKind::Wind => {
+                let eased = 1.0 - (1.0 - t) * (1.0 - t);
+                let reach = blast.reach * (0.3 + 0.7 * eased);
+                d.stroke(
+                    &ring(blast.pos, reach, reach * 0.55, 18),
+                    1.0,
+                    WIND[1].with_alpha(fade / 2),
+                )
+                .closed()
+                .blend(Blend::Add)
+                .tag("wind_ring", index as u32);
+                // A star where it struck, for the first moments: dim enough
+                // that a crowd slammed at once is not one white blot.
+                if blast.age < 5 {
+                    let long = 4.0 - 0.5 * blast.age as f32;
+                    for (x, y) in [(0.7, 0.7), (0.7, -0.7)] {
+                        let arm = vec2(x, y) * long;
+                        d.line(blast.pos - arm, blast.pos + arm, WIND[2].with_alpha(fade / 3 * 2))
+                            .blend(Blend::Add)
+                            .tag("wind_ring", index as u32);
+                    }
+                }
             }
             BlastKind::Slam => {
                 let eased = 1.0 - (1.0 - t) * (1.0 - t);
@@ -1288,6 +1322,139 @@ fn chain_orb(d: &mut DrawList, orb: &Orb) {
     }
     d.circle(at, 2.0, EARTH[1]).tag("orb", orb.id);
     d.circle(at, 1.0, EARTH[3]).blend(Blend::Add).tag("orb", orb.id);
+}
+
+/// The brown of the straw and leaves the wind carries.
+const LITTER: [Color; 2] = [Color::hex(0x7a5a3a), Color::hex(0xb89a62)];
+
+/// A gust: bowed fronts of air that run out over its cone one behind another,
+/// streaks between them, and litter blown along.
+fn gust(d: &mut DrawList, blast: &Blast, index: u32) {
+    let way = blast.to - blast.pos;
+    let range = way.length().max(1.0);
+    let wide: f32 = (blast.reach / range).clamp(0.05, 0.99);
+    let half = trig::atan2(wide, (1.0 - wide * wide).sqrt());
+    let mid = trig::atan2(way.y, way.x);
+    let t = (blast.age + 1) as f32 / BLAST_LIFE as f32;
+    let at = |turn: f32, out: f32| {
+        let (sin, cos) = trig::sin_cos(mid + half * turn);
+        blast.pos + vec2(cos, sin) * out + HAND * 0.5
+    };
+    for front in 0..3u32 {
+        let out = t * 1.35 - front as f32 * 0.17;
+        if !(0.08..=1.0).contains(&out) {
+            continue;
+        }
+        let fade = ((1.0 - out) * 230.0) as u8 + 20;
+        let arc: Vec<Vec2> = (0..=10)
+            .map(|step| {
+                let turn = step as f32 / 5.0 - 1.0;
+                at(turn, range * out * (1.0 - 0.12 * turn * turn))
+            })
+            .collect();
+        let color = if front == 0 { WIND[2] } else { WIND[1] };
+        d.stroke(&arc, 1.0, color.with_alpha(fade))
+            .blend(Blend::Add)
+            .tag("gust", index);
+    }
+    for streak in 0..9u32 {
+        let roll = wobble(streak, index + 11);
+        let turn = (roll % 200) as f32 / 100.0 - 1.0;
+        let out = t * (0.8 + ((roll >> 9) % 50) as f32 / 100.0);
+        if out > 1.0 {
+            continue;
+        }
+        let from = (range * out - 7.0).max(4.0);
+        d.line(at(turn, from), at(turn, range * out), WIND[1].with_alpha(150))
+            .blend(Blend::Add)
+            .tag("gust", index);
+        if streak % 3 == 0 {
+            let leaf = at(turn * 0.8, range * out * 0.9);
+            d.rect(Rect::centered(leaf, 2.0, 1.0), LITTER[streak as usize / 3 % 2])
+                .tag("gust", index);
+        }
+    }
+}
+
+/// A tornado in the air, not yet down: a small knot of wind that turns.
+fn whirl(d: &mut DrawList, orb: &Orb, tick: u32) {
+    let at = orb.pos();
+    for ring_of in 0..3u32 {
+        let sway = trig::sin_cos(tick as f32 * 0.5 + ring_of as f32).0;
+        let wide = 1.5 + ring_of as f32;
+        let middle = at + vec2(sway, 2.0 - 2.0 * ring_of as f32);
+        d.stroke(&ring(middle, wide, wide * 0.4, 10), 1.0, WIND[1])
+            .closed()
+            .blend(Blend::Add)
+            .tag("orb", orb.id);
+    }
+    d.rect(Rect::centered(at, 1.0, 1.0), WIND[3]).tag("orb", orb.id);
+}
+
+/// How high a tornado's funnel stands.
+const FUNNEL: f32 = 30.0;
+
+/// A tornado: a funnel of turning hoops, narrow at the foot and wide at the
+/// top, that sways as it goes, with litter flung round it and dust where it
+/// touches the ground out to where it catches.
+fn tornado(d: &mut DrawList, funnel: &Patch, tick: u32) {
+    let grown = (funnel.age as f32 / 14.0).min(1.0);
+    let left = ((funnel.life - funnel.age.min(funnel.life)) as f32 / 14.0).min(1.0);
+    let strength = grown * left;
+    let ground = funnel.pos;
+    d.ellipse(
+        ground,
+        funnel.reach,
+        funnel.reach * 0.55,
+        WIND[0].with_alpha((46.0 * strength) as u8),
+    )
+    .blend(Blend::Add)
+    .tag("tornado", funnel.id);
+    // Three arcs of dust that chase each other round its reach.
+    for arc in 0..3u32 {
+        let start = tick as f32 * 0.16 + arc as f32 * std::f32::consts::TAU / 3.0;
+        let line: Vec<Vec2> = (0..7)
+            .map(|step| {
+                let (sin, cos) = trig::sin_cos(start + step as f32 * 0.17);
+                ground + vec2(cos, sin * 0.55) * funnel.reach
+            })
+            .collect();
+        d.stroke(&line, 1.0, WIND[1].with_alpha((170.0 * strength) as u8))
+            .blend(Blend::Add)
+            .tag("tornado", funnel.id);
+    }
+    let hoops = 11u32;
+    for hoop in 0..hoops {
+        let up = hoop as f32 / (hoops - 1) as f32;
+        let sway = trig::sin_cos(tick as f32 * 0.09 + up * 2.6).0 * (1.0 + 3.0 * up);
+        let middle = ground + vec2(sway, -FUNNEL * up * grown);
+        let wide = (2.0 + 11.0 * up * up + 2.0 * up) * strength.max(0.2);
+        d.ellipse(middle, wide, wide * 0.38, WIND[0].with_alpha((70.0 * strength) as u8))
+            .blend(Blend::Add)
+            .tag("tornado", funnel.id);
+        // The lit part of each hoop runs round it, faster at the foot.
+        let start = tick as f32 * (0.55 - 0.25 * up) + hoop as f32 * 1.3;
+        let lit: Vec<Vec2> = (0..6)
+            .map(|step| {
+                let (sin, cos) = trig::sin_cos(start + step as f32 * 0.42);
+                middle + vec2(cos * wide, sin * wide * 0.38)
+            })
+            .collect();
+        let color = if hoop % 3 == 0 { WIND[2] } else { WIND[1] };
+        d.stroke(&lit, 1.0, color.with_alpha((190.0 * strength) as u8))
+            .blend(Blend::Add)
+            .tag("tornado", funnel.id);
+    }
+    for leaf in 0..8u32 {
+        let roll = wobble(leaf, funnel.id);
+        let up = (roll % 100) as f32 / 100.0;
+        let turn = tick as f32 * (0.14 + 0.08 * (1.0 - up)) + leaf as f32 * 0.8;
+        let (sin, cos) = trig::sin_cos(turn);
+        let out = (6.0 + 9.0 * up) * strength;
+        let at = ground + vec2(cos * out, sin * out * 0.45 - FUNNEL * up * grown);
+        d.rect(Rect::centered(at, 2.0, 1.0), LITTER[(leaf % 2) as usize])
+            .tag("tornado", funnel.id);
+    }
 }
 
 /// The circle of chains where they landed: a ring of runes on the ground

@@ -809,6 +809,19 @@ fn health(stage: &World) -> u32 {
     stage.zombies.iter().map(|zombie| zombie.health).sum()
 }
 
+/// The tuning a player has: with the card of the campaigns at a new run's
+/// start, which stops the casting of the match under the codex and must not
+/// stop the stage's.
+#[test]
+fn every_spell_is_cast_on_the_stage_of_the_game_as_it_is_played() {
+    for spell in Spell::ALL {
+        let cast_at = codex::show_of(spell).cast_at;
+        let stage = codex::stage(&Tuning::default(), 0, Slot::of(spell), cast_at + 1);
+        assert_eq!(stage.seats[0].wizard.cast_spell, spell);
+        assert!(stage.seats[0].wizard.waits[0] > 0, "{spell:?} was not cast");
+    }
+}
+
 #[test]
 fn every_spell_is_cast_on_its_stage_and_hurts_the_dead() {
     for spell in Spell::ALL {

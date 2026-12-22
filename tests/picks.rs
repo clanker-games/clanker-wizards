@@ -201,7 +201,7 @@ fn quick_hands_shortens_the_wait_and_reach_widens_the_burst() {
     let reach = slot.reach(tuning, tuning.spells.nova.reach);
     slot.ranks[Upgrade::QuickHands.index()] = 2;
     slot.ranks[Upgrade::Reach.index()] = 1;
-    assert_eq!(slot.wait_of(tuning), wait * 3 / 4);
+    assert_eq!(slot.wait_of(tuning), (wait as f32 * 0.75).round() as u32);
     assert!(slot.reach(tuning, tuning.spells.nova.reach) > reach * 1.15);
 }
 

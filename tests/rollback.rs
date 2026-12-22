@@ -376,6 +376,13 @@ fn four_wizards_against_the_three_new_undead_end_on_the_world_sim_gives() {
     assert!(state.waves.downed > 0, "{:?}", state.waves);
 }
 
+#[test]
+fn four_wizards_throwing_with_the_wind_end_on_the_world_sim_gives() {
+    // Throws, slams into walls and each other, and a tornado under rollback.
+    let state = four_on("winds", 900);
+    assert!(state.waves.downed > 0, "{:?}", state.waves);
+}
+
 /// What player `seat` holds at frame `frame` in a match that players come
 /// into and leave: seat 2 leaves in the breather and comes back in wave 2,
 /// and seat 3 comes in late, during wave 2; otherwise as in the crowd.
