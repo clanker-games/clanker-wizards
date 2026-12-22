@@ -2,6 +2,20 @@
 
 ## Status
 
+- Built, not yet played in a window (2026-12-21, asked by the owner: "can
+  you do a pass on the mapse? this could be layout, "tiles", ect"): oaks,
+  hay, market stalls, crates and barrels as solid props on eight of the
+  eleven maps, small things on the ground, new stone for the farm's wall,
+  tombs in the crypt, winding tracks on the farm and the crossing, and a
+  yard with roads and filled corners in the keep. `docs/design.md` "The look
+  of the maps" has it; `tests/looks.rs`. Drawn whole by day and lit. Bots on
+  the old maps and the new, twenty runs of Chapter I a size (half with no
+  picks): waves held on average 11.8, 11.4, 12.0 and 13.0 before for one to
+  four, 11.6, 11.3, 12.2 and 12.8 after. Three seeds a size of Chapters II
+  and III on the new maps stuck nowhere, and one run of four reached the
+  true dawn. `the_storm_keeps_its_invariants` now asks the most bolts in
+  flight and not the last frame's, which sat on its limit. Open: whether the
+  keep's corners are still camped, and how the props play with people.
 - Built, not yet played in a window (2026-12-21, asked by the owner: "do a
   pass on the visuals"): icons for every spell, ultimate, upgrade, boon and
   campaign (`icons.rs`) in the slots and on the cards, a top line that gives

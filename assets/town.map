@@ -8,6 +8,8 @@
 # come in at the ends of the streets and the lanes (z and Z). The high
 # street's north end (W) is the way to the keep, opened when the town's last
 # wave is held.
+# Two oaks grow on patches of green by the high street, two market stalls stand
+# on the square, and crates and barrels against the houses (2026-12-21).
 
 kind cobble
 kind paving
@@ -27,8 +29,8 @@ kind well solid
 kind trough solid
 
 # Cobbles in the lanes, flagstones on the streets and the square.
-ground cobble 1222 cells 4
-ground paving 1223 cells 8
+ground cobble 12221 cells 5
+ground paving 12223 cells 8
 
 # The town's wall is the farm's stone. A roof's far slope runs into its near
 # one, whose top edge is the ridge and whose foot is the eave.
@@ -52,6 +54,12 @@ scatter daub brace 35
 scatter tiles_far chimney 14 down:tiles_near
 scatter thatch_far chimney 10 down:thatch_near
 scatter slate_far chimney 14 down:slate_near
+
+# Weeds between the cobbles, a puddle here and there, and leaves by an oak.
+scatter cobble weed 16 spacing 9 clump 26
+scatter cobble puddle 14 spacing 26
+scatter cobble leaf 25 spacing 6 near oak 16
+scatter paving pebble 6 spacing 11
 
 map town
 cell 8 8
@@ -79,35 +87,40 @@ legend Z = cobble + gate
 legend G = wall + shut_gate
 legend W = paving + way
 legend K = paving + butcher
+legend , = grass
+legend * = oak
+legend A = stall
+legend n = crate
+legend r = barrel
 ##########ZZ#############WW#############ZZ##########
 #.......................::::.......................#
 #.......................:K::.......................#
 #..CCCCCCC..SSSSSSSS....::::...CCCCCCCC...BBBBBBB..#
-#..CCCCCCC..ssssssss....::::...cccccccc...BBBBBBB..#
-#..ccccccc..ssssssss....::::...cccccccc...bbbbbbb..#
+#..CCCCCCC..ssssssssn...::::..rccccccccn..BBBBBBB..#
+#..ccccccc..ssssssssr...::::...cccccccc...bbbbbbb..#
 #..ccccccc..=o=D==o=...t::::t..=O==D=o=...bbbbbbb..#
-#..=o=D=o=..............::::..............=o=D=O=..#
-#.......................::::.......................#
-#...........BBBBBB......::::......SSSSSS...........#
-#...........bbbbbb......::::......ssssss...........#
+#..=o=D=o=..............::::***,..........=o=D=O=..#
+#.......................::::***,,..................#
+#...........BBBBBB......::::***,,nSSSSSS...........#
+#...........bbbbbb......::::.....rssssss...........#
 #..SSSSSS...bbbbbb.T::::::::::::T.ssssss...CCCCCC..#
 #..SSSSSS...=O=Do=.::::::::::::::.=oD=o=...CCCCCC..#
 #..ssssss..........::ww::::::::::..........cccccc..#
 #..ssssss..........::ww::::::::::..........cccccc..#
-#..=oD=o=..........::::::::::::::..........=oD=O=..#
-#..................::::::::::::::..................#
+#..=oD=o=..........:::::::::AAAA:..........=oD=O=..#
+#..................:::::::::AAAA:..................#
 z::::::::T::::::::::::::::::::::::::::::::T::::::::z
 z::::::::::::::::::::::::::::::::::::::::::::::::::z
-#..................::::::::::::::..................#
-#..CCCCCCC..SSSSSS.::::::::::uu::.BBBBBB..SSSSSSS..#
+#..................:AAAA:::::::::..................#
+#..CCCCCCC..SSSSSS.:AAAA:::::uu::.BBBBBB..SSSSSSS..#
 #..CCCCCCC..SSSSSS.::::::::::uu::.BBBBBB..SSSSSSS..#
 #..ccccccc..ssssss.T::::::::::::T.bbbbbb..sssssss..#
 #..ccccccc..ssssss......::::......bbbbbb..sssssss..#
-#..=o=O=o=..=oD=o=......::::......=O=Do=..=o=o=O=..#
-#..=o=D=o=..............::::..............==D=o==..#
+#..=o=O=o=..=oD=o=.,***.::::......=O=Do=..=o=o=O=..#
+#..=o=D=o=........,,***,::::..............==D=o==..#
+#.................,,***,::::.......................#
 #.......................::::.......................#
-#.......................::::.......................#
-#..SSSSSSSSSS...BBBBBB..::::..CCCCCC...BBBBBBBBBB..#
+#..SSSSSSSSSS...BBBBBBr.::::.nCCCCCC...BBBBBBBBBB..#
 #..ssssssssss...bbbbbb.t::::t.cccccc...bbbbbbbbbb..#
 #..=o==DD==o=...=oD=O=..@::@..=oD=O=...=o=D==o=O=..#
 #.......................@::@.......................#

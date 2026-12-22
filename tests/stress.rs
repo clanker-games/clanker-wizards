@@ -123,13 +123,17 @@ fn the_storm_at_full_ranks_keeps_its_invariants() {
 fn the_storm_keeps_its_invariants() {
     let mut world = storm(true);
     let mut events = Vec::new();
+    let mut most = 0;
     for frame in 0..240 {
         let inputs: Vec<Input> = (0..SEATS).map(|seat| held(seat, frame)).collect();
         world.step_players(&inputs, &mut events);
         world.check_invariants().unwrap();
+        most = most.max(world.bolts.len());
     }
     assert_eq!(world.in_play().count(), SEATS);
-    assert!(world.bolts.len() >= 40, "bolts {}", world.bolts.len());
+    // The most in flight at once: any one frame's count hangs on what a bolt
+    // happened to meet.
+    assert!(most >= 45, "bolts {most}");
     assert!(!world.orbs.is_empty());
 }
 

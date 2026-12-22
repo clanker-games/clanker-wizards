@@ -11,6 +11,7 @@
 # in at the ends of the east-west avenue (z) and by two lanes, in the
 # south-west and the north-east (Z). The north avenue (W) is the way on to
 # the palace, opened when the square's last wave is held.
+# Three market stalls stand round it, and oaks by its two ends (2026-12-21).
 
 # The basin's rim and the statue are solid; the rim is low (spells.rs, LOW).
 kind basin solid
@@ -48,40 +49,45 @@ legend T = paving + torch
 legend z = paving + gate
 legend Z = cobble + gate
 legend W = paving + way
+legend , = grass
+legend * = oak
+legend A = stall
+legend n = crate
+legend r = barrel
 ###########################WW###############ZZ##########
-#.........................::::.........................#
-#..CCCCCCC..SSSSSSSS......::::......BBBBBBBB..CCCCCCC..#
-#..CCCCCCC..SSSSSSSSww...T::::T.....BBBBBBBB..CCCCCCC..#
-#..ccccccc..ssssssssww....::::......bbbbbbbb..ccccccc..#
-#..ccccccc..ssssssss......::::......bbbbbbbb..ccccccc..#
+#.........................::::.***,....................#
+#..CCCCCCC..SSSSSSSS......::::.***,.BBBBBBBB..CCCCCCC..#
+#..CCCCCCC..SSSSSSSSww...T::::T***,.BBBBBBBB..CCCCCCC..#
+#..ccccccc..ssssssssww....::::.,,,,.bbbbbbbb..ccccccc..#
+#..ccccccc..ssssssssrn....::::......bbbbbbbb..ccccccc..#
 #..=o=D=O=..=o=Do=o=.::::::::::::::.=O=Do=o=..=o=D=o=..#
 #..................::::::::::::::::::..................#
 #................::::::::::::::::::::::................#
 #..SSSSSS......::::::::::::::::::::::::::......BBBBBB..#
 #..SSSSSS.....::::::::::::::::::::::::::::.....BBBBBB..#
-#..ssssss....::T:::::::::RR~~RR:::::::::T::....bbbbbb..#
+#..ssssss....::T:::::::::RR~~RR:::::::::T::...rbbbbbb..#
 #..ssssss...::::::::::RRRR~~~~RRRR:::::::::uu..bbbbbb..#
-#..=oD=o=...:::::::::RR~~~~~~~~~~RR:::::::::...=O=Do=..#
-#..........:::::::::RR~~~~~~~~~~~~RR:::::::::..........#
+#..=oD=o=...:AAAA::::RR~~~~~~~~~~RR:::::::::...=O=Do=..#
+#..........::AAAA:::RR~~~~~~~~~~~~RR:::::::::..........#
 #..........:::::::::R~~~~~~~~~~~~~~R:::::::::..........#
 #::::::::::::::::::RR~~~~~RRRR~~~~~RR::::::::::::::::::#
 z::::::::::::::::::~~~~~~~RYYR~~~~~~~::::::::::::::::::z
 z::::::::::::::::::~~~~~~~RYYR~~~~~~~::::::::::::::::::z
 #::::::::::::::::::RR~~~~~RRRR~~~~~RR::::::::::::::::::#
-#..........:::::::::R~~~~~~~~~~~~~~R:::::::::..........#
-#..........:::::::::RR~~~~~~~~~~~~RR:::::::::..........#
+#..........:::::::::R~~~~~~~~~~~~~~R:::AAAA::..........#
+#..........:::::::::RR~~~~~~~~~~~~RR:::AAAA::..........#
 #..SSSSSS...:::::::::RR~~~~~~~~~~RR:::::::::...CCCCCC..#
 #..SSSSSS...::::::::::RRRR~~~~RRRR::::::::::...CCCCCC..#
-#..ssssss..uu::T:::::::::RR~~RR:::::::::T::....cccccc..#
-#..ssssss.....::::::::::::::::::::::::::::.....cccccc..#
-#..=o=Do=......::::::::::::::::::::::::::......=oD=O=..#
+#..ssssssn.uu::T:::::::::RR~~RR:::::::::T::....cccccc..#
+#..ssssss.....::AAAA::::::::::::::::::::::.....cccccc..#
+#..=o=Do=......:AAAA:::::::::::::::::::::......=oD=O=..#
 #................::::::::::::::::::::::................#
 #..................::::::::::::::::::..................#
 #..BBBBBBBB..CCCCCCC.::::::::::::::SSSSSSS...BBBBBBBB..#
-#..BBBBBBBB..CCCCCCC......::::.....SSSSSSS...BBBBBBBB..#
-#..bbbbbbbb..ccccccc......::::.....sssssss...bbbbbbbb..#
-#..bbbbbbbb..ccccccc.....T@::@T....sssssss...bbbbbbbb..#
-#..=o=DD=o=..=O=Do=o......@::@.....o=oD=O=...=o=D=o=O..#
+#..BBBBBBBB..CCCCCCC***,..::::..***SSSSSSS...BBBBBBBB..#
+#..bbbbbbbb..ccccccc***,..::::..***sssssss...bbbbbbbb..#
+#..bbbbbbbb..ccccccc***,.T@::@T.***sssssss...bbbbbbbb..#
+#..=o=DD=o=..=O=Do=o,,,,..@::@..,,,o=oD=O=...=o=D=o=O..#
 #.........................::::.........................#
 ###########ZZ###########################################
 

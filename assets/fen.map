@@ -45,6 +45,7 @@ scatter water reeds 55 spacing 6 clump 14 near sedge 7
 scatter sedge reeds 16 spacing 8 clump 14
 scatter sedge tuft 30 spacing 6 clump 18
 scatter water pad 22 spacing 12 clump 30
+scatter sedge mushroom 12 spacing 10 clump 20
 
 map fen
 cell 8 8

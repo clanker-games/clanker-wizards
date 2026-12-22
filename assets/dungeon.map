@@ -12,6 +12,7 @@
 # dead lie on its straw till the Jailer's keys turn (c), and the corridor's
 # floor is where the flood comes in (=).
 # There is no way on: this is the end of Chapter II.
+# Stores are stacked in the guardroom's corners (2026-12-21).
 
 # A cell's floor is old slabs with straw and bones on it; the bars are a
 # wall to a body. Water lies under nothing till the flood (jailer.rs).
@@ -23,6 +24,7 @@ autotile bars bars_parts
 
 scatter cellfloor straw 45 spacing 5 clump 10
 scatter cellfloor bones 8 spacing 12
+scatter cellfloor puddle 14 spacing 22
 
 map dungeon
 cell 8 8
@@ -43,14 +45,16 @@ legend T = paving + torch
 legend z = paving + gate
 legend Z = paving + gate
 legend G = wall + shut_gate
+legend n = crate
+legend r = barrel
 #########################GG#########################
-##################::::::::::::::::##################
+##################nr::::::::::::nn##################
 ##################:T::::::::::::T:##################
 ##################::::::@::@::::::##################
 ##################::::::@::@::::::##################
 ##################::::::::::::::::##################
 ##################:T::::::::::::T:##################
-##################::::::::::::::::##################
+##################r::::::::::::::r##################
 ##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####
 ##,c,,#,c,,#,c,,#######::::::#####,c,,#,c,,#,c,,####
 ##,,,,#,,,,#,,,,#######::::::#####,,,,#,,,,#,,,,####

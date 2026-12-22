@@ -12,6 +12,8 @@
 # wing. Behind the dais, a door in the hall's north wall (W) is the way down
 # to the dungeon, opened when the palace's last wave is held. The palace's
 # boss, the Mad Regent, sits on the dais before the throne (K).
+# The west court is a stable yard, with hay and crates in its corners; two oaks
+# stand in the garden (2026-12-21).
 
 # The runner, from five pieces, is no wall.
 kind carpet
@@ -48,13 +50,17 @@ legend z = cobble + gate
 legend Z = grass + gate
 legend W = flags + way
 legend G = wall + shut_gate
+legend * = oak
+legend H = hay
+legend n = crate
+legend q = barrel
 ########################################################
-#............---------------------AA-------,,,,,,,,,,,,#
-#............--------------------A::A------,,,,,,,,,,,,#
+#HH.....HH..n---------------------AA-------,,,,,,,,,,,,#
+#HH.....HH...--------------------A::A------,,,,,,,,,,,,#
 #...t........,,,,,,,,,,,,,,,,,,,,A::A,,,,,,,hhh,,,hhh,,#
-#............,AAAAOAAAOAAAAAAAAAAOWWAOAAAA,,,,,,,,,,,,,#
-#...ww.......,A:::::::::^B^YY^B^:::::::::A,,,,,,,,,,,j,#
-#...ww.......,A:::::::::^^^YY^^^:::::::::A,,,,,,,,,,,,,#
+#............,AAAAOAAAOAAAAAAAAAAOWWAOAAAA,,,,,***,,,,,#
+#...ww.......,A:::::::::^B^YY^B^:::::::::A,,,,,***,,,j,#
+#...ww.......,A:::::::::^^^YY^^^:::::::::A,,,,,***,,,,,#
 #............,O:::::::::^^^K^^^^:::::::::O,,,,,,,,,,,,,#
 #............,A::T:P::P:::rrrr:::P::P:T::A,,,,,,,,,,,,,#
 #............,A:::::::::::rrrr:::::::::::A,,hhh,,,hhh,,#
@@ -66,12 +72,12 @@ z............,:::::P::P:::rrrr:::P::P:::::,,,,RRRR,,,,,#
 z............,::::::::::::rrrr::::::::::::,,hhh,,,hhh,,#
 #............,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,,,#
 #............,A::::P::P:::rrrr:::P::P::::A,,,,,,,,,,,,,#
-#............,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,j,#
-#............,O::T::::::::rrrr::::::::T::O,,,,,,,,,,,,,Z
-#.......uu...,A::::P::P:::rrrr:::P::P::::A,,,,,,,,,,,,,Z
+#............,A:::::::::::rrrr:::::::::::A,,,,,***,,,j,#
+#............,O::T::::::::rrrr::::::::T::O,,,,,***,,,,,Z
+#.......uu...,A::::P::P:::rrrr:::P::P::::A,,,,,***,,,,,Z
 #............,A:::::::::::rrrr:::::::::::A,,hhh,,,hhh,,#
-#.........t..,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,,,#
-#............,AAAAAAAAAAAArrrrAAAAAAAAAAAA,,,j,,,,,,,,,#
+#q........t..,A:::::::::::rrrr:::::::::::A,,,,,,,,,,,,,#
+#nnq.........,AAAAAAAAAAAArrrrAAAAAAAAAAAA,,,j,,,,,,,,,#
 #AAAAA..AAAAAA,,,,,,,,,,,,,,,,,,,,,,,,,,,,AAAAAA,,AAAAA#
 #:::::::::::::::::::::::::rrrr:::::::::::::::::::::::::#
 #:::::::::::::::::::::T:::rrrr:::T:::::::::::::::::::::#

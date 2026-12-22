@@ -12,6 +12,10 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Walkers come in three looks, so a crowd is no longer one zombie many times over, and the dead crumple to a heap as they go down.
+- The maps are dressed: oaks, flowers and hay on the farm, market stalls, crates and green corners in the town and the square, stable stores in the palace, carved tombs and bones in the crypt.
+- The farm's track and the crossing's roads wind, and the farm's leads to the gate you leave by.
+- The keep's corners are filled with crates and hay, so there is less room to camp in them.
+- Trees, stalls, hay, crates and barrels stop you, the dead and most spells.
 
 ## Interface
 

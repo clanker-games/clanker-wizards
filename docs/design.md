@@ -1038,6 +1038,31 @@ read worst was the HUD and a crowd of one figure. The choices are the agent's.
 - **A heap** is left where one of the dead goes down, for as long as its dust
   flies. It is worked from the dust's burst, so the world keeps nothing for it.
 
+## The look of the maps (2026-12-21, built)
+
+Asked by the owner: "can you do a pass on the mapse? this could be layout,
+"tiles", ect". The choices are the agent's, and open. What read worst was
+large bare floors of one stone, ruler-straight tracks and empty banks. The
+barrow's cells were left as they were, and no gate, start, torch place of a rule or boss
+place moved.
+
+- **Props**, five kinds every map may use (`farm.map`), all solid and none low
+  (`spells::LOW`), so they stop a spell and throw a shadow: an oak three cells
+  square, a hay mound two square, a market stall four by two, a crate and a
+  barrel a cell each. One of more than a cell is one sprite hung on its top
+  left cell, so two of a kind never touch (`tests/looks.rs`). They stand
+  against walls or with two cells clear, for two of the dead to pass.
+- **Ground**: the lanes' cobbles are larger and darker and the streets'
+  flagstones calmer, so a street shows from a lane. Flowers, leaves, weeds,
+  pebbles, puddles and mushrooms lie on it, and stop nothing.
+- **The farm's stone wall** has a lit lip, courses on its face and three
+  versions, on every map it runs round.
+- **Layouts**: the farm's track winds and leads to the way on, which it did
+  not reach; the crossing's roads wind and meet at the ford, with oaks on the
+  banks; the keep's yard has a flagged ring and roads to its gaps, and crates
+  in its corners, where the owner found it easy to camp; the crypt's chapels
+  hold tombs.
+
 ## Controls
 
 From 2026-12-17, when the engine gave a game actions of its own (its A180,

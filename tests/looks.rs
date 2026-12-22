@@ -3,7 +3,9 @@
 //! arrows at the screen's edge clear of the words, a crowd in more than one
 //! dress, and the heap one of the dead leaves.
 
+use engine::assets::Assets;
 use engine::prelude::*;
+use engine::{Overlay, rasterize_at};
 use wizards::picks::{Boon, Upgrade};
 use wizards::spells::Spell;
 use wizards::{SEATS, Tuning, World, icons, view};
@@ -170,4 +172,112 @@ fn one_of_the_dead_leaves_a_heap_till_its_dust_settles() {
     assert_eq!(heaps(&world), 1);
     run(&mut world, wizards::zombies::DUST.life + 1, 1);
     assert_eq!(heaps(&world), 0);
+}
+
+/// The start that comes into each map.
+const MAPS: [(&str, &str); 11] = [
+    ("farm", "farm"),
+    ("town", "town"),
+    ("keep", "keep_in"),
+    ("crypt", "crypt_in"),
+    ("fen", "fen_in"),
+    ("abbey", "abbey_in"),
+    ("barrow", "barrow_in"),
+    ("square", "chapter_two"),
+    ("palace", "palace_in"),
+    ("dungeon", "dungeon_in"),
+    ("crossing", "crossing_in"),
+];
+
+/// Pictures of every map, whole, in the folder `SHOTS`: by day as its tiles
+/// are (`NAME-day`), and lit as it is played (`NAME`).
+#[test]
+#[ignore = "pictures to look at: SHOTS=dir"]
+fn pictures_of_the_maps() {
+    let Ok(folder) = std::env::var("SHOTS") else {
+        println!("set SHOTS to a folder for the pictures");
+        return;
+    };
+    std::fs::create_dir_all(&folder).unwrap();
+    let assets = Assets::of::<World>().unwrap();
+    for (name, from) in MAPS {
+        let mut world = start(from);
+        run(&mut world, 2, 1);
+        let bounds = world.bounds();
+        let size = (bounds.w as u32, bounds.h as u32);
+        let mut day = DrawList::new();
+        day.tiles(&world.map);
+        let mut lit = DrawList::new();
+        lit.clear(world.tuning.bg_color);
+        view::scene(&world, Vec2::ZERO, &mut lit);
+        for (list, name) in [(day, format!("{name}-day")), (lit, name.to_string())] {
+            let frame = rasterize_at(&list, assets, size, Overlay::Off);
+            frame.write_png(format!("{folder}/{name}.png"), 2).unwrap();
+        }
+    }
+}
+
+/// The props drawn as one sprite over a block of cells, and the block's size.
+const PROPS: [(&str, u32, u32); 3] = [("oak", 3, 3), ("hay", 2, 2), ("stall", 4, 2)];
+
+/// Each such prop stands whole on its own block, solid all through, so its
+/// one picture covers just what stops a body, and two never touch.
+#[test]
+fn every_prop_stands_whole_on_its_own_cells() {
+    for (name, from) in MAPS {
+        let world = start(from);
+        let map = &world.map;
+        let is = |col: i64, row: i64, kind: &str| {
+            col >= 0
+                && row >= 0
+                && map.kind(Cell::new(col as u32, row as u32)) == Some(kind)
+        };
+        for (kind, wide, tall) in PROPS {
+            let (mut corners, mut cells) = (0, 0);
+            for row in 0..i64::from(map.height()) {
+                for col in 0..i64::from(map.width()) {
+                    if !is(col, row, kind) {
+                        continue;
+                    }
+                    cells += 1;
+                    assert!(map.is_solid(Cell::new(col as u32, row as u32)));
+                    if is(col - 1, row, kind) || is(col, row - 1, kind) {
+                        continue;
+                    }
+                    corners += 1;
+                    for (x, y) in (0..i64::from(tall))
+                        .flat_map(|y| (0..i64::from(wide)).map(move |x| (x, y)))
+                    {
+                        assert!(is(col + x, row + y, kind), "{name}: the {kind} at {col},{row}");
+                    }
+                }
+            }
+            assert_eq!(cells, corners * wide * tall, "{name}: a {kind} touches another");
+        }
+    }
+}
+
+/// The farm's track runs unbroken from its middle to the way on and to each
+/// gate it was laid to, so a team new to the map can follow it out.
+#[test]
+fn the_farm_s_track_leads_to_the_way_on() {
+    let world = start("farm");
+    let map = &world.map;
+    let dirt = |cell: Cell| map.kind(cell) == Some("dirt");
+    let first = Cell::new(29, 17);
+    assert!(dirt(first));
+    let (mut seen, mut queue) = (vec![first], vec![first]);
+    while let Some(cell) = queue.pop() {
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let next = Cell::new(cell.col.wrapping_add_signed(dx), cell.row.wrapping_add_signed(dy));
+            if next.col < map.width() && next.row < map.height() && dirt(next) && !seen.contains(&next) {
+                seen.push(next);
+                queue.push(next);
+            }
+        }
+    }
+    let ends = map.spawns_of("way").chain(map.spawns_of("gate").filter(|gate| dirt(*gate)));
+    for end in ends {
+        assert!(seen.contains(&end), "the track does not reach {end}");
+    }
 }

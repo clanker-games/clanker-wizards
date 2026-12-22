@@ -7,6 +7,9 @@
 # its doors to the south; and a well by the field's corner. In the east wall
 # above the pen, the gate on the road to town (W) opens when the farm's last
 # wave is held.
+# The track wanders (2026-12-21): past the well, round the barn, and up between
+# the farmhouse and the pen to the gate on the road. Oaks stand in the corners
+# and over the south-east field, hay by the barn and in the pen.
 kind grass
 kind field
 # Wheat burned out (fields.rs): no fire lights it again.
@@ -23,6 +26,11 @@ kind shingle_near solid
 kind planks solid
 kind barn_door solid
 kind fieldstone solid
+kind oak solid
+kind hay solid
+kind stall solid
+kind crate solid
+kind barrel solid
 
 # The ground, drawn pixel by pixel: grass under everything, then the fields,
 # then the track over both.
@@ -32,7 +40,7 @@ ground stubble 1eeE1 streaks 14 1 0 even warp 2 12
 ground dirt eEEE noise 5 even warp 2 10
 
 # Stone from five pieces, and fences from rails and posts.
-autotile wall stone
+autotile wall stone versions 3
 tile fence fence_h left:fence right:fence
 tile fence fence_v up:fence down:fence
 tile fence fence_post
@@ -48,10 +56,27 @@ tile barn_door barn_door_b left:barn_door down:barn_door
 tile barn_door barn_door_c right:barn_door
 tile barn_door barn_door_d
 tile fieldstone fieldstone
+tile oak .
+tile hay .
+tile stall .
+tile crate crate
+tile barrel barrel
 
 # Tufts in clumps on the grass, and wheat on the fields.
 scatter grass tuft 35 spacing 6 clump 18
 scatter field wheat 80
+scatter grass flower 13 spacing 8 clump 24
+scatter dirt pebble 12 spacing 9
+
+# The props every map may stand on its ground, all solid: an oak three cells
+# square, its crown one of four; a hay mound two square; a market stall four
+# by two; a crate and a barrel a cell each. Those of more than a cell are one
+# sprite hung on their top left cell, so two of a kind never touch. Leaves lie
+# round an oak.
+scatter oak oak 100 left:!oak up:!oak
+scatter hay hay 100 left:!hay up:!hay
+scatter stall stall 100 left:!stall up:!stall
+scatter grass leaf 30 spacing 6 near oak 14
 
 map farm
 cell 8 8
@@ -79,39 +104,43 @@ legend t = grass + torch
 legend z = dirt + gate
 legend Z = grass + gate
 legend W = dirt + way
+legend * = oak
+legend A = hay
+legend n = crate
+legend b = barrel
 ############ZZ###############zz#############################
 #............................::............................#
-#............................::.................:::::::::::W
-#..~~~~~~~~~~~~~~~~~~~~......::.................:::::::::::W
-#..~~~~~~~~~~~~~~~~~~~~......::............................#
-#..~~~~~~~~~~~~~~~~~~~~......::.....SSSSSSSSS..=========...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....SSSSSSSSS..=.......=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....sssssssss..=.......=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....sssssssss..........=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....doddOddod..........=...#
-#..~~~~~~~~~~~~~~~~~~~~......::.....QQQQDQQQQ..........=...#
-#..~~~~~~~~~~~~~~~~~~~~......::......:::::::.t.=.......=...#
-#..~~~~~~~~~~~~~~~~~~~~......::......:::::::...=.......=...#
-#.......................ww...::......:::::::...=========...#
-#..=======..======..===.ww...::......:::::::...............#
-#...........t.............t..::..t...:::::::...............#
-#..........................@.::.@.......t..................#
-z::::::::::::::::::::::::::::::::::::::::::::::::::::::::::z
-z::::::::::::::::::::::::::::::::::::::::::::::::::::::::::z
-#..........................@.::.@..........................#
-#.........................t..::..t.........................#
-#...................=........::............................#
-#......HHHHHHHHHH...=........::............................#
-#......HHHHHHHHHH...=........::............................#
-#......HHHHHHHHHHt..=........::............................#
-#......hhhhhhhhhh............::............................#
-#......hhhhhhhhhh............::.....~~~~~~~~~~~~~~~~~......#
-#......hhhhhhhhhh...=........::.....~~~~~~~~~~~~~~~~~......#
-#......PPPPKKPPPP...=........::.....~~~~~~~~~~~~~~~~~......#
-#......PPPPKKPPPP...=........::.....~~~~~~~~~~~~~~~~~......#
-#............t......=........::.....~~~~~~~~~~~~~~~~~......#
-#............................::.....~~~~~~~~~~~~~~~~~......#
-#............................::.....~~~~~~~~~~~~~~~~~......#
-#............................::............................#
-#............................::............................#
+#.......................***..::..............::::::::::::::W
+#..~~~~~~~~~~~~~~~~~~~~.***...::.............::::::::::::::W
+#..~~~~~~~~~~~~~~~~~~~~.***...::..............:............#
+#..~~~~~~~~~~~~~~~~~~~~.......::....SSSSSSSSS.:=========...#
+#..~~~~~~~~~~~~~~~~~~~~........::...SSSSSSSSS.:=.....AA=...#
+#..~~~~~~~~~~~~~~~~~~~~........::...sssssssss.:=.....AA=...#
+#..~~~~~~~~~~~~~~~~~~~~........::...sssssssss.:........=...#
+#..~~~~~~~~~~~~~~~~~~~~........::..ndoddOddod.:........=...#
+#..~~~~~~~~~~~~~~~~~~~~........::..bQQQQDQQQQ.:........=...#
+#..~~~~~~~~~~~~~~~~~~~~.......::......:::::..::=.......=...#
+#..~~~~~~~~~~~~~~~~~~~~.......::......:::::.t::=.......=...#
+#.......................ww....::......:::::..::=========...#
+#..=======..======..===.ww...::........::::..::............#
+#...........t.............t..::..t.....:::..::::::::.......#
+#..........................@.::.@...::::t:::::::::::::::...#
+z:::::.........:::::::::::::::::::::::::::::........:::::::z
+z:::::::::::::::::::::::::::::::::::....................:::z
+#.....:::::::::............@.::.@..........................#
+#.........................t..::..t..............***........#
+#...................=........::.................***........#
+#......HHHHHHHHHHb..=.......::.............***..***..***...#
+#......HHHHHHHHHHn..=.......::.............***.......***...#
+#......HHHHHHHHHHt..=.......::.............***.......***...#
+#....AAhhhhhhhhhh..........::..............................#
+#....AAhhhhhhhhhh..........::.......~~~~~~~~~~~~~~~~~......#
+#......hhhhhhhhhh...=..***.::.......~~~~~~~~~~~~~~~~~......#
+#....AAPPPPKKPPPP...=..***.::.......~~~~~~~~~~~~~~~~~......#
+#....AAPPPPKKPPPP...=..***.::.......~~~~~~~~~~~~~~~~~......#
+#............t......=......::.......~~~~~~~~~~~~~~~~~......#
+#...........................::......~~~~~~~~~~~~~~~~~......#
+#***........................::......~~~~~~~~~~~~~~~~~...***#
+#***.........................::.........................***#
+#***.........................::.........................***#
 #############################zz###############ZZ############
