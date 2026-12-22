@@ -21,7 +21,7 @@ fn start(name: &str) -> World {
 /// `count` seats in play with nothing held, the rest away.
 fn hands(count: usize) -> [Input; SEATS] {
     let mut held = [Input::AWAY; SEATS];
-    held[..count].fill(Input::NONE);
+    held[..count].fill(wizards::controls::IDLE);
     held
 }
 

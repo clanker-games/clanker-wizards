@@ -2,6 +2,16 @@
 
 ## Status
 
+- Mended (2026-12-21, found by the owner playing alone: three idle wizards
+  that never readied): the engine's window steps a run played alone with the
+  other seats holding nothing (`Input::NONE`), and the game took only
+  `Input::AWAY` for a seat no one plays, so every run played alone in a
+  window was a run of four, its waves sized for four and `lone` and
+  `lone_stands` never met. A seat now comes in with its player's first input
+  (`wizards::arrive_and_leave`), a save made with the idle three among them.
+  `tests/solo.rs`; `controls::IDLE` is a player there and doing nothing. The
+  bots always played with the others away, so their numbers stand; what the
+  owner found playing alone before this was found against waves for four.
 - Built, not yet played in a window (2026-12-21, asked by the owner: "can
   you do a pass on all spells?", and for wind in place of poison): a sixth
   glow, wind, with gust and tornado, the slam of what wind throws, the

@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- Playing alone is really alone now. Three wizards nobody was playing stood on the map with you: they never readied or voted, so you waited out every breather, and the waves came as big as for a team of four. They're gone, and the smaller waves and the one free stand-up meant for playing alone now work. In an online match, a friend's wizard appears as soon as they move the mouse, lean a stick or press a key.
+
 # v0.12 · 2026-12-22
 
 ## Gameplay

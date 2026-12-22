@@ -71,6 +71,15 @@ pub const RETICLE: Act = Act::of(ACTIONS, "reticle");
 /// wizard in play has, the next wave comes at once.
 pub const READY: Act = Act::of(ACTIONS, "ready");
 
+/// A player who is at their seat and does nothing: a key held that the game
+/// never reads. `Input::NONE` is a seat no one may be sitting in, which does
+/// not come into play (`wizards::arrive_and_leave`), so a test or a bot with
+/// a wizard standing idle holds this for it.
+pub const IDLE: Input = Input {
+    digit_9: true,
+    ..Input::NONE
+};
+
 /// Each slot's button as a mark, which the window names for the device in
 /// hand: `LMB` or `RT`, and so on.
 pub const MARKS: [&str; crate::SLOTS] = ["{slot_1}", "{slot_2}", buttons::A, "{slot_4}"];

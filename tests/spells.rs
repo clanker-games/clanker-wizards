@@ -438,7 +438,7 @@ fn blink_never_lands_where_it_could_not_walk_to() {
 fn three(input: Input) -> [Input; SEATS] {
     std::array::from_fn(|seat| match seat {
         0 => input,
-        1 | 2 => Input::NONE,
+        1 | 2 => controls::IDLE,
         _ => Input::AWAY,
     })
 }
@@ -736,7 +736,7 @@ fn haste_quickens_the_wizard_and_a_friend_near_but_not_one_far() {
     let mut world = world_with(Spell::Haste, Upgrade::Power, 0);
     let haste = world.tuning.spells.haste.clone();
     let mut two = inputs(Input::NONE);
-    two[1] = Input::NONE;
+    two[1] = controls::IDLE;
     run(&mut world, 1, two);
     let near = world.seats[0].wizard.body;
     world.seats[1].wizard.body = near;

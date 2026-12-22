@@ -8,6 +8,7 @@ use engine::{Overlay, rasterize_at};
 use wizards::{Event, Phase, SEATS, Tuning, Wizard, World, chapters, controls};
 
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
+    let input = if input == Input::NONE { wizards::controls::IDLE } else { input };
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
 

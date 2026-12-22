@@ -7,6 +7,7 @@ use engine::prelude::*;
 use wizards::{Event, SEATS, Tuning, World};
 
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
+    let input = if input == Input::NONE { wizards::controls::IDLE } else { input };
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
 

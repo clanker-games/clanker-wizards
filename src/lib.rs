@@ -50,7 +50,8 @@ pub use waves::{Phase, Waves};
 pub use wizards::{Seat, Wizard};
 pub use zombies::{Kind, KindTuning, Zombie};
 
-/// The seats of a match. Played alone, the seats past the first are away.
+/// The seats of a match. Played alone, the seats past the first hold nothing
+/// and never come into play (`wizards::arrive_and_leave`).
 pub const SEATS: usize = 4;
 
 /// The map of chapter 1.

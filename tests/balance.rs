@@ -113,7 +113,8 @@ fn on_canvas(at: Vec2) -> (i32, i32) {
 fn think(world: &World, seat: usize, bot: &mut Bot, picking: bool) -> Input {
     let here = &world.seats[seat];
     if !here.in_play() {
-        return Input::NONE;
+        // There, so the seat comes into play.
+        return controls::IDLE;
     }
     let prev = world.prev[seat];
     let mut input = Input::NONE;

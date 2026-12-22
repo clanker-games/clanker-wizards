@@ -33,6 +33,7 @@ fn the_assets_folder_is_the_asset_list_and_it_loads() {
 
 /// The inputs of a step: `seats` of them played with `input`, the rest away.
 fn inputs(seats: usize, input: Input) -> [Input; SEATS] {
+    let input = if input == Input::NONE { wizards::controls::IDLE } else { input };
     std::array::from_fn(|seat| if seat < seats { input } else { Input::AWAY })
 }
 
@@ -1399,7 +1400,7 @@ fn a_lone_lie_down_is_not_handed_to_one_who_comes_back_as_another_goes() {
         "{}",
         world.waves.lone_down
     );
-    let swap = [Input::AWAY, Input::NONE, Input::AWAY, Input::AWAY];
+    let swap = [Input::AWAY, controls::IDLE, Input::AWAY, Input::AWAY];
     run(&mut world, 1, swap);
     assert!(world.seats[1].in_play() && world.seats[1].wizard.down);
     assert!(world.waves.lone_down <= 1, "{}", world.waves.lone_down);

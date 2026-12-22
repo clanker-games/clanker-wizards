@@ -590,7 +590,7 @@ fn leaving_down(seat: u32, frame: u64) -> Input {
     match seat {
         0 => held(seat, frame),
         1 if (leave..leave.saturating_add(AWAY_FOR)).contains(&frame) => Input::AWAY,
-        1 => Input::NONE,
+        1 => controls::IDLE,
         _ => Input::AWAY,
     }
 }

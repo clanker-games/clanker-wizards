@@ -21,7 +21,7 @@ fn tuning() -> Tuning {
 fn inputs(seats: usize) -> [Input; SEATS] {
     std::array::from_fn(|seat| {
         if seat < seats {
-            Input::NONE
+            controls::IDLE
         } else {
             Input::AWAY
         }

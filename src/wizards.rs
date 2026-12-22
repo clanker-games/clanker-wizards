@@ -46,7 +46,8 @@ pub struct DashTuning {
 /// One seat of the match.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seat {
-    /// Someone plays it now: its input is not away.
+    /// Someone plays it now: its input is not away, and has held something
+    /// since it last was.
     pub here: bool,
     /// Someone has played it this match, so coming back puts them straight in.
     pub played: bool,
@@ -361,6 +362,11 @@ pub fn bring_in(world: &mut World, seat: usize) {
 /// Seats that come and go. One that goes away takes its wizard with it. One
 /// that comes during a wave watches unless it played before; the rest come
 /// straight in, and the watchers come in when the wave ends.
+///
+/// A seat comes in with its player's first input, a mouse, a stick or a key,
+/// and not with one that holds nothing: a run played alone steps the seats no
+/// one sits in with `Input::NONE`, not with `Input::AWAY` (2026-12-21). Once in,
+/// it stays in whatever it holds, till it is away.
 pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut Vec<Event>) {
     let in_wave = world.waves.phase == Phase::Wave;
     // Whether a wizard in play went or came: a lone wizard's lie-down is
@@ -380,6 +386,9 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 slot.codex = Codex::default();
                 events.push(Event::Left { seat: id });
             }
+            continue;
+        }
+        if !slot.here && *input == Input::NONE {
             continue;
         }
         if !slot.here {
