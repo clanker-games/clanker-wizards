@@ -1142,6 +1142,7 @@ impl World {
 impl Game for World {
     const NAME: &'static str = "wizards";
     const TITLE: &'static str = "Clanker Wizards";
+    const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
     const PLAYERS: u32 = SEATS as u32;
     const POINTER: bool = true;
 
