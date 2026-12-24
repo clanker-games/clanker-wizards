@@ -1116,3 +1116,54 @@ fn the_aim_page_chooses_the_seat_s_own_reticle() {
     click(&mut world, 0, 2, codex::tab_rect(Page::Aim).center());
     assert_eq!(world.seats[0].codex.row, 1);
 }
+
+/// The menu's `Codex` (the engine's A201): the same pages, read on a copy of
+/// a world in the middle of a wave, which stands as it was.
+#[test]
+fn the_menus_codex_is_read_while_the_wave_stands_still() {
+    let world = world_of("crowd");
+    let before = world.clone();
+    let mut page = OpenPage::new(&world, 0, World::PAGES[0]);
+    let mut turn = |input: Input| {
+        let step = page.step(input);
+        page.step(Input::NONE);
+        (step, page.state().clone())
+    };
+    // The stage plays: its step goes on, and no zombie of the wave moves.
+    for _ in 0..300 {
+        let (step, copy) = turn(Input::NONE);
+        assert_eq!(step, PageStep::Stay);
+        assert!(copy.seats[0].codex.open);
+    }
+    let (_, copy) = turn(Input::NONE);
+    assert_eq!(copy.zombies, world.zombies);
+    assert!(copy.tick > world.tick + 600);
+
+    // Down a row, and every page but the aim's, round to the first.
+    let (_, copy) = turn(Input { down: true, ..Input::NONE });
+    assert_eq!(copy.seats[0].codex.row, 1);
+    let mut read = Vec::new();
+    for _ in 0..5 {
+        read.push(turn(Input { right: true, ..Input::NONE }).1.seats[0].codex.page);
+    }
+    assert_eq!(read, [Page::Ultimates, Page::Upgrades, Page::Boons, Page::Undead, Page::Spells]);
+    let (_, copy) = turn(Input { left: true, ..Input::NONE });
+    assert_eq!(copy.seats[0].codex.page, Page::Undead);
+    let aim = codex::tab_rect(Page::Aim).center();
+    let mut click = Input { pointer: Some((aim.x as i32, aim.y as i32)), ..Input::NONE };
+    controls::set(&mut click, controls::SLOT_1, true);
+    assert_eq!(turn(click).1.seats[0].codex.page, Page::Undead);
+
+    // The top line counts nothing down while the game is paused.
+    let mut d = DrawList::new();
+    page.draw(&mut d);
+    let drawn = state_json(&d);
+    assert!(drawn.contains(r#""text":"PAUSED""#) && !drawn.contains(" LEFT"), "{drawn}");
+    let mut turn = |input: Input| (page.step(input), page.step(Input::NONE)).0;
+
+    // Its own key closes it, and the world is as it was.
+    let mut key = Input::NONE;
+    controls::set(&mut key, controls::CODEX, true);
+    assert_eq!(turn(key), PageStep::Close);
+    assert_eq!(world, before);
+}

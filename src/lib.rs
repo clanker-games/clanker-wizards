@@ -1155,6 +1155,9 @@ impl Game for World {
     /// The spells, the ultimate, the codex and the reticle, each bound to a
     /// key and a pad's button the player may change (A180): `controls.rs`.
     const ACTIONS: &'static [Action] = controls::ACTIONS;
+    /// The codex, read from the menu Esc opens while the game is paused (the
+    /// engine's A201).
+    const PAGES: &'static [MenuPage] = &[MenuPage::new("codex", "Codex")];
     /// A gamepad's right stick aims, as the mouse does.
     const AIM: bool = true;
 
@@ -1290,6 +1293,14 @@ impl Game for World {
 
     fn draw(&self, d: &mut DrawList) {
         self.draw_seat(0, d);
+    }
+
+    fn open_page(&mut self, seat: u32, _page: &str) {
+        codex::open_paused(self, seat as usize);
+    }
+
+    fn step_page(&mut self, seat: u32, _page: &str, input: &Input, prev: &Input) -> PageStep {
+        codex::step_paused(self, seat as usize, input, prev)
     }
 
     /// Each seat sees the farm around its own wizard, and its own hearts and

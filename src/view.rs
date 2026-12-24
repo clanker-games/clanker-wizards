@@ -1214,6 +1214,8 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         Phase::Way => format!("{} IS OPEN", chapters::chapter(world).way),
         Phase::Dawn => format!("THE DAWN  {} WAVES HELD", waves.wave),
     };
+    // In the menu's codex no clock runs.
+    let line = if own.codex.paused { "PAUSED".to_string() } else { line };
     // Own hearts on the right; each teammate's beside them, in its robe.
     let max = own.hearts_most(&world.tuning, world.chapter);
     if own.in_play() {

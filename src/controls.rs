@@ -44,8 +44,7 @@ pub const ACTIONS: &[Action] = &[
     Action::new("codex", "Codex")
         .key(Bind::Enter)
         .key(Bind::Tab)
-        .pad(Bind::PadNorth)
-        .menu(),
+        .pad(Bind::PadNorth),
     Action::new("reticle", "Reticle").menu(),
     Action::new("ready", "Ready up")
         .key(Bind::R)
@@ -62,7 +61,8 @@ pub const SLOT_2: Act = Act::of(ACTIONS, "slot_2");
 /// The fourth slot of the second act: E or the digit 1, a pad's left
 /// shoulder.
 pub const SLOT_4: Act = Act::of(ACTIONS, "slot_4");
-/// The codex: Enter or Tab, a pad's Y, and the menu Esc opens.
+/// The codex: Enter or Tab, a pad's Y. The menu Esc opens has it too, as a
+/// page read while the game is paused (`World::PAGES`).
 pub const CODEX: Act = Act::of(ACTIONS, "codex");
 /// The next of the three reticles: from the menu Esc opens.
 pub const RETICLE: Act = Act::of(ACTIONS, "reticle");

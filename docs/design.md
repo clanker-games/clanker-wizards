@@ -393,6 +393,15 @@ things up, and built that day: `src/codex.rs`.
 - Enter (`start`) opens it and shuts it. The Esc menu is the engine's and a
   game adds nothing to it, so the codex is the game's own screen. (From
   2026-12-17 the menu lists it: see "Controls".)
+- From the Esc menu it is read while the game is paused, since 2026-12-23,
+  asked by the owner ("wizards should be able to view codex while in the game
+  menu pause thing"): a page of the engine's menu (its A201), worked on a
+  copy of the world that is dropped as it closes. No wave moves and no bite
+  shuts it, the stage still plays, and Esc goes back to the menu. It opens on
+  the page the seat last read in the game, and where it is left is not kept.
+  The `AIM` page is not in it, since a reticle chosen in a copy would be
+  lost: the menu's `Reticle` chooses one. Enter in a wave opens the codex
+  over the match as before.
 - It is the seat's own, on its own picture: the match goes on for the
   others, and for the reader, whose wizard stands where it is and casts
   nothing. A hit on that wizard shuts it, so nobody reads through a bite. One
@@ -1117,9 +1126,10 @@ pinned at 56a0c10) and the owner said the game could take them:
   back. With a card up, the codex open or between waves, when two slots'
   squares may be swapped, the stick moves a cursor over the screen instead,
   150 pixels a second at the whole throw, and RT clicks. In a wave it aims.
-- The menu Esc opens lists two of the game's own: `Codex`, and `Reticle`,
-  which turns the seat's reticle to the next of the three. The codex's AIM
-  page still chooses one too.
+- The menu Esc opens lists two of the game's own: `Codex`, a page read while
+  the game is paused (see "The codex"), and `Reticle`, which closes the menu
+  and turns the seat's reticle to the next of the three. The AIM page of the
+  codex that Enter opens still chooses one too.
 - X (`b`) casts nothing now, nor a pad's B. A touch screen has no button
   for an action yet (the engine's A182).
 

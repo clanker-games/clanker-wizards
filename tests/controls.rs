@@ -112,12 +112,13 @@ fn the_actions_begin_on_the_keys_the_owner_asked_for() {
     assert_eq!(action("slot_1").pad, Some(Bind::PadRT));
     assert_eq!(action("slot_2").keys[0], Some(Bind::MouseRight));
     assert_eq!(action("slot_2").pad, Some(Bind::PadLT));
-    // The codex and the reticle are the two the menu lists.
+    // The reticle is the action the menu lists, and the codex its page.
     let menu: Vec<&str> = (controls::ACTIONS.iter())
         .filter(|action| action.menu)
         .map(|action| action.name)
         .collect();
-    assert_eq!(menu, ["codex", "reticle"]);
+    assert_eq!(menu, ["reticle"]);
+    assert_eq!(World::PAGES.iter().map(|page| page.name).collect::<Vec<_>>(), ["codex"]);
     // WASD walks: no action takes a key of the walk's.
     for action in controls::ACTIONS {
         for bind in action.binds() {

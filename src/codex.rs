@@ -2,9 +2,11 @@
 //! on a seat's own picture while its player reads.
 //!
 //! `start` or the codex's action opens and shuts it: Enter or Tab, a pad's
-//! Y or Start, or `Codex` in the menu Esc opens. It is the seat's own: the match goes on for
-//! the others, and for the reader too, whose wizard stands where it is and
-//! casts nothing. A hit on that wizard shuts it. Its pages are a list on the
+//! Y or Start. It is the seat's own: the match goes on for the others, and for
+//! the reader too, whose wizard stands where it is and casts nothing. A hit on
+//! that wizard shuts it. `Codex` in the menu Esc opens is the same pages read
+//! while the game is paused, a page of the engine's menu (its A201), worked on
+//! a copy of the world that is dropped as it closes. Its pages are a list on the
 //! left and what the chosen row says on the right; left and right turn the
 //! page, up and down choose a row, and the left mouse button (or a pad's
 //! right trigger, its stick moving a cursor) on a tab or a row goes there.
@@ -203,7 +205,24 @@ pub struct Codex {
     /// spell from its start then.
     #[serde(default)]
     pub since: u32,
+    /// Whether this is the copy of the world the menu's page is worked on.
+    /// Nothing done to it is kept, so the aim page, which gives the seat its
+    /// reticle, is left out: the menu's `Reticle` turns it. Never so in a
+    /// match's own world.
+    #[serde(skip)]
+    pub paused: bool,
 }
+
+impl Codex {
+    /// The pages its reader may turn to.
+    pub fn pages(&self) -> &'static [Page] {
+        let left_out = usize::from(self.paused);
+        &PAGES[..PAGES.len() - left_out]
+    }
+}
+
+/// The pages in order, the aim page last.
+const PAGES: [Page; 6] = Page::ALL;
 
 /// The part of the canvas the codex covers: all between the bars.
 pub const PANEL: Rect = Rect::new(0.0, 11.0, 320.0, 158.0);
@@ -283,13 +302,11 @@ pub fn list_h(page: Page) -> f32 {
     if page.rows() > LIST_ROWS { ROW_H - 2.0 } else { ROW_H }
 }
 
-/// The tab under `pointer`.
-pub fn tab_at(pointer: Option<(i32, i32)>) -> Option<Page> {
+/// The tab of `pages` under `pointer`.
+pub fn tab_at(pointer: Option<(i32, i32)>, pages: &[Page]) -> Option<Page> {
     let (x, y) = pointer?;
     let at = vec2(x as f32, y as f32);
-    Page::ALL
-        .into_iter()
-        .find(|page| tab_rect(*page).contains(at))
+    (pages.iter().copied()).find(|page| tab_rect(*page).contains(at))
 }
 
 /// The row of `page`'s list under `pointer`.
@@ -329,7 +346,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             continue;
         }
         let before = (codex.page, codex.row);
-        let pages = Page::ALL.len();
+        let pages = codex.pages();
         let reticle = slot.reticle as u8;
         let turn = |codex: &mut Codex, page: Page| {
             if codex.page != page {
@@ -339,10 +356,10 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             }
         };
         if pressed.right {
-            let next = Page::ALL[(codex.page.index() + 1) % pages];
+            let next = pages[(codex.page.index() + 1) % pages.len()];
             turn(codex, next);
         } else if pressed.left {
-            let next = Page::ALL[(codex.page.index() + pages - 1) % pages];
+            let next = pages[(codex.page.index() + pages.len() - 1) % pages.len()];
             turn(codex, next);
         }
         let rows = codex.page.rows();
@@ -353,7 +370,7 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
             codex.row = ((row + rows - 1) % rows) as u8;
         }
         if crate::controls::clicks(&pressed) {
-            if let Some(page) = tab_at(input.pointer) {
+            if let Some(page) = tab_at(input.pointer, pages) {
                 turn(codex, page);
             } else if let Some(row) = row_at(input.pointer, codex.page) {
                 codex.row = row as u8;
@@ -367,6 +384,38 @@ pub fn step(world: &mut World, held: &[Input; SEATS]) {
                 slot.reticle = Reticle::ALL[row];
             }
         }
+    }
+}
+
+/// Opens the codex for seat `seat` in `world`, the copy that the page of the
+/// engine's menu is worked on, at the page and row the seat last read.
+pub fn open_paused(world: &mut World, seat: usize) {
+    let slot = &mut world.seats[seat];
+    slot.here = true;
+    slot.codex.open = true;
+    slot.codex.paused = true;
+    slot.codex.since = world.tick;
+    if slot.codex.page == Page::Aim {
+        slot.codex.page = Page::Spells;
+        slot.codex.row = 0;
+    }
+}
+
+/// A step of the page in that copy: the seat reads with `input`, having held
+/// `prev` the step before, and the stage plays, while no wizard, zombie or
+/// wave moves. The codex's own keys close the page, as Esc does.
+pub fn step_paused(world: &mut World, seat: usize, input: &Input, prev: &Input) -> PageStep {
+    world.tick = world.tick.wrapping_add(1);
+    world.prev = [Input::NONE; SEATS];
+    world.prev[seat] = *prev;
+    let mut held = [Input::NONE; SEATS];
+    held[seat] = *input;
+    crate::controls::read_sticks(world, &mut held);
+    step(world, &held);
+    if open(world, seat) {
+        PageStep::Stay
+    } else {
+        PageStep::Close
     }
 }
 
@@ -1673,7 +1722,7 @@ pub fn draw(world: &World, seat: usize, d: &mut DrawList) {
     } else {
         d.rect(PANEL, INK).tag("codex", 0);
     }
-    for tab in Page::ALL {
+    for &tab in codex.pages() {
         let at = tab_rect(tab);
         let index = tab.index() as u32;
         let on = tab == page;
@@ -1777,8 +1826,9 @@ pub fn hints() -> Vec<Hint> {
 /// The tab or row under `pointer`, for the view to light from the mouse as it
 /// is.
 pub fn lit(world: &World, seat: usize, pointer: Option<(i32, i32)>) -> Option<Rect> {
-    let page = world.seats[seat].codex.page;
-    tab_at(pointer)
+    let codex = world.seats[seat].codex;
+    let page = codex.page;
+    tab_at(pointer, codex.pages())
         .map(tab_rect)
         .or_else(|| row_at(pointer, page).map(|row| row_rect(page, row)))
 }

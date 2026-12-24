@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Codex in the Esc menu now opens while the game stays paused, so you can read about a spell in the middle of a wave without being bitten. Esc takes you back to the menu.
+
 ## Fixes
 
 # v0.14 · 2026-12-23
