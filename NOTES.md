@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The game is called Wizards now, and no longer Clanker Wizards.
+
 ## Fixes
 
 # v0.15 · 2026-12-24
