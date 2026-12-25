@@ -1,0 +1,24 @@
+{
+  "achievements": 1,
+  "game": "wizards",
+  "list": [
+    { "name": "first_wave", "title": "Still Standing", "text": "Hold a wave" },
+    { "name": "burnt_harvest", "title": "Harvest Fire", "text": "Set the farm's wheat on fire" },
+    { "name": "first_ultimate", "title": "The Big One", "text": "Cast your ultimate" },
+    { "name": "butcher_down", "title": "Shop's Closed", "text": "Bring down the butcher" },
+    { "name": "butcher_wall", "title": "Mind the Wall", "text": "Lead the butcher's charge into a wall" },
+    { "name": "regent_down", "title": "Abdication", "text": "Bring down the Mad Regent" },
+    { "name": "cart_home", "title": "Special Delivery", "text": "See the cart over the river" },
+    { "name": "three_of_a_kind", "title": "Three of a Kind", "text": "Hold three spells of one kind of magic" },
+    { "name": "chained_fire", "title": "Chain Fire", "text": "Have 5 zombies burning in chains" },
+    { "name": "helping_hand", "title": "Helping Hand", "text": "Stand a friend up" },
+    { "name": "last_heart", "title": "Last Heart", "text": "On your last heart, stand a friend up" },
+    { "name": "fire_and_ice", "title": "Fire and Ice", "text": "With a friend, burn and freeze a zombie" },
+    { "name": "six_kinds", "title": "All Six", "text": "Hold all six kinds of magic as a team" },
+    { "name": "lich_down", "title": "Out of the Crypt", "text": "Bring down the lich and see the dawn" },
+    { "name": "jailer_down", "title": "Jailbreak", "text": "Bring down the Jailer in the dungeon" },
+    { "name": "witch_down", "title": "The Drums Stop", "text": "Bring down the witch doctor in the fen" },
+    { "name": "never_down", "title": "Never Down", "text": "Win a run without once going down" },
+    { "name": "true_dawn", "title": "The True Dawn", "text": "Bring down the barrow king", "hidden": true }
+  ]
+}

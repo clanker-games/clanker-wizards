@@ -590,6 +590,12 @@ pub fn start_wave(world: &mut World, share: f32, events: &mut Vec<Event>) {
         zombies: waves.size,
         wizards,
     });
+    // Who is there for a run's first wave has the whole of it to stay up.
+    if waves.wave == 1 {
+        for seat in &mut world.seats {
+            seat.never_down = seat.in_play() && !seat.wizard.down;
+        }
+    }
     rider::arm(world, events);
 }
 

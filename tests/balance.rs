@@ -1670,3 +1670,88 @@ fn chapter_three_by_bots() {
     }
     assert_eq!(stuck_runs, 0, "{stuck_runs} runs stuck");
 }
+
+/// What one run of bots earned (`achievements.rs`): the second each was first
+/// earned by any of them, and the most zombies any had burning in chains.
+fn earned_in_a_run(start: &str, seed: u64, seats: usize) -> (Vec<(&'static str, u32)>, usize) {
+    let mut world = World::new(seed, Tuning { start: start.into(), ..tuned() });
+    let mut bots: Vec<Bot> = (0..SEATS)
+        .map(|seat| Bot {
+            luck: (seed as u32).wrapping_mul(977) ^ (seat as u32 * 7919 + 1),
+            ..Bot::default()
+        })
+        .collect();
+    let mut events = Vec::new();
+    let (mut earned, mut chained) = (Vec::<(&'static str, u32)>::new(), 0);
+    for step in 0..MOST_STEPS * 2 {
+        let inputs: Vec<Input> = (0..SEATS)
+            .map(|seat| if seat < seats { think(&world, seat, &mut bots[seat], true) } else { Input::AWAY })
+            .collect();
+        world.step_players(&inputs, &mut events);
+        events.clear();
+        if step == 0 {
+            hand_out_kit(&mut world, seats);
+        }
+        for seat in 0..seats {
+            chained = chained.max(wizards::achievements::burning_in_chains(&world, seat));
+            for name in Earned::of(&world, seat as u32).held() {
+                if !earned.iter().any(|(had, _)| *had == name) {
+                    earned.push((name, step / 60));
+                }
+            }
+        }
+        let over = world.waves.phase == Phase::Dawn && world.chapter != wizards::chapters::CRYPT;
+        if over || world.waves.phase == Phase::Fallen {
+            break;
+        }
+    }
+    (earned, chained)
+}
+
+/// How many runs of bots earn each achievement, and how soon: `RUNS` seeds
+/// from `SEEDS` (12 from 100) of each chapter for each of `WIZARDS` (1, 2 and
+/// 4), on `THREADS` threads (6). A bot tries for none of them, so one that no
+/// run earns may still be easy for a player who does. `cargo test --release
+/// --test balance achievements_by_bots -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn achievements_by_bots() {
+    let number = |name: &str, or: u64| std::env::var(name).map_or(or, |n| n.parse().unwrap());
+    let (runs, first) = (number("RUNS", 12), number("SEEDS", 100));
+    let rows = std::env::var("WIZARDS").unwrap_or("1,2,4".into());
+    let rows: Vec<usize> = rows.split(',').map(|row| row.parse().expect("WIZARDS is numbers")).collect();
+    let jobs: Vec<(&str, usize, u64)> = (["farm", "chapter_two", "chapter_three"].into_iter())
+        .flat_map(|start| rows.iter().map(move |&seats| (start, seats)))
+        .flat_map(|(start, seats)| (first..first + runs).map(move |seed| (start, seats, seed)))
+        .collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..number("THREADS", 6) {
+            scope.spawn(|| {
+                while let Some(&(start, seats, seed)) = jobs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let (earned, chained) = earned_in_a_run(start, seed, seats);
+                    done.lock().unwrap().push((start, seats, earned, chained));
+                }
+            });
+        }
+    });
+    let done = done.into_inner().unwrap();
+    for start in ["farm", "chapter_two", "chapter_three"] {
+        for &seats in &rows {
+            let these: Vec<_> = done.iter().filter(|run| run.0 == start && run.1 == seats).collect();
+            let mut chained: Vec<usize> = these.iter().map(|run| run.3).collect();
+            chained.sort_unstable();
+            println!("{start}, {seats} wizards, {runs} runs; most burning in chains, each run: {chained:?}");
+            for one in World::ACHIEVEMENTS {
+                let mut at: Vec<u32> = (these.iter())
+                    .flat_map(|run| run.2.iter().filter(|(name, _)| *name == one.name).map(|(_, at)| *at))
+                    .collect();
+                at.sort_unstable();
+                if !at.is_empty() {
+                    println!("  {:16} {:2} runs, the middle one at {} s", one.name, at.len(), at[at.len() / 2]);
+                }
+            }
+        }
+    }
+}

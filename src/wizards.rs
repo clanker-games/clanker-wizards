@@ -74,6 +74,17 @@ pub struct Seat {
     /// The friends it stood up this run, for the same screens.
     #[serde(default)]
     pub stood_up: u32,
+    /// It has played this run from wave 1, never away, and its wizard has not
+    /// once gone down, for an achievement.
+    #[serde(default)]
+    pub never_down: bool,
+    /// Its player has stood a friend up this run, and has on their last heart,
+    /// for two more. Unlike `stood_up` they go with the player, so that one
+    /// who takes the seat after them has their own to do.
+    #[serde(default)]
+    pub helped: bool,
+    #[serde(default)]
+    pub helped_on_last_heart: bool,
     /// Its player left in a wave while its wizard was down: coming back in
     /// that same wave, the wizard is still down where it lay.
     #[serde(default)]
@@ -126,6 +137,9 @@ impl Default for Seat {
             took: None,
             downed: 0,
             stood_up: 0,
+            never_down: false,
+            helped: false,
+            helped_on_last_heart: false,
             left_down: false,
             codex: Codex::default(),
             reticle: crate::codex::Reticle::Cross,
@@ -382,6 +396,9 @@ pub fn arrive_and_leave(world: &mut World, held: &[Input; SEATS], events: &mut V
                 slot.left_down = in_wave && slot.in_play() && slot.wizard.down;
                 slot.here = false;
                 slot.watching = false;
+                slot.never_down = false;
+                slot.helped = false;
+                slot.helped_on_last_heart = false;
                 // Whoever takes the seat next opens the codex themselves.
                 slot.codex = Codex::default();
                 events.push(Event::Left { seat: id });
@@ -696,7 +713,10 @@ pub fn revive(world: &mut World, events: &mut Vec<Event>) {
                 .map(|(helper, _)| helper)
                 .collect();
             for helper in helpers {
-                world.seats[helper].stood_up += 1;
+                let helper = &mut world.seats[helper];
+                helper.stood_up += 1;
+                helper.helped = true;
+                helper.helped_on_last_heart |= helper.wizard.hearts == 1;
             }
         }
     }

@@ -2,7 +2,8 @@
 # on a tag v* makes a GitHub release of the zips (A99 of the engine, macOS since
 # A154), with release.json, the tag and each zip's SHA-256, which a launcher reads
 # (A102), and NOTES.md, the game's release notes, which the launcher and the games
-# page show (A139). The release's own text on GitHub is that tag's notes. Run it
+# page show (A139), and achievements.json, the words of its achievements, if it
+# has any (A206). The release's own text on GitHub is that tag's notes. Run it
 # by hand from the Actions tab to get the zips as artifacts without a release.
 #
 # The Mac is apart from the rest (A163). GitHub's macOS runners are sometimes all
@@ -217,12 +218,15 @@ jobs:
           } > release.json
           cat release.json
 
-      # The game's release notes (A139), from the tagged commit, which
-      # `cargo ship notes` wrote.
+      # The game's release notes (A139) and the words of its achievements
+      # (A206), from the tagged commit, which `cargo ship notes` and `cargo ship
+      # achievements` wrote. A game with no achievements has no such file.
       - uses: actions/checkout@v4
         with:
           path: game
-          sparse-checkout: NOTES.md
+          sparse-checkout: |
+            NOTES.md
+            achievements.json
           sparse-checkout-cone-mode: false
 
       - name: NOTES.md, and this tag's notes as the release's text
@@ -242,12 +246,22 @@ jobs:
           fi
           cat tag-notes.md
 
+      - name: achievements.json, if the game has achievements
+        run: |
+          if [ -f game/achievements.json ]; then
+            cp game/achievements.json dist/achievements.json
+          fi
+
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/release.json dist/NOTES.md
-          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file tag-notes.md
+        run: |
+          words=""
+          if [ -f dist/achievements.json ]; then
+            words=dist/achievements.json
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/release.json dist/NOTES.md $words \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file tag-notes.md
 
   # The Mac's zip, added to the release `release` made, and its line added to
   # that release's release.json. Run again, it replaces both, so the zip is

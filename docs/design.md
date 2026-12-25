@@ -1092,6 +1092,43 @@ place moved.
   in its corners, where the owner found it easy to camp; the crypt's chapels
   hold tombs.
 
+## Achievements (2026-12-25, built)
+
+The engine's A206: the player's window says each over the picture as it is
+earned and keeps it, and the launcher shows it to their friends. The owner took
+eighteen of the twenty-four proposed. `achievements.rs` has them, each a
+question asked of the world for one seat. What is less than plain in them:
+
+- **Bosses, a wave held and the dawns** are the team's: whoever is in the
+  match as it happens has them. The Mad Regent's fall sets `butcher_down` as
+  the butcher's does, so the chapter's campaign tells the two apart.
+- **`lich_down`** also holds all through the second act, so a run kept at the
+  fen before there were achievements gives it.
+- **`butcher_wall`** is the wizard's the butcher charged at, and only if the
+  charge did not hit them on its way.
+- **`chained_fire`** is whose fire it is, in anyone's chains.
+- **`helping_hand` and `last_heart`** go with the player and not the seat
+  (`Seat::helped`, `Seat::helped_on_last_heart`), so one who takes a seat after
+  a helper has their own to earn. `stood_up`, the run's tally, stays the
+  seat's. The last heart is the one the helper had as the friend stood, though
+  the wave end on that step and give the hearts back.
+- **`fire_and_ice`** is both wizards': the one whose snow lies over the
+  frozen zombie and the one whose fire burns it.
+- **`six_kinds`** counts the wizards in play and those who left after a pick
+  this run, so a friend who leaves does not take their kinds away. An empty
+  seat's kit, dealt as a run starts over, is nobody's. One wizard holds five
+  at most.
+- **`never_down`** is `Seat::never_down`: set for each wizard in play as wave 1 begins, and
+  lost by going down, by leaving, or by the run starting over. Any chapter's
+  dawn will do, the lich's too. A run loaded at the fen does not count.
+
+Bots that try for none of them (`tests/balance.rs`, `achievements_by_bots`, six
+runs of each chapter for one, two and four wizards) earned all eighteen between
+them, `true_dawn` in one run. Five burning in chains came up in ten of eighteen
+runs of Chapter I and the most was 68, so five stands. `never_down` is easier
+than was thought: in Chapter III every run of bots earned it, in under five
+minutes. Left as the owner picked it.
+
 ## Controls
 
 From 2026-12-17, when the engine gave a game actions of its own (its A180,

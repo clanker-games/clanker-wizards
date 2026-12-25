@@ -17,6 +17,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+pub mod achievements;
 pub mod butcher;
 pub mod chapters;
 pub mod codex;
@@ -1161,6 +1162,8 @@ impl Game for World {
     const PAGES: &'static [MenuPage] = &[MenuPage::new("codex", "Codex")];
     /// The menu is a spellbook: `menu.rs`.
     const MENU: MenuLook = menu::LOOK;
+    /// What a player may earn (the engine's A206): `achievements.rs`.
+    const ACHIEVEMENTS: &'static [Achievement] = achievements::ACHIEVEMENTS;
     /// A gamepad's right stick aims, as the mouse does.
     const AIM: bool = true;
 
@@ -1656,6 +1659,10 @@ impl Game for World {
             return Err(format!("a finished burst is kept: {burst:?}"));
         }
         Ok(())
+    }
+
+    fn achievements(&self, seat: u32, earned: &mut Earned) {
+        achievements::say(self, seat as usize, earned);
     }
 
     fn goals(&self, goals: &mut Goals) {

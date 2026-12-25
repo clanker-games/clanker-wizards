@@ -2,6 +2,12 @@
 
 ## Status
 
+- Done (2026-12-25, picked by the owner from a page of twenty-four): eighteen
+  achievements, `src/achievements.rs`, and `docs/design.md` "Achievements" for
+  what each asks. `tests/achievements.rs` earns each and tries what comes
+  close to it; `tests/rollback.rs` has four clients over a late, lossy link
+  each earn their own, on the frame `sim` gives. Not in a release yet. Not
+  checked: one earned by a person in a match, in a window.
 - Mended (2026-12-21, found by the owner playing alone: three idle wizards
   that never readied): the engine's window steps a run played alone with the
   other seats holding nothing (`Input::NONE`), and the game took only

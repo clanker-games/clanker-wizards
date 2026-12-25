@@ -1688,6 +1688,7 @@ pub fn wound(world: &mut World, seat: usize, knock: Vec2, events: &mut Vec<Event
     if wizard.hearts == 0 {
         wizard.down = true;
         wizard.revive = 0;
+        world.seats[seat].never_down = false;
         world.waves.wizards_downed += 1;
         events.push(Event::Downed { on: seat as u32 });
     }

@@ -1171,5 +1171,8 @@ pub fn forget(world: &mut World) {
         seat.took = None;
         seat.downed = 0;
         seat.stood_up = 0;
+        seat.never_down = false;
+        seat.helped = false;
+        seat.helped_on_last_heart = false;
     }
 }

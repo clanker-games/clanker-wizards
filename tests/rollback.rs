@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use engine::prelude::*;
 use net::{DirectRelay, PacketHub, Rollback, RollbackLink};
-use wizards::{SEATS, Slot, Tuning, World, picks};
+use wizards::{SEATS, Slot, Spell, Tuning, World, picks};
 
 /// The window the shipped player plays a rollback match with.
 const WINDOW: u32 = 12;
@@ -61,6 +61,8 @@ struct Client {
     held: fn(u32, u64) -> Input,
     link: RollbackLink<World, DirectRelay<net::MemoryPackets>>,
     settled: Vec<Vec<Input>>,
+    /// What its player earned, and the frame it first held on.
+    earned: Vec<(u64, &'static str)>,
     again: u64,
     deepest: u64,
     longest: Duration,
@@ -80,6 +82,7 @@ impl Client {
                 World::new(1, tuning.clone()),
             ),
             settled: Vec::new(),
+            earned: Vec::new(),
             again: 0,
             deepest: 0,
             longest: Duration::ZERO,
@@ -104,6 +107,8 @@ impl Client {
             self.link.step(local, &mut events, &mut self.settled);
         }
         let took = began.elapsed();
+        let earned = self.link.take_earned();
+        self.earned.extend(earned.iter().map(|one| (one.frame, one.name)));
         self.longest = self.longest.max(took);
         self.total += took;
         self.ticks += 1;
@@ -793,4 +798,98 @@ fn four_wizards_against_chapter_two_s_stand_in_bosses_end_on_the_world_sim_gives
     assert!(state.waves.downed > 0, "{:?}", state.waves);
     let state = four_on("warden", 600);
     assert_eq!(state.chapter, wizards::chapters::DUNGEON);
+}
+
+/// What seat `seat` should earn in a match of `settled` inputs, by `sim`
+/// alone: what is false on a frame it plays and then true.
+fn earned_by(settled: &[Vec<Input>], tuning: &Tuning, seat: u32) -> Vec<(u64, &'static str)> {
+    let mut world = World::new(1, tuning.clone());
+    let mut open: Vec<_> = World::ACHIEVEMENTS.iter().map(|one| (one.name, false)).collect();
+    let mut earned = Vec::new();
+    let mut look = |world: &World, frame: u64| {
+        let held: Vec<_> = Earned::of(world, seat).held().collect();
+        open.retain_mut(|(name, was_false)| {
+            let holds = held.contains(name);
+            if holds && *was_false {
+                earned.push((frame, *name));
+            }
+            let keep = !(holds && *was_false);
+            *was_false |= !holds;
+            keep
+        });
+    };
+    let mut plays = false;
+    for (frame, inputs) in settled.iter().enumerate() {
+        let here = !inputs[seat as usize].away;
+        if here && !plays {
+            look(&world, frame as u64);
+        }
+        plays |= here;
+        world.step_players(inputs, &mut Vec::new());
+        if here {
+            look(&world, frame as u64 + 1);
+        }
+    }
+    earned
+}
+
+/// What the players of a match hold in which each does something of its
+/// own: seat 0 casts its ultimate, a blizzard, and seat 1, beside it, sets
+/// what the ice holds on fire with its fire pot, as seat 2, who comes in late,
+/// only walks about.
+fn each_its_own(seat: u32, frame: u64) -> Input {
+    let turn = frame as f32 * 0.11 + seat as f32 * 1.6;
+    let around = Vec2::from_angle(turn) * 60.0;
+    let mut input = Input {
+        pointer: Some((160 + around.x as i32, 90 + around.y as i32)),
+        ..Input::NONE
+    };
+    match seat {
+        0 => controls::set(&mut input, controls::ULT, (60..64).contains(&frame)),
+        1 => {
+            input.a = frame % 50 < 40;
+            controls::set(&mut input, controls::SLOT_2, frame % 50 < 40);
+        }
+        2 if frame < 200 => return Input::AWAY,
+        2 => input.right = (frame / 30).is_multiple_of(2),
+        _ => return Input::AWAY,
+    }
+    input
+}
+
+#[test]
+fn each_player_of_a_match_earns_their_own_on_the_frame_sim_gives() {
+    let mut tuning = Tuning {
+        start: "blizzard".into(),
+        ..Tuning::default().chapter_one()
+    };
+    // Every seat holds the fire pot, on its second or its third button.
+    tuning.picks.kit = vec![Spell::Firebolt, Spell::Pot, Spell::Lance];
+    let end = 600;
+    for seed in [21, 22] {
+        let hub = PacketHub::new(SEATS as u32, seed, (2, 6), 100);
+        let mut clients = [0, 1, 2, 3].map(|seat| Client::new(&hub, seat, &tuning, each_its_own));
+        for _ in 0..end * 4 {
+            if clients.iter().all(|client| client.done(end)) {
+                break;
+            }
+            hub.tick();
+            for client in &mut clients {
+                client.tick(end);
+            }
+        }
+        assert!(clients.iter().all(|client| client.done(end)));
+        let first = &clients[0].settled;
+        for client in &clients {
+            assert_eq!(client.link.rollback().desync(), None);
+            assert_eq!(client.earned, earned_by(first, &tuning, client.seat), "player {}", client.seat + 1);
+        }
+        let names = |seat: usize| clients[seat].earned.iter().map(|one| one.1).collect::<Vec<_>>();
+        println!("{:?}", clients.each_ref().map(|client| client.earned.clone()));
+        assert!(names(0).contains(&"first_ultimate"), "{:?}", names(0));
+        assert!(!names(1).contains(&"first_ultimate"), "{:?}", names(1));
+        assert!(names(0).contains(&"fire_and_ice") && names(1).contains(&"fire_and_ice"));
+        assert!(!names(2).contains(&"fire_and_ice"), "{:?}", names(2));
+        assert!(names(3).is_empty(), "{:?}", names(3));
+    }
 }
