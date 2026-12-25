@@ -11,11 +11,15 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- There are 18 achievements to earn, alone or with friends, one of them hidden. One you earn is shown over the game, and signed in, your friends see it in the launcher.
-
 ## Interface
 
 ## Fixes
+
+# v0.17 · 2026-12-25
+
+## Gameplay
+
+- There are 18 achievements to earn, alone or with friends, one of them hidden. One you earn is shown over the game, and signed in, your friends see it in the launcher.
 
 # v0.16 · 2026-12-25
 
