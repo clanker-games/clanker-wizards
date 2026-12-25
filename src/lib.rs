@@ -28,6 +28,7 @@ pub mod icons;
 pub mod jailer;
 pub mod king;
 pub mod lich;
+pub mod menu;
 pub mod objectives;
 pub mod picks;
 pub mod regent;
@@ -1158,6 +1159,8 @@ impl Game for World {
     /// The codex, read from the menu Esc opens while the game is paused (the
     /// engine's A201).
     const PAGES: &'static [MenuPage] = &[MenuPage::new("codex", "Codex")];
+    /// The menu is a spellbook: `menu.rs`.
+    const MENU: MenuLook = menu::LOOK;
     /// A gamepad's right stick aims, as the mouse does.
     const AIM: bool = true;
 
@@ -1301,6 +1304,14 @@ impl Game for World {
 
     fn step_page(&mut self, seat: u32, _page: &str, input: &Input, prev: &Input) -> PageStep {
         codex::step_paused(self, seat as usize, input, prev)
+    }
+
+    fn draw_menu(&self, seat: u32, menu: &MenuView, d: &mut DrawList) {
+        menu::draw(self, seat as usize, menu, d);
+    }
+
+    fn menu_values(&self, seat: u32, action: &str) -> Option<MenuValues> {
+        (action == "reticle").then(|| menu::reticles(self, seat as usize))
     }
 
     /// Each seat sees the farm around its own wizard, and its own hearts and
