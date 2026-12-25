@@ -13,10 +13,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+## Fixes
+
+# v0.16 · 2026-12-25
+
+## Interface
+
 - The game is called Wizards now, and no longer Clanker Wizards.
 - The menu Esc opens is a spellbook: its choices on the left page, and your wave and spells on the right. The reticle is turned there with left and right, and sound, effects and controls are under Settings.
-
-## Fixes
 
 # v0.15 · 2026-12-24
 
