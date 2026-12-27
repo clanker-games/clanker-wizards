@@ -166,6 +166,24 @@ pub fn read_sticks(world: &mut World, held: &mut [Input; SEATS]) {
     }
 }
 
+/// Each seat's first two slots, on the mouse or not, by its last press of
+/// each: the game is not told what a player binds, but a click that casts
+/// holds the mouse's button too.
+pub fn read_mouse(world: &mut World, held: &[Input; SEATS]) {
+    for (seat, input) in held.iter().enumerate() {
+        let prev = world.prev[seat];
+        if input.away || !world.seats[seat].here {
+            continue;
+        }
+        let clicks = [(SLOT_1, input.mouse_left), (SLOT_2, input.mouse_right)];
+        for (slot, (act, clicked)) in clicks.into_iter().enumerate() {
+            if input.held(act) && !prev.held(act) {
+                world.seats[seat].by_mouse[slot] = clicked;
+            }
+        }
+    }
+}
+
 /// Where seat `seat`'s stick points on its screen, while the stick aimed
 /// last: its reticle is drawn there.
 pub fn stick_pointer(world: &World, seat: usize) -> Option<(i32, i32)> {

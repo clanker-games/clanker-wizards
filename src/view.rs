@@ -121,7 +121,8 @@ pub const JAILER: Color = Color::hex(0xc87a3a);
 /// The dawn's gold.
 pub const DAWN: Color = Color::hex(0xe0b040);
 
-/// The bar of keys at the bottom. When three long spell words leave no room,
+/// The bar of keys at the bottom, between waves and while the codex is open:
+/// in a wave each spell has its button beside its square. When three long spell words leave no room,
 /// walking goes first: every button that casts keeps its word.
 pub const BAR: HintBar = HintBar {
     spare: &["WASD", buttons::SHIFT],
@@ -1000,9 +1001,19 @@ pub struct ArrowRoom {
     right: f32,
 }
 
-/// The left of the words in the corner, and the right of the slots.
+/// The left of the words in the corner.
 const CORNER_X: f32 = 214.0;
-const SLOTS_X: f32 = 100.0;
+
+/// The right of the spells' squares and their buttons, as many as `own` has,
+/// and an arrow's half beyond.
+fn slots_right(own: &crate::wizards::Seat) -> f32 {
+    let last = if own.ultimate.is_some() {
+        ULTIMATE_SQUARE
+    } else {
+        picks::SLOT_SQUARES[own.open() - 1]
+    };
+    last.right() + KEY_GAP + 16.0 + 10.0
+}
 
 /// The room for `seat`'s arrows, by what its HUD shows now.
 pub fn arrow_room(world: &World, seat: usize) -> ArrowRoom {
@@ -1013,9 +1024,10 @@ pub fn arrow_room(world: &World, seat: usize) -> ArrowRoom {
         top: if boss { 30.0 } else { 19.0 },
         // As wide as the line on how to swap, and longer with a slot taken up.
         left: if picks::may_swap(world, seat) {
-            (if own.swap_from.is_some() { 184.0 } else { 152.0 }, 129.0)
+            let line = if own.swap_from.is_some() { 184.0 } else { 152.0 };
+            (slots_right(own).max(line), 129.0)
         } else {
-            (SLOTS_X, 141.0)
+            (slots_right(own), 141.0)
         },
         right: if waves::may_ready(world, seat) {
             124.0
@@ -1336,6 +1348,7 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
                 d.rect_outline(ring, BONE).tag("swap_from", slot as u32);
             }
             slot_ranks(d, at, &own.slots[slot], glow[1], slot as u32);
+            slot_key(own, slot, d);
         }
         // Between waves, how to swap the spells of two buttons.
         if picks::may_swap(world, seat.min(SEATS - 1)) {
@@ -1572,12 +1585,22 @@ fn hud(world: &World, seat: usize, d: &mut DrawList) {
         card(world, seat, d);
     }
 
+    // In a wave the map has the bar's room: each spell has its button beside
+    // its square.
+    if !bar_shows(world) {
+        return;
+    }
     // Each button is named for the spell in its slot.
     let mut hints = vec![Hint::key("WASD", "walk"), Hint::key(buttons::SHIFT, "dash")];
     for (button, slot) in BUTTONS.into_iter().zip(&own.slots[..own.open()]) {
         hints.push(Hint::key(button, slot.spell.word()));
     }
     BAR.draw(&with_ultimate(hints, own.ultimate), d);
+}
+
+/// Whether the bar of keys shows under the map: between waves.
+pub fn bar_shows(world: &World) -> bool {
+    matches!(world.waves.phase, Phase::Lead | Phase::Breather | Phase::Way)
 }
 
 /// The bar's hints with the ultimate's after them, by its word or `ult`,
@@ -1610,7 +1633,7 @@ pub fn with_ultimate(hints: Vec<Hint>, ultimate: Option<crate::Spell>) -> Vec<Hi
 }
 
 /// Under the three slots, while a dash comes back: a line that fills.
-pub const DASH_BAR: Rect = Rect::new(4.0, 167.0, 44.0, 1.0);
+pub const DASH_BAR: Rect = Rect::new(4.0, 167.0, 88.0, 1.0);
 
 /// The dash's line under the slots: drawn only while the dash is not ready, so
 /// none is ready.
@@ -1637,7 +1660,7 @@ fn dash_bar(world: &World, own: &crate::wizards::Seat, d: &mut DrawList) {
 pub const ULTIMATE_KEY: &str = crate::controls::ULT_MARK;
 
 /// Where the ultimate's square stands: apart from the three, larger.
-pub const ULTIMATE_SQUARE: Rect = Rect::new(70.0, 152.0, 14.0, 14.0);
+pub const ULTIMATE_SQUARE: Rect = Rect::new(146.0, 152.0, 14.0, 14.0);
 
 /// The seat's ultimate: a square in its glow that fills as it comes back,
 /// and once ready, a ring round it that pulses.
@@ -1660,8 +1683,45 @@ fn ultimate_square(world: &World, own: &crate::wizards::Seat, spell: crate::Spel
         d.rect_outline(ring, glow[2].with_alpha(200 - 40 * pulse as u8))
             .tag("ultimate_ready", 0);
     }
-    d.text(vec2(square.right() + 3.0, square.y + 4.0), ULTIMATE_KEY, BONE)
-        .tag("ultimate", 4);
+    key_beside(d, square, ULTIMATE_KEY, ("ultimate", 4));
+}
+
+/// The gap between a spell's square and its button.
+const KEY_GAP: f32 = 3.0;
+
+/// The button of slot `slot` beside its square: the mouse with that button
+/// lit while the seat casts it by the mouse, or else its name.
+fn slot_key(own: &crate::wizards::Seat, slot: usize, d: &mut DrawList) {
+    let square = picks::SLOT_SQUARES[slot];
+    let mouse = own.stick.is_none() && own.by_mouse.get(slot).is_some_and(|by| *by);
+    if mouse {
+        let at = vec2(square.right() + KEY_GAP, square.y + 1.0);
+        mouse_icon(d, at, slot == 1, ("slot_key", slot as u32));
+    } else {
+        key_beside(d, square, BUTTONS[slot], ("slot_key", slot as u32));
+    }
+}
+
+/// A button's name beside `square`, edged below in ink to read over the map.
+fn key_beside(d: &mut DrawList, square: Rect, key: &'static str, tag: (&'static str, u32)) {
+    let at = vec2(square.right() + KEY_GAP, square.bottom() - 10.0);
+    d.text(at + vec2(1.0, 1.0), key, INK).tag(tag.0, tag.1);
+    d.text(at, key, BONE).tag(tag.0, tag.1);
+}
+
+/// A mouse nine pixels by eleven, its left or its right button lit.
+fn mouse_icon(d: &mut DrawList, at: Vec2, right: bool, tag: (&'static str, u32)) {
+    let mut part = |x: f32, y: f32, w: f32, h: f32, color: Color| {
+        d.rect(Rect::new(at.x + x, at.y + y, w, h), color).tag(tag.0, tag.1);
+    };
+    // The ink edge, its corners cut, then the body and the two buttons.
+    part(1.0, 0.0, 7.0, 11.0, INK);
+    part(0.0, 1.0, 9.0, 9.0, INK);
+    part(1.0, 5.0, 7.0, 4.0, BONE);
+    part(2.0, 9.0, 5.0, 1.0, BONE);
+    for (x, lit) in [(1.0, !right), (5.0, right)] {
+        part(x, 1.0, 3.0, 3.0, if lit { BAR.key_color } else { HEART_GONE });
+    }
 }
 
 /// Whether the corner says how to open the codex: whenever no wave is on, and

@@ -51,13 +51,13 @@ pub fn slot_boxes(open: usize) -> &'static [Rect] {
 }
 
 /// The square of each slot in the HUD, over the bar of keys, in canvas
-/// pixels. Between waves a click on one, then on another, swaps their
+/// pixels, with room beside each for its button. Between waves a click on one, then on another, swaps their
 /// spells. The step reads them for the click and the view for the picture.
 pub const SLOT_SQUARES: [Rect; SLOTS] = [
     Rect::new(4.0, 154.0, 12.0, 12.0),
-    Rect::new(20.0, 154.0, 12.0, 12.0),
-    Rect::new(36.0, 154.0, 12.0, 12.0),
-    Rect::new(52.0, 154.0, 12.0, 12.0),
+    Rect::new(42.0, 154.0, 12.0, 12.0),
+    Rect::new(80.0, 154.0, 12.0, 12.0),
+    Rect::new(108.0, 154.0, 12.0, 12.0),
 ];
 
 /// How far round a slot's square a click still takes it, in pixels.

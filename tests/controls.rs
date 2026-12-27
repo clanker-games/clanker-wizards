@@ -344,3 +344,46 @@ fn between_waves_the_stick_moves_a_cursor_that_swaps_two_slots() {
     let far = world.tuning.wizard.stick.far;
     assert!((aim_from_wizard(&world).y - far).abs() <= 1.0);
 }
+
+#[test]
+fn in_a_wave_each_spell_has_its_button_beside_it_and_the_bar_is_gone() {
+    let mut world = quiet();
+    world.seats[0].ultimate = Some(Spell::Meteor);
+    world.seats[0].fourth = true;
+    let texts = |world: &World| -> Vec<String> {
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        (list.commands().iter())
+            .filter_map(|command| match &command.op {
+                engine::Op::Text { text, .. } => Some(text.to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    let has = |shown: &[String], mark: &str| shown.iter().any(|text| text == mark);
+    assert!(has(&texts(&world), controls::MARKS[0]), "the bar names it between waves");
+    world.waves.phase = wizards::Phase::Wave;
+    world.waves.to_come = 100;
+    let shown = texts(&world);
+    // The first two are drawn as the mouse, the rest named, and no bar.
+    for mark in [controls::MARKS[2], controls::MARKS[3], controls::ULT_MARK] {
+        assert!(has(&shown, mark), "{mark} in {shown:?}");
+    }
+    assert!(!has(&shown, controls::MARKS[0]) && !has(&shown, controls::MARKS[1]));
+
+    // The farm has no fourth slot and no ultimate to step with.
+    world.seats[0].fourth = false;
+    world.seats[0].ultimate = None;
+    // Cast by something other than the mouse, the first slot is named; by a
+    // click, it is the mouse again.
+    run(&mut world, 1, inputs(1, Input::NONE.holding(controls::SLOT_1)));
+    let shown = texts(&world);
+    assert!(has(&shown, controls::MARKS[0]) && !has(&shown, controls::MARKS[1]), "{shown:?}");
+    run(&mut world, 1, inputs(1, controls::IDLE));
+    let click = Input {
+        mouse_left: true,
+        ..Input::NONE.holding(controls::SLOT_1)
+    };
+    run(&mut world, 1, inputs(1, click));
+    assert!(!has(&texts(&world), controls::MARKS[0]));
+}

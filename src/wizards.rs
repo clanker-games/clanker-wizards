@@ -120,7 +120,17 @@ pub struct Seat {
     /// one it clicks.
     #[serde(default)]
     pub swap_from: Option<u8>,
+    /// Whether the last press of its first slot was the left mouse button,
+    /// and of its second the right: the HUD then draws the button, and
+    /// otherwise names what the slot is bound to.
+    #[serde(default = "by_mouse")]
+    pub by_mouse: [bool; 2],
     pub wizard: Wizard,
+}
+
+/// Before a press, the first two slots are taken to be on the mouse.
+fn by_mouse() -> [bool; 2] {
+    [true; 2]
 }
 
 impl Default for Seat {
@@ -149,6 +159,7 @@ impl Default for Seat {
             fourth: false,
             given_up: Vec::new(),
             swap_from: None,
+            by_mouse: by_mouse(),
             wizard: Wizard::new(Vec2::ZERO, 0),
         }
     }

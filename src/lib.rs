@@ -1279,6 +1279,7 @@ impl Game for World {
         // from the stick's point written over it.
         let came = held;
         controls::read_sticks(self, &mut held);
+        controls::read_mouse(self, &held);
         controls::next_reticle(self, &held);
         codex::step(self, &held);
         chapters::choose_step(self, &held, events);

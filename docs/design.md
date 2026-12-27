@@ -1054,6 +1054,9 @@ read worst was the HUD and a crowd of one figure. The choices are the agent's.
   in the four colors of a glow, so an upgrade's takes the glow of the spell it
   goes on. A mastery shows its ultimate's. They are rows of text in code, not
   sprites, since the glow colors are not in the palette.
+- **A spell's button** is beside its square: a mouse with its left or right
+  button lit, or the name of what it is bound to. The bar of keys shows only
+  between waves and under the codex (2026-12-27, asked by the owner).
 - **A slot's square** is its spell's icon: in color when ready, gray while it
   comes back, the color rising from the bottom.
 - **The top line** gives way to the teammates' hearts: where both do not fit,

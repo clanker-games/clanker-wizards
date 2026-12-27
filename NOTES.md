@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Each spell shows its button beside it, a little mouse with the left or right button lit, or the key's name. The bar of keys at the bottom is gone during a wave and is there between waves.
+
 ## Fixes
 
 # v0.17 · 2026-12-25
