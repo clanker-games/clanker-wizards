@@ -13,10 +13,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+## Fixes
+
+# v0.18 · 2026-12-31
+
+## Interface
+
 - Each spell shows its button beside it, a little mouse with the left or right button lit, or the key's name. The bar of keys at the bottom is gone during a wave and is there between waves.
 - The launcher shows how long you have played, without the menu, the title screen and pauses. It counts from this version on.
-
-## Fixes
 
 # v0.17 · 2026-12-25
 
